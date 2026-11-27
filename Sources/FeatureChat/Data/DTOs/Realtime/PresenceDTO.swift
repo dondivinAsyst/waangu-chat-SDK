@@ -17,6 +17,7 @@ public enum TypingPayloadType: String, Codable, Sendable {
 }
 
 public struct OutboundTypingDTO: Codable, Sendable {
+    public let sessionId: String
     public let senderId: String
     public let senderPhone: String
     public let conversationId: String
@@ -26,8 +27,10 @@ public struct OutboundTypingDTO: Codable, Sendable {
         senderId: String,
         senderPhone: String,
         conversationId: String,
-        type: TypingPayloadType
+        type: TypingPayloadType,
+        sessionId: String = CurrentSessionInfo.shared.sessionId
     ) {
+        self.sessionId = sessionId
         self.senderId = senderId
         self.senderPhone = senderPhone
         self.conversationId = conversationId

@@ -374,7 +374,11 @@ final class HTTPChatFinanceDataSource: RemoteChatFinanceDataSourceProtocol, @unc
         case .failure(let failure):
             if case .business(let code, let message) = failure {
                 // Le texte suit l'erreur jusqu'à l'écran ; aucune décision ne le lit.
-                FinanceErrorExplanations.shared.record(serverMessage: message, for: code.financeError)
+                if let refusal = code.appRefusal {
+                    FinanceErrorExplanations.shared.record(refusal, for: code.financeError)
+                } else {
+                    FinanceErrorExplanations.shared.record(serverMessage: message, for: code.financeError)
+                }
                 // `.resyncMembership` (`CF_074`) : l'époque envoyée n'est plus
                 // celle du serveur. Ce qu'on en savait est faux, y compris le
                 // dossier personnel qui la portait — tout oublier fait relire,

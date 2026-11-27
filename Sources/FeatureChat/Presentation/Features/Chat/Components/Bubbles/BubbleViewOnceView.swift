@@ -107,7 +107,7 @@ struct BubbleViewOnceView: View {
             .font(.system(size: isOpened ? 20 : 16, weight: .semibold))
             .foregroundStyle(isOpened ? ChatBubbleStyle.secondaryForeground(for: colorScheme) : Color.white)
             .frame(width: 32, height: 32)
-            .background(Circle().fill(isOpened ? Color.clear : AppColors.primary))
+            .background(Circle().fill(isOpened ? Color.clear : ChatColors.primary))
     }
 
     /// What kind of message is waiting, without anything of what it says.

@@ -136,6 +136,16 @@ public final class AppSettings: AppSettingsProtocol {
         set { store.set(newValue, forKey: UserDefaultsKeys.Session.currentUserOrganisationId) }
     }
 
+    public var currentUserCountry: String? {
+        get { store.string(forKey: UserDefaultsKeys.Session.currentUserCountry) }
+        set { store.set(newValue, forKey: UserDefaultsKeys.Session.currentUserCountry) }
+    }
+
+    public var currentUserType: String? {
+        get { store.string(forKey: UserDefaultsKeys.Session.currentUserType) }
+        set { store.set(newValue, forKey: UserDefaultsKeys.Session.currentUserType) }
+    }
+
     // MARK: - Feature Flags
 
     public var debugOverlayEnabled: Bool {
@@ -190,7 +200,9 @@ public final class AppSettings: AppSettingsProtocol {
             UserDefaultsKeys.Session.currentUserFullName,
             UserDefaultsKeys.Session.currentUserTenantId,
             UserDefaultsKeys.Session.currentUserOrganisationId,
-            
+            UserDefaultsKeys.Session.currentUserCountry,
+            UserDefaultsKeys.Session.currentUserType,
+
             // Chat session keys
             UserDefaultsKeys.ChatSession.chatSessionID,
             UserDefaultsKeys.ChatSession.chatExpireDate,

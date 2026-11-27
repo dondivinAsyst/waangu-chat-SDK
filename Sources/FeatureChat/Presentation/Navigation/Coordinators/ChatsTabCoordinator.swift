@@ -11,8 +11,28 @@ import WaanguNavigationKit
 @MainActor
 @Observable
 public final class ChatsTabCoordinator: TabStackCoordinator {
-    
-    public var navigationPath = NavigationPath()
+
+    /// The stack of another tab that this coordinator's screens are pushed on.
+    ///
+    /// A chat opened from a Settings screen (Business « Écrire », a team inbox) belongs on that
+    /// screen's stack, as on WhatsApp: Back returns to the storefront, not to the chat list. The
+    /// chat screens are typed to this coordinator, so a hosted instance drives the host's path.
+    struct Host {
+        let path: @MainActor () -> NavigationPath
+        let setPath: @MainActor (NavigationPath) -> Void
+    }
+
+    public var navigationPath: NavigationPath {
+        get { host?.path() ?? ownPath }
+        set {
+            if let host { host.setPath(newValue) } else { ownPath = newValue }
+        }
+    }
+    private var ownPath = NavigationPath()
+    private let host: Host?
+    /// Depth of the host's stack where the chat screens start: their « back to the list » stops there.
+    private var hostBaseDepth = 0
+
     public var onCrossFeature: ((NavigationIntent) -> Void)?
     public var onExitToMainApp: (() -> Void)?
     public var pendingAction: (() -> Void)?
@@ -25,7 +45,29 @@ public final class ChatsTabCoordinator: TabStackCoordinator {
     
     public init(feature: ChatFeature) {
         self.feature = feature
+        self.host = nil
         ChatAppearanceStore.shared.delegate = self
+    }
+
+    /// A coordinator whose screens go on another tab's stack. It is not the appearance store's
+    /// delegate: that stays the chats tab's.
+    init(feature: ChatFeature, hostedBy host: Host) {
+        self.feature = feature
+        self.host = host
+    }
+
+    /// Opens a chat screen on the host's stack, above the screen that asked for it.
+    func open(_ route: ChatsTabRoute) {
+        hostBaseDepth = navigationPath.count
+        push(route)
+    }
+
+    /// Back to the chat list: the root of the chats tab, or, on a host's stack, the screen the chat
+    /// was opened from.
+    public func popToRoot() {
+        let extra = navigationPath.count - (host == nil ? 0 : hostBaseDepth)
+        guard extra > 0 else { return }
+        navigationPath.removeLast(extra)
     }
 
     func chatRoomViewModel(

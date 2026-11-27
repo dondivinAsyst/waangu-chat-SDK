@@ -244,7 +244,7 @@ struct CashInView: View {
                         placeholder: "",
                         errorMessage: nil,
                         autocapitalization: .never,
-                        errorTint: AppColors.primary,
+                        errorTint: ChatColors.primary,
                         text: $agentIDText
                     )
                     .autocorrectionDisabled()
@@ -334,7 +334,7 @@ struct CashInView: View {
                 ) {
                     Text(FinanceStrings.cashInPendingWarning)
                         .font(.footnote)
-                        .foregroundStyle(AppColors.subtitleGray)
+                        .foregroundStyle(ChatColors.secondaryText)
                 }
                 CustomButton(title: FinanceStrings.sendConfirm,
                              icon: "arrow.up.right", iconPosition: .trailing) {
@@ -402,7 +402,7 @@ struct CashInView: View {
             ) {
                 Text(FinanceStrings.cashInPendingWarning)
                     .font(.footnote)
-                    .foregroundStyle(AppColors.subtitleGray)
+                    .foregroundStyle(ChatColors.secondaryText)
             }
 
             CustomButton(title: FinanceStrings.sendContinue) {

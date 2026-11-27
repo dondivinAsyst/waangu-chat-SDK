@@ -182,7 +182,7 @@ struct PayMoneyRequestView: View {
         FinancePage {
             Text(FinanceStrings.requestPayAmountHint)
                 .font(.subheadline)
-                .foregroundStyle(AppColors.subtitleGray)
+                .foregroundStyle(ChatColors.secondaryText)
             TextField("0", text: $amountText)
                 .keyboardType(.decimalPad)
                 .font(.system(size: 34, weight: .semibold))
@@ -210,7 +210,7 @@ struct PayMoneyRequestView: View {
                 ) {
                     Text(FinanceStrings.sendQuoteLimited)
                         .font(.footnote)
-                        .foregroundStyle(AppColors.subtitleGray)
+                        .foregroundStyle(ChatColors.secondaryText)
                 }
                 CustomButton(title: FinanceStrings.sendConfirm,
                              icon: "arrow.up.right", iconPosition: .trailing) {

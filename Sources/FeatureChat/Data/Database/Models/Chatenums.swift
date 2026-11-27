@@ -17,6 +17,14 @@ public enum ConversationTypeModel: String, Codable, Sendable {
     /// ni publiée, et son identifiant ne part jamais vers Chat Core. Ses
     /// messages vivent dans `CopilotMessageModel`, pas dans la table des messages.
     case copilot
+    /// This user writing to a business (contract v4 « Écrire au Business »): on the server a direct
+    /// conversation with the merchant account that owns the business. The row carries the business
+    /// (`businessScopeId`), its name and logo: the buyer sees only the business, never the account.
+    case business
+    /// A conversation of a business's team inbox (contract §4bis), read by a member who is **not** a
+    /// participant: `businessScopeId` is the business, `businessPeerId` the buyer. Never in the
+    /// personal inbox, its search, its merge pass or its peer lookups.
+    case businessTeam
 }
 
 public extension ConversationTypeModel {
@@ -36,7 +44,8 @@ public extension ConversationTypeModel {
     /// groupe — mais il n'a pas non plus d'interlocuteur. Son titre vient de la
     /// ligne de conversation, comme celui d'un groupe. Confondre les deux
     /// notions faisait chercher un correspondant qui n'existe pas.
-    var hasPeer: Bool { self == .direct }
+    /// The business types are direct conversations on the server: the buyer and the merchant account.
+    var hasPeer: Bool { self == .direct || self == .business || self == .businessTeam }
 }
 
 

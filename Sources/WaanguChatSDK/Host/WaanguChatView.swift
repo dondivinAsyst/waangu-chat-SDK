@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import WaanguCoreKit
 import WaanguFeatureChat
 
 /// Chat, ready to present: a tab of your app, a sheet, a full-screen cover.
@@ -100,6 +101,7 @@ public struct WaanguChatView: View {
             }
         }
         .task { await load() }
+        .task { await closeOnSignOut() }
         .onChange(of: scenePhase) { _, phase in
             if case .provided = source { return }
             guard let chat else { return }
@@ -149,6 +151,20 @@ public struct WaanguChatView: View {
         // chat login next to the sign-in screen's own.
         if await chat.chatTokens.hasValidAccessToken() {
             Task { await chat.startSession() }
+        }
+    }
+
+    /// The user signed out from chat's Settings: leave chat for the host's own screen instead of
+    /// staying on Settings with no session. The coordinator is dropped before chat is unloaded.
+    /// An expired or revoked session does not close chat.
+    @MainActor
+    private func closeOnSignOut() async {
+        for await event in EventBus.shared.subscribe(to: UserDidLogoutEvent.self) {
+            guard event.reason == .userInitiated else { continue }
+            coordinator = nil
+            close()
+            if let chat { await chat.endSession() }
+            return
         }
     }
 

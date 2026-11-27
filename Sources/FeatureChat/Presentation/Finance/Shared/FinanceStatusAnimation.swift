@@ -120,7 +120,7 @@ struct FinanceStatusAnimation: View {
             Image(systemName: kind.fallbackSymbol)
                 .resizable()
                 .scaledToFit()
-                .foregroundStyle(AppColors.primary)
+                .foregroundStyle(ChatColors.primary)
                 .padding(8)
                 .accessibilityHidden(true)
         }
@@ -132,9 +132,9 @@ struct FinanceStatusAnimation: View {
                                   kind: FinanceStatusAnimationKind,
                                   scheme: ColorScheme) -> LottieView<EmptyView> {
         let traits = UITraitCollection(userInterfaceStyle: scheme == .dark ? .dark : .light)
-        let primary = UIColor(AppColors.primary).resolvedColor(with: traits)
+        let primary = UIColor(ChatColors.primary).resolvedColor(with: traits)
         let light = FinanceLoaderAsset.lightened(primary, by: 0.45)
-        let text = UIColor(AppColors.textPrimary).resolvedColor(with: traits)
+        let text = UIColor(ChatColors.primaryText).resolvedColor(with: traits)
 
         var colors: [(UIColor, [String])] = []
         var result = view

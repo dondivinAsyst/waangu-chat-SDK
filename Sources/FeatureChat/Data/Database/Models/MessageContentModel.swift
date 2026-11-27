@@ -222,6 +222,15 @@ public struct MessageContentModel: Codable, Sendable {
     /// goes on the wire. Optional for the same migration-free reason.
     public var viewOnceOpenedAt: Date?
 
+    /// `PRODUCT` or `STOREFRONT` when this message shares a business card (backend A5). The card is
+    /// read with the message's own `codeMessage`. Optional, so rows written before it read nil.
+    public var commerceShare: String?
+
+    /// True on a message of a team-inbox conversation that was sent for the business (by the
+    /// merchant account or a member), as opposed to the buyer. The sender id stays the real one;
+    /// the room draws these on the business side. Optional, so rows written before it read nil.
+    public var sentForBusiness: Bool?
+
     // ── Init ──────────────────────────────────────────────────
 
     public init(

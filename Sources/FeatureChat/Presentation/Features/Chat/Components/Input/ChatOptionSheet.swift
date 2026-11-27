@@ -12,6 +12,8 @@ import WaanguCoreKit
 
 struct ChatOptionSheet: View {
     var isArchived: Bool
+    /// Whether the conversation is muted: the mute row reads "Unmute" then.
+    var isMuted: Bool
     var contactName: String
     var contactImage: String
     var isGroup: Bool
@@ -28,6 +30,7 @@ struct ChatOptionSheet: View {
 
     init(
         isArchived: Bool,
+        isMuted: Bool = false,
         contactName: String,
         contactImage: String,
         isGroup: Bool,
@@ -42,6 +45,7 @@ struct ChatOptionSheet: View {
         dynamicHeight: Binding<CGFloat>
     ) {
         self.isArchived = isArchived
+        self.isMuted = isMuted
         self.contactName = contactName
         self.contactImage = contactImage
         self.isGroup = isGroup
@@ -125,7 +129,10 @@ struct ChatOptionSheet: View {
         private func normalContent(onDismiss: @escaping () -> Void) -> some View {
                 VStack(spacing: 0) {
                     VStack(spacing: 0) {
-                        OptionRow(title: t(ChatTranslationKeys.CHAT_MORE_MUTE), icon: "speaker.slash.fill") {
+                        OptionRow(
+                            title: isMuted ? t(ChatTranslationKeys.CHAT_MORE_UNMUTE) : t(ChatTranslationKeys.CHAT_MORE_MUTE),
+                            icon: isMuted ? "speaker.wave.2.fill" : "speaker.slash.fill"
+                        ) {
                             onPressAction(.toggleMute)
                             onDismiss()
                         }

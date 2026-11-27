@@ -92,7 +92,7 @@ struct ContactInfoView: View {
 
                     Text(formattedPhone)
                         .font(.body)
-                        .foregroundColor(AppColors.primary)
+                        .foregroundColor(ChatColors.primary)
                         .textSelection(.enabled)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -193,7 +193,7 @@ struct ContactInfoView: View {
     func optionRow(title: String) -> some View {
         HStack {
             Text(title)
-                .foregroundColor(AppColors.primary)
+                .foregroundColor(ChatColors.primary)
             Spacer()
         }
         .padding()

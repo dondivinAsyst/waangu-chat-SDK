@@ -20,7 +20,7 @@ struct CopilotAvatar: View {
             .font(.system(size: size * 0.46, weight: .semibold))
             .foregroundStyle(Color.white)
             .frame(width: size, height: size)
-            .background(AppColors.primary, in: Circle())
+            .background(ChatColors.primary, in: Circle())
             .accessibilityHidden(true)
     }
 }

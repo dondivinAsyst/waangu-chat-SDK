@@ -31,6 +31,7 @@ class AuthenticateUseCase: AuthenticateUseCaseProtocol {
             appSettings.currentUserFullName = session.name
             appSettings.currentUserTenantId = session.tenantId
             appSettings.currentUserOrganisationId = session.organisationId
+            appSettings.currentUserCountry = session.country.isEmpty ? nil : session.country
             appSettings.lastLoginDate = Date()
             appSettings.isAuthenticated = true
             

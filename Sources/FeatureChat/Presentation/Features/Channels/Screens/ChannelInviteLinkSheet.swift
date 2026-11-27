@@ -108,7 +108,7 @@ struct ChannelInviteLinkSheet: View {
                         viewModel.copyInviteLinkToClipboard()
                     } label: {
                         Image(systemName: "doc.on.doc")
-                            .foregroundColor(AppColors.primary)
+                            .foregroundColor(ChatColors.primary)
                     }
                 }
             }
@@ -146,7 +146,7 @@ struct ChannelInviteLinkSheet: View {
                     }
                     .frame(maxWidth: .infinity)
                     .padding()
-                    .background(AppColors.primary)
+                    .background(ChatColors.primary)
                     .foregroundColor(.white)
                     .cornerRadius(12)
                 }
@@ -209,7 +209,7 @@ struct ChannelInviteLinkSheet: View {
                 }
                 .frame(maxWidth: .infinity)
                 .padding()
-                .background(AppColors.primary)
+                .background(ChatColors.primary)
                 .foregroundColor(.white)
                 .cornerRadius(12)
             }
@@ -224,7 +224,7 @@ struct ChannelInviteLinkSheet: View {
         VStack(spacing: 16) {
             Image(systemName: "link.badge.plus")
                 .font(.system(size: 60))
-                .foregroundColor(AppColors.primary)
+                .foregroundColor(ChatColors.primary)
             
             Text("No Invite Link")
                 .font(.title2)
@@ -255,7 +255,7 @@ struct ChannelInviteLinkSheet: View {
                 }
                 .frame(maxWidth: .infinity)
                 .padding()
-                .background(AppColors.primary)
+                .background(ChatColors.primary)
                 .foregroundColor(.white)
                 .cornerRadius(12)
             }
@@ -285,7 +285,7 @@ struct ChannelInviteLinkSheet: View {
     private func statsRow(icon: String, text: String) -> some View {
         HStack(spacing: 12) {
             Image(systemName: icon)
-                .foregroundColor(AppColors.primary)
+                .foregroundColor(ChatColors.primary)
                 .frame(width: 24)
             Text(text)
                 .font(.subheadline)
@@ -297,7 +297,7 @@ struct ChannelInviteLinkSheet: View {
     private func featureRow(icon: String, text: String) -> some View {
         HStack(spacing: 12) {
             Image(systemName: icon)
-                .foregroundColor(AppColors.primary)
+                .foregroundColor(ChatColors.primary)
                 .frame(width: 24)
             Text(text)
                 .font(.subheadline)

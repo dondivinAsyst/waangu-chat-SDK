@@ -352,7 +352,7 @@ struct TopUpView: View {
                     HStack(spacing: 10) {
                         Image(systemName: "phone.fill")
                             .font(.system(size: 17))
-                            .foregroundStyle(AppColors.primary)
+                            .foregroundStyle(ChatColors.primary)
                             .frame(width: 22)
 
                         TextField("+257…", text: $msisdn)
@@ -364,14 +364,14 @@ struct TopUpView: View {
                             Button { msisdn = "" } label: {
                                 Image(systemName: "xmark.circle.fill")
                                     .font(.system(size: 16))
-                                    .foregroundStyle(AppColors.subtitleGray.opacity(0.7))
+                                    .foregroundStyle(ChatColors.secondaryText.opacity(0.7))
                             }
                             .buttonStyle(.plain)
                             .accessibilityLabel(FinanceStrings.close)
                         }
                     }
                     .padding(14)
-                    .background(AppColors.cardBackground,
+                    .background(ChatColors.cardBackground,
                                 in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                     .padding(.horizontal, 16)
 
@@ -389,7 +389,7 @@ struct TopUpView: View {
                                     .font(.system(size: 14, weight: .medium))
                                 Spacer(minLength: 0)
                             }
-                            .foregroundStyle(AppColors.primary)
+                            .foregroundStyle(ChatColors.primary)
                             .padding(.horizontal, 16)
                         }
                         .buttonStyle(.plain)
@@ -408,7 +408,7 @@ struct TopUpView: View {
                                     .font(.system(size: 14, weight: .medium))
                                 Spacer(minLength: 0)
                             }
-                            .foregroundStyle(AppColors.primary)
+                            .foregroundStyle(ChatColors.primary)
                             .padding(.horizontal, 16)
                         }
                         .buttonStyle(.plain)
@@ -463,7 +463,7 @@ struct TopUpView: View {
                             VStack(alignment: .leading, spacing: 9) {
                                 Text(FinanceStrings.topUpKind(kind.rawValue))
                                     .font(.system(size: 13, weight: .semibold))
-                                    .foregroundStyle(AppColors.subtitleGray)
+                                    .foregroundStyle(ChatColors.secondaryText)
                                     .padding(.horizontal, 16)
 
                                 productGrid(grouped[kind] ?? [])
@@ -500,13 +500,13 @@ struct TopUpView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(FinanceStrings.topUpRecipients(numbers.count))
                 .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(AppColors.subtitleGray)
+                .foregroundStyle(ChatColors.secondaryText)
 
             ForEach(numbers, id: \.self) { number in
                 HStack(spacing: 10) {
                     Image(systemName: "simcard.fill")
                         .font(.system(size: 14))
-                        .foregroundStyle(AppColors.primary)
+                        .foregroundStyle(ChatColors.primary)
                     Text(number).font(.system(size: 15, weight: .medium))
                     Spacer(minLength: 0)
                     Button {
@@ -514,14 +514,14 @@ struct TopUpView: View {
                     } label: {
                         Image(systemName: "xmark.circle.fill")
                             .font(.system(size: 16))
-                            .foregroundStyle(AppColors.subtitleGray.opacity(0.7))
+                            .foregroundStyle(ChatColors.secondaryText.opacity(0.7))
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(FinanceStrings.close)
                 }
                 .padding(.horizontal, 12)
                 .padding(.vertical, 10)
-                .background(AppColors.cardBackground,
+                .background(ChatColors.cardBackground,
                             in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 .accessibilityElement(children: .combine)
             }
@@ -537,11 +537,11 @@ struct TopUpView: View {
         HStack(spacing: 12) {
             ZStack {
                 Circle()
-                    .fill(AppColors.primary.opacity(0.12))
+                    .fill(ChatColors.primary.opacity(0.12))
                     .frame(width: 40, height: 40)
                 Image(systemName: "simcard.fill")
                     .font(.system(size: 17))
-                    .foregroundStyle(AppColors.primary)
+                    .foregroundStyle(ChatColors.primary)
             }
 
             VStack(alignment: .leading, spacing: 1) {
@@ -552,11 +552,11 @@ struct TopUpView: View {
                      ? FinanceStrings.topUpRecipients(allNumbers.count)
                      : (allNumbers.first ?? msisdn))
                     .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(AppColors.textPrimary)
+                    .foregroundStyle(ChatColors.primaryText)
                 if let operatorName = products.first?.operatorName {
                     Text(operatorName)
                         .font(.system(size: 13))
-                        .foregroundStyle(AppColors.subtitleGray)
+                        .foregroundStyle(ChatColors.secondaryText)
                 }
             }
 
@@ -567,12 +567,12 @@ struct TopUpView: View {
             } label: {
                 Text(FinanceStrings.recipientChange)
                     .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(AppColors.primary)
+                    .foregroundStyle(ChatColors.primary)
             }
             .buttonStyle(.plain)
         }
         .padding(14)
-        .background(AppColors.cardBackground,
+        .background(ChatColors.cardBackground,
                     in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .padding(.horizontal, 16)
         .accessibilityElement(children: .combine)
@@ -619,7 +619,7 @@ struct TopUpView: View {
             ) {
                 Text(FinanceStrings.topUpOperatorNote)
                     .font(.footnote)
-                    .foregroundStyle(AppColors.subtitleGray)
+                    .foregroundStyle(ChatColors.secondaryText)
             }
 
             CustomButton(title: FinanceStrings.topUpOrder) {
@@ -655,7 +655,7 @@ struct TopUpView: View {
                 ) {
                     Text(FinanceStrings.topUpOperatorNote)
                         .font(.footnote)
-                        .foregroundStyle(AppColors.subtitleGray)
+                        .foregroundStyle(ChatColors.secondaryText)
                 }
                 CustomButton(title: FinanceStrings.topUpOrder,
                              icon: "arrow.up.right", iconPosition: .trailing) {
@@ -696,7 +696,7 @@ struct TopUpView: View {
                 ) {
                     Text(FinanceStrings.topUpBatchNote)
                         .font(.footnote)
-                        .foregroundStyle(AppColors.subtitleGray)
+                        .foregroundStyle(ChatColors.secondaryText)
                 }
                 CustomButton(title: FinanceStrings.topUpOrder,
                              icon: "arrow.up.right", iconPosition: .trailing) {
@@ -897,7 +897,7 @@ private struct TopUpProductTile: View {
                 HStack(alignment: .top, spacing: 6) {
                     Text(AmountEntry.format(product.amount, product.currency))
                         .font(.system(size: 20, weight: .bold))
-                        .foregroundStyle(AppColors.textPrimary)
+                        .foregroundStyle(ChatColors.primaryText)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
 
@@ -906,13 +906,13 @@ private struct TopUpProductTile: View {
                     if isSelected {
                         Image(systemName: "checkmark.circle.fill")
                             .font(.system(size: 17))
-                            .foregroundStyle(AppColors.primary)
+                            .foregroundStyle(ChatColors.primary)
                     }
                 }
 
                 Text(FinanceLocalization.string(product.labelKey, fallback: product.labelKey))
                     .font(.system(size: 13))
-                    .foregroundStyle(AppColors.subtitleGray)
+                    .foregroundStyle(ChatColors.secondaryText)
                     .multilineTextAlignment(.leading)
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
@@ -923,11 +923,11 @@ private struct TopUpProductTile: View {
             .frame(maxWidth: .infinity, minHeight: 86, alignment: .topLeading)
             .background(
                 RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(isSelected ? AppColors.primary.opacity(0.08) : AppColors.cardBackground)
+                    .fill(isSelected ? ChatColors.primary.opacity(0.08) : ChatColors.cardBackground)
             )
             .overlay(
                 RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .stroke(isSelected ? AppColors.primary : AppColors.separator.opacity(0.45),
+                    .stroke(isSelected ? ChatColors.primary : ChatColors.separator.opacity(0.45),
                             lineWidth: isSelected ? 1.5 : 0.5)
             )
             .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))

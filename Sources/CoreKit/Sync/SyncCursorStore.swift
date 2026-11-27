@@ -50,9 +50,11 @@ public final class SyncCursorStore {
         return userDefaults.string(forKey: conversationsCursorKey)
     }
     
-    public func saveConversationsCursor(_ cursor: String) {
+    /// - Parameter syncedThrough: where the next sync resumes, in server time
+    ///   (`nextSince`). Without it, the phone's clock is kept, as before.
+    public func saveConversationsCursor(_ cursor: String, syncedThrough: Date? = nil) {
         userDefaults.set(cursor, forKey: conversationsCursorKey)
-        userDefaults.set(Date(), forKey: conversationsLastSyncKey)
+        userDefaults.set(syncedThrough ?? Date(), forKey: conversationsLastSyncKey)
     }
     
     public func getConversationsLastSyncDate() -> Date? {

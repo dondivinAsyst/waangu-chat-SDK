@@ -180,10 +180,10 @@ struct ReactionEmojiPickerSheet: View {
                         VStack(spacing: 8) {
                             Image(systemName: category.icon)
                                 .font(.system(size: 16))
-                                .foregroundStyle(selectedCategory == category ? AppColors.primary : .secondary)
+                                .foregroundStyle(selectedCategory == category ? ChatColors.primary : .secondary)
 
                             Rectangle()
-                                .fill(selectedCategory == category ? AppColors.primary : Color.clear)
+                                .fill(selectedCategory == category ? ChatColors.primary : Color.clear)
                                 .frame(height: 2)
                         }
                         .frame(width: 38)

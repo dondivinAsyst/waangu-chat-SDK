@@ -139,7 +139,7 @@ struct CallRedialSheet: View {
                     // green means "answer the call ringing at you", and this
                     // button places a new one.
                     .fill(isPrimary
-                          ? AppColors.primary
+                          ? ChatColors.primary
                           : Color.secondary.opacity(0.15))
             )
         }

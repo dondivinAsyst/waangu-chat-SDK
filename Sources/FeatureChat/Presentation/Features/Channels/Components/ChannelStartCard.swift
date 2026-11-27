@@ -50,7 +50,7 @@ struct ChannelStartCard: View {
         .padding(.vertical, 10)
         .background(
             RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(AppColors.cardBackground.opacity(0.92))
+                .fill(ChatColors.cardBackground.opacity(0.92))
         )
         .frame(maxWidth: .infinity)
     }
@@ -64,14 +64,14 @@ struct ChannelStartCard: View {
 
                     Text(t(ChatTranslationKeys.CHANNELS_ADD_PHOTO))
                         .font(.subheadline.weight(.medium))
-                        .foregroundStyle(AppColors.primary)
+                        .foregroundStyle(ChatColors.primary)
                 }
             }
             .buttonStyle(.plain)
 
             Text(t(ChatTranslationKeys.CHANNELS_START_GROWING, args: [channel.name]))
                 .font(.headline)
-                .foregroundStyle(AppColors.textPrimary)
+                .foregroundStyle(ChatColors.primaryText)
                 .multilineTextAlignment(.center)
 
             // This card's actions are the ones that grow a channel — publishing
@@ -93,7 +93,7 @@ struct ChannelStartCard: View {
         .padding(18)
         .background(
             RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .fill(AppColors.cardBackground)
+                .fill(ChatColors.cardBackground)
         )
     }
 
@@ -111,9 +111,9 @@ struct ChannelStartCard: View {
                 .padding(.vertical, 14)
                 .background(
                     RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(AppColors.primary.opacity(0.12))
+                        .fill(ChatColors.primary.opacity(0.12))
                 )
-                .foregroundStyle(AppColors.primary)
+                .foregroundStyle(ChatColors.primary)
         }
         .buttonStyle(.plain)
     }

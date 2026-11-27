@@ -32,6 +32,11 @@ public enum ChatActionType: String, Codable {
     case memberPromotedToAdmin = "MEMBER_PROMOTED_TO_ADMIN"
     case memberDemotedFromAdmin = "MEMBER_DEMOTED_FROM_ADMIN"
     case joinRequestReceived   = "JOIN_REQUEST_RECEIVED"
+    /// A commerce order event (Business): shown as a tappable line, `targetId` is the order request.
+    case commerceOrder         = "COMMERCE_ORDER_EVENT"
+    /// The conversation's disappearing-messages timer changed. `metadata["seconds"]`
+    /// is the new timer; "0" turned it off.
+    case disappearingMessagesChanged = "DISAPPEARING_MESSAGES_CHANGED"
 }
 
 // MARK: - ChatActionItem
@@ -249,11 +254,37 @@ public struct ChatActionItem: Identifiable, Equatable, Codable {
                 module: m,
                 args: [requesterName]
             ).value
+
+        case .commerceOrder:
+            // The server's own line, as it wrote it; the order number if it wrote none.
+            if let text = metadata?["text"], !text.isEmpty { return text }
+            return metadata?["orderNumber"] ?? BusinessStrings.orderSection
+
+        case .disappearingMessagesChanged:
+            // No timer in the record reads as "turned on": the server only
+            // writes this line for a change, and off always carries 0.
+            let isOn = (metadata?["seconds"]).flatMap(Int.init).map { $0 > 0 } ?? true
+            if isYou {
+                return translator.resolve(
+                    key: isOn ? ChatTranslationKeys.DISAPPEARING_ON_YOU : ChatTranslationKeys.DISAPPEARING_OFF_YOU,
+                    module: m
+                ).value
+            }
+            return translator.resolve(
+                key: isOn ? ChatTranslationKeys.DISAPPEARING_ON_ACTOR : ChatTranslationKeys.DISAPPEARING_OFF_ACTOR,
+                module: m,
+                args: [actorDisplayName]
+            ).value
         }
     }
 
     public var isJoinRequestCheckpoint: Bool {
         actionType == .joinRequestReceived
+    }
+
+    /// A commerce order event that names its request, so tapping it can open the order.
+    public var isCommerceCheckpoint: Bool {
+        actionType == .commerceOrder && !(targetId ?? "").isEmpty
     }
 
     // MARK: - Icon
@@ -276,6 +307,8 @@ public struct ChatActionItem: Identifiable, Equatable, Codable {
         case .memberPromotedToAdmin:   return "person.badge.key.fill"
         case .memberDemotedFromAdmin:  return "person.badge.minus"
         case .joinRequestReceived:     return "person.badge.clock"
+        case .commerceOrder:           return "bag"
+        case .disappearingMessagesChanged: return "timer"
         }
     }
 

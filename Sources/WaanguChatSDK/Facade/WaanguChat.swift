@@ -172,10 +172,14 @@ public final class WaanguChat: @unchecked Sendable {
         }
         self.makeChatClient = makeChatClient
 
+        // `/api/v1/chat/sync/outbox` does not exist on the backend: chat actions leave
+        // over MQTT when they are queued, are settled by the server's acknowledgements
+        // and are replayed on reconnect. The sync engine flushes through the adapter,
+        // which sends nothing, so this handler is never reached.
         let outbox = DatabaseOutbox<ChatOutboxItem>(
             database: database,
             config: .default,
-            flush: ChatOutboxFlush.makeHandler(apiClient: makeChatClient)
+            flush: { _ in [] }
         )
         self.outbox = outbox
         let adapter = ChatOutboxAdapter(outbox: outbox)
@@ -189,7 +193,7 @@ public final class WaanguChat: @unchecked Sendable {
                 outboxMaintenance: adapter,
                 metricsSink: metricsSink
             ),
-            outbox: outbox,
+            outbox: adapter,
             apiClient: LazyAPIClient(make: makeChatClient),
             database: database,
             realtime: realtime,
@@ -198,7 +202,8 @@ public final class WaanguChat: @unchecked Sendable {
             currentOwner: { CurrentSessionInfo.shared.currentUid },
             // ChatFeature keeps its own live inbox subscription; a second one here would apply
             // every live event twice.
-            liveUpdates: false
+            liveUpdates: false,
+            now: { ServerClock.shared.now }
         )
         self.engine = engine
         self.lifecycle = ChatSessionLifecycle(
@@ -326,6 +331,11 @@ public final class WaanguChat: @unchecked Sendable {
         await EventBus.shared.publish(
             UserDidLogoutEvent(userId: CurrentSessionInfo.shared.currentUid, reason: .userInitiated)
         )
+        // Same as chat's own Settings sign-out: the chat session and its tokens go too, or the
+        // next open reconnects as the account that just left and sync refills the database.
+        appSettings.clearSession()
+        CurrentSessionInfo.shared.clear()
+        try? await chatTokenManager.clearTokens()
         await endSession()
     }
 
@@ -528,7 +538,8 @@ public final class WaanguChat: @unchecked Sendable {
             reversals: reversals,
             financialTranslator: financialTranslator,
             metricsSink: metricsSink,
-            enabledModules: configuration.modules
+            enabledModules: configuration.modules,
+            theme: configuration.theme
         )
     }
 

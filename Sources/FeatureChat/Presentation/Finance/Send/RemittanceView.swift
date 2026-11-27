@@ -102,7 +102,15 @@ struct RemittanceView: View {
                     FinanceUncertainOutcomeView(reference: reference,
                                                 onCheckAgain: uncertainRemittance.map { remittance in { Task { await recheck(remittance) } } },
                                                 onDismiss: onDismiss)
-                case .failed(let m):         FinanceMessage(icon: "exclamationmark.triangle", text: m)
+                case .failed(let m):
+                    // Même écran d'échec que l'envoi simple. Réessayer reprend la
+                    // saisie avec une nouvelle clé — l'opération refusée ne se
+                    // rejoue pas — ou recharge les corridors s'ils n'ont jamais
+                    // été lus.
+                    FinanceFailureView(title: FinanceStrings.sendUnavailableTitle,
+                                       message: m,
+                                       onRetry: retryAfterFailure,
+                                       onDismiss: onDismiss)
                 }
             }
             .financePhase(phase)
@@ -111,6 +119,16 @@ struct RemittanceView: View {
             .financeTaskControls(isBusy: flowIsBusy, isDirty: flowIsDirty, back: flowBack, discardDetail: .moneyEntry, onClose: onDismiss)
         }
         .financeLoadOnce { await loadCorridors() }
+    }
+
+    private func retryAfterFailure() {
+        guard !corridors.isEmpty else {
+            phase = .loadingCorridors
+            Task { await loadCorridors() }
+            return
+        }
+        idempotency = nil
+        phase = .composing
     }
 
     private func loadCorridors() async {
@@ -572,7 +590,7 @@ struct FinanceProgress: View {
             if let animation {
                 FinanceStatusAnimation(animation).frame(width: 96, height: 96)
             } else {
-                ProgressView().tint(AppColors.primary).controlSize(.large)
+                ProgressView().tint(ChatColors.primary).controlSize(.large)
             }
             Text(label).font(.subheadline).foregroundStyle(.secondary)
         }
@@ -592,11 +610,11 @@ struct FinanceMessage: View {
         VStack(spacing: 14) {
             Image(systemName: icon)
                 .font(.system(size: 40, weight: .light))
-                .foregroundStyle(AppColors.subtitleGray)
+                .foregroundStyle(ChatColors.secondaryText)
                 .accessibilityHidden(true)
             Text(text)
                 .font(.system(size: 15))
-                .foregroundStyle(AppColors.subtitleGray)
+                .foregroundStyle(ChatColors.secondaryText)
                 .multilineTextAlignment(.center)
                 .lineSpacing(2)
                 .padding(.horizontal, 40)
@@ -613,20 +631,20 @@ struct FinanceRecipientRow: View {
     var body: some View {
         HStack(spacing: 12) {
             Image(systemName: "person")
-                .font(.title2).foregroundStyle(AppColors.primary)
+                .font(.title2).foregroundStyle(ChatColors.primary)
                 .frame(width: 48, height: 48)
-                .background(AppColors.primary.opacity(0.08), in: Circle())
+                .background(ChatColors.primary.opacity(0.08), in: Circle())
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 5) {
                     // « À » devant le nom : la ligne répond à « à qui ? », et
                     // sans le mot elle se lit comme un simple en-tête.
                     Text(FinanceStrings.recipientTo)
                         .font(.system(size: 15))
-                        .foregroundStyle(AppColors.subtitleGray)
+                        .foregroundStyle(ChatColors.secondaryText)
                     Text(recipient.actor.displayName).font(.body.weight(.semibold))
                     if recipient.actor.verification.showsTrustBadge {
                         Image(systemName: "checkmark.seal.fill")
-                            .font(.caption).foregroundStyle(AppColors.primary)
+                            .font(.caption).foregroundStyle(ChatColors.primary)
                     }
                 }
                 if let warning {

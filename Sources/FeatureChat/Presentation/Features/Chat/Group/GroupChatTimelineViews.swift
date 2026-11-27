@@ -76,7 +76,7 @@ struct GroupChatTimelineIntroCard: View {
             } else {
                 Text(t(ChatTranslationKeys.GROUP_INTRO_ADD_DESCRIPTION))
                     .font(.subheadline)
-                    .foregroundStyle(AppColors.primary.opacity(0.9))
+                    .foregroundStyle(ChatColors.primary.opacity(0.9))
             }
             
             if content.canAddMembers || content.canShowInviteLink {
@@ -119,7 +119,7 @@ struct GroupChatTimelineIntroCard: View {
             Circle()
                 .fill(
                     LinearGradient(
-                        colors: [AppColors.primary.opacity(0.85), AppColors.primary.opacity(0.55)],
+                        colors: [ChatColors.primary.opacity(0.85), ChatColors.primary.opacity(0.55)],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     )
@@ -149,7 +149,7 @@ struct GroupChatTimelineIntroCard: View {
                 Text(title)
                     .font(.subheadline.weight(.semibold))
             }
-            .foregroundStyle(AppColors.primary)
+            .foregroundStyle(ChatColors.primary)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 12)
             .background(
@@ -157,7 +157,7 @@ struct GroupChatTimelineIntroCard: View {
                     .fill(Color(.systemBackground))
                     .overlay(
                         RoundedRectangle(cornerRadius: 24, style: .continuous)
-                            .stroke(AppColors.primary.opacity(0.35), lineWidth: 1)
+                            .stroke(ChatColors.primary.opacity(0.35), lineWidth: 1)
                     )
             )
         }

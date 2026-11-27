@@ -50,7 +50,7 @@ struct BubbleChannelInviteView: View {
                                     
                                     Image(systemName: "checkmark.seal.fill")
                                         .font(.system(size: 14))
-                                        .foregroundColor(AppColors.primary)
+                                        .foregroundColor(ChatColors.primary)
                                 }
                                 
                                 // Follower count
@@ -141,12 +141,12 @@ struct BubbleChannelInviteView: View {
     private func channelPlaceholder(_ name: String) -> some View {
         ZStack {
             RoundedRectangle(cornerRadius: 10)
-                .fill(AppColors.primary.opacity(0.15))
+                .fill(ChatColors.primary.opacity(0.15))
                 .frame(width: 54, height: 54)
             
             Image(systemName: "megaphone.fill")
                 .font(.system(size: 24))
-                .foregroundColor(AppColors.primary)
+                .foregroundColor(ChatColors.primary)
         }
     }
     
@@ -175,7 +175,7 @@ struct BubbleChannelInviteView: View {
                             .font(.system(size: 15, weight: .semibold))
                     }
                 }
-                .foregroundColor(isSelectionMode ? .secondary : AppColors.primary)
+                .foregroundColor(isSelectionMode ? .secondary : ChatColors.primary)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 12)
             }

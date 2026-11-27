@@ -116,5 +116,14 @@ public enum ChatDatabaseRegistration: DatabaseRegistrable, Sendable {
             field:        "reaction",
             defaultValue: nil
         ),
+        // MessageModel v1 → v2: disappearing messages, the server's `expiresAt`.
+        // NULL on every row written before: those never expire.
+        FieldMigration(
+            from:         1,
+            to:           2,
+            entity:       MessageModel.self,
+            field:        "expiresAt",
+            defaultValue: nil
+        ),
     ]
 }

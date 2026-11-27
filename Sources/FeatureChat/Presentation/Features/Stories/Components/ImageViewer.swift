@@ -30,7 +30,7 @@ struct ImageViewComponent: View {
         placeholder: Image? = Image(systemName: "photo"),
         name : String = "Name",
         borderWidth : CGFloat = 0,
-        borderColor : Color = AppColors.primary,
+        borderColor : Color = ChatColors.primary,
         isMyStatusEmpty : Bool = false,
         isFromDisk : Bool = false,
         imageFromDisk: UIImage? = nil,

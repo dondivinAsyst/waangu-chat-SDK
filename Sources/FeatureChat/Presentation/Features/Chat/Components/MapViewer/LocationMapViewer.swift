@@ -253,7 +253,7 @@ struct LocationMapViewer: View {
                     .foregroundColor(.white)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 12)
-                    .background(AppColors.primary)
+                    .background(ChatColors.primary)
                     .cornerRadius(10)
                 }
                 
@@ -265,10 +265,10 @@ struct LocationMapViewer: View {
                         Text(t(ChatTranslationKeys.LOCATION_OPEN_IN_MAPS))
                     }
                     .font(.subheadline.weight(.semibold))
-                    .foregroundColor(AppColors.primary)
+                    .foregroundColor(ChatColors.primary)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 12)
-                    .background(AppColors.primary.opacity(0.1))
+                    .background(ChatColors.primary.opacity(0.1))
                     .cornerRadius(10)
                 }
             }
@@ -294,7 +294,7 @@ struct LocationMapViewer: View {
                     HStack {
                         Image(systemName: "map.fill")
                             .font(.title2)
-                            .foregroundColor(AppColors.primary)
+                            .foregroundColor(ChatColors.primary)
                             .frame(width: 50)
                         
                         VStack(alignment: .leading) {

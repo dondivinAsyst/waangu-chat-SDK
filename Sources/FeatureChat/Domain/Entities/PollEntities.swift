@@ -80,3 +80,18 @@ public struct PollOption: Codable, Equatable, Sendable, Identifiable {
         voterIds.contains(userId)
     }
 }
+
+// MARK: - Unique options
+
+extension PollContent {
+    /// Two options read the same once trimmed, letter case aside.
+    ///
+    /// The server allows it, but a vote names an option by its text (backend,
+    /// 24 Nov 2026), so two identical texts make a vote ambiguous. Refused here.
+    static func hasDuplicateOptions(_ texts: [String]) -> Bool {
+        let keys = texts
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
+            .filter { !$0.isEmpty }
+        return Set(keys).count != keys.count
+    }
+}

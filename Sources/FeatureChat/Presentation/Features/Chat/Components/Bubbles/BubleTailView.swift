@@ -10,7 +10,7 @@ import SwiftUI
 struct BubleTailView: View {
     let direction:MessageDirection
     private var backgroundColor: Color {
-        return direction == .sent ?  Color("bubbleSent", bundle: .module) : Color("bubbleReceived", bundle: .module)
+        ChatBubbleStyle.background(for: direction)
     }
     
     var body: some View {

@@ -40,7 +40,7 @@ struct VoiceBubbleAvatarView: View {
             .font(.system(size: 7, weight: .bold))
             .foregroundStyle(.white)
             .padding(4)
-            .background(isOutgoing ? AppColors.primary : Color(.systemGray))
+            .background(isOutgoing ? ChatColors.primary : Color(.systemGray))
             .clipShape(Circle())
             .offset(x: 3, y: 3)
     }

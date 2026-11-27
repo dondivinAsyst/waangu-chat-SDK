@@ -62,7 +62,7 @@ struct GroupPartnerPickerScreen: View {
             ZStack {
                 // Background circle
                 Circle()
-                    .stroke(isSelected ? AppColors.primary : Color(.systemGray4), lineWidth: 2)
+                    .stroke(isSelected ? ChatColors.primary : Color(.systemGray4), lineWidth: 2)
                     .frame(width: 24, height: 24)
                 
                 // Checkmark with scale animation
@@ -71,7 +71,7 @@ struct GroupPartnerPickerScreen: View {
                         .font(.system(size: 14, weight: .bold))
                         .foregroundStyle(.white)
                         .frame(width: 24, height: 24)
-                        .background(AppColors.primary)
+                        .background(ChatColors.primary)
                         .clipShape(Circle())
                         .transition(.scale.combined(with: .opacity))
                 }

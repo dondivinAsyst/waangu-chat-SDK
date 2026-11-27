@@ -64,7 +64,7 @@ struct TextInputToolbarSwiftUIView: View {
             }) {
                 Image(systemName: "plus.circle.fill")
                     .font(.title2)
-                    .foregroundColor(AppColors.primary)
+                    .foregroundColor(ChatColors.primary)
             }
             
             // Text field
@@ -94,7 +94,7 @@ struct TextInputToolbarSwiftUIView: View {
             Button(action: sendMessage) {
                 Image(systemName: messageText.isEmpty ? "mic.fill" : "arrow.up.circle.fill")
                     .font(.title2)
-                    .foregroundColor(AppColors.primary)
+                    .foregroundColor(ChatColors.primary)
             }
         }
         .padding(.horizontal, 12)
@@ -206,7 +206,7 @@ struct MessageMenuSwiftUIView: View {
             HStack(spacing: 12) {
                 Image(systemName: icon)
                     .font(.body)
-                    .foregroundColor(isDestructive ? .red : AppColors.primary)
+                    .foregroundColor(isDestructive ? .red : ChatColors.primary)
                     .frame(width: 24)
                 
                 Text(title)

@@ -179,7 +179,7 @@ struct BubbleVideoNoteView: View {
         }
         .frame(width: Self.diameter, height: Self.diameter)
         .overlay(
-            Circle().stroke(AppColors.primary, lineWidth: 2)
+            Circle().stroke(ChatColors.primary, lineWidth: 2)
         )
         .overlay(alignment: .bottom) {
             HStack(spacing: 6) {

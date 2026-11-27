@@ -39,6 +39,21 @@ public final class ChatOutboxAdapter: ChatOutboxEnqueuing, @unchecked Sendable {
     }
 }
 
+// MARK: - Flushing
+
+/// What the sync engine flushes. Chat has no HTTP batch flush: queued actions go
+/// out over MQTT and are replayed on reconnect (`ChatOutboxMaintaining`). Flushing
+/// through `DatabaseOutbox` would mark them `syncing` and take them out of that
+/// replay, so this flush does nothing and leaves every row as it is.
+extension ChatOutboxAdapter: OutboxFlushing {
+    @discardableResult
+    public func flush() async -> [OutboxFlushResult] { [] }
+
+    public var pendingCount: Int {
+        get async { await outbox.pendingCount }
+    }
+}
+
 // MARK: - Settling & replay
 
 extension ChatOutboxAdapter: ChatOutboxMaintaining {

@@ -190,7 +190,7 @@ struct NewCallSheet: View {
                     .font(.system(size: 17, weight: .semibold))
                     .foregroundStyle(.white)
                     .frame(width: 48, height: 48)
-                    .background(Circle().fill(AppColors.primary))
+                    .background(Circle().fill(ChatColors.primary))
             }
             .buttonStyle(.plain)
 
@@ -201,7 +201,7 @@ struct NewCallSheet: View {
                     .font(.system(size: 17, weight: .semibold))
                     .foregroundStyle(.white)
                     .frame(width: 48, height: 48)
-                    .background(Circle().fill(AppColors.primary))
+                    .background(Circle().fill(ChatColors.primary))
             }
             .buttonStyle(.plain)
         }
@@ -226,12 +226,12 @@ struct NewCallSheet: View {
                 .font(.system(size: 16))
                 .foregroundColor(.white)
                 .frame(width: 40, height: 40)
-                .background(AppColors.primary)
+                .background(ChatColors.primary)
                 .clipShape(Circle())
             
             VStack(alignment: .leading, spacing: 2) {
                 Text(t(ChatTranslationKeys.CALLS_CREATE_LINK))
-                    .foregroundStyle(AppColors.primary)
+                    .foregroundStyle(ChatColors.primary)
                 Text(t(ChatTranslationKeys.CALLS_CREATE_LINK_DESC))
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -267,7 +267,7 @@ struct NewCallSheet: View {
 
                     Image(systemName: isSelected(contact) ? "checkmark.circle.fill" : "circle")
                         .font(.system(size: 20))
-                        .foregroundStyle(isSelected(contact) ? AppColors.primary : Color.secondary.opacity(0.5))
+                        .foregroundStyle(isSelected(contact) ? ChatColors.primary : Color.secondary.opacity(0.5))
                 }
             }
             .buttonStyle(.plain)
@@ -307,7 +307,7 @@ struct NewCallSheet: View {
                 }
             } label: {
                 Image(systemName: "phone.fill")
-                    .foregroundStyle(AppColors.primary)
+                    .foregroundStyle(ChatColors.primary)
                     .font(.system(size: 18))
                     .frame(width: 40, height: 40)
             }
@@ -326,7 +326,7 @@ struct NewCallSheet: View {
                 }
             } label: {
                 Image(systemName: "video.fill")
-                    .foregroundStyle(AppColors.primary)
+                    .foregroundStyle(ChatColors.primary)
                     .font(.system(size: 18))
                     .frame(width: 40, height: 40)
             }
@@ -356,7 +356,7 @@ struct NewCallSheet: View {
             } label: {
                 Text(t(ChatTranslationKeys.CALLS_INVITE))
                     .font(.system(size: 14, weight: .medium))
-                    .foregroundStyle(AppColors.primary)
+                    .foregroundStyle(ChatColors.primary)
             }
             .buttonStyle(.plain)
         }

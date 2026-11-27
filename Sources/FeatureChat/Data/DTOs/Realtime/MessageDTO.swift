@@ -29,10 +29,20 @@ public struct OutboundMessageDTO: Codable, Sendable, Equatable {
     public let isMessageSystem: Bool?
     public let tenantId: String?
     public let country: String?
-    /// A new lowercase UUID on **every** send attempt, retries included, while
-    /// `codeMessage` stays the same. Set only by `withFreshNonce()` right before
-    /// a publish, and never stored: the outbox saves the message without it.
-    /// `nil` (and absent from the JSON) everywhere else.
+    /// MESSENGER-07.5 — length of a voice or audio message, in milliseconds.
+    /// `nil` on every other type: the server refuses a duration on them (400),
+    /// and a `nil` is left out of the payload.
+    public let mediaDurationMs: Int64?
+    /// MESSENGER-07.5 — the voice note's levels as 1 to 128 integers between 0
+    /// and 100. Same rule as `mediaDurationMs`: `nil` anywhere else.
+    public let waveform: [Int]?
+    /// The quoted message's id — the only place the server reads a reply from.
+    /// The quote's preview stays inside `content` for the phones that show it.
+    public let reply: String?
+    /// Leave `nil` in app code. The wire `nonce` (a new lowercase UUID on every
+    /// send attempt, retries and offline flushes included) is added by
+    /// `RealtimeClient` to every MQTT payload at send time, and never stored.
+    /// If set here, the client replaces it anyway.
     public var nonce: String?
 
     public init(
@@ -55,6 +65,9 @@ public struct OutboundMessageDTO: Codable, Sendable, Equatable {
         isMessageSystem: Bool? = nil,
         tenantId: String? = nil,
         country: String? = nil,
+        mediaDurationMs: Int64? = nil,
+        waveform: [Int]? = nil,
+        reply: String? = nil,
         nonce: String? = nil
     ) {
         self.sessionId = sessionId
@@ -76,6 +89,9 @@ public struct OutboundMessageDTO: Codable, Sendable, Equatable {
         self.isMessageSystem = isMessageSystem
         self.tenantId = tenantId
         self.country = country
+        self.mediaDurationMs = mediaDurationMs
+        self.waveform = waveform
+        self.reply = reply
         self.nonce = nonce
     }
 
@@ -127,6 +143,16 @@ public struct InboundMessageDTO: Codable, Sendable, Equatable {
     public let tenantId: String?
     public let country: String?
     public let timestamp: Double?
+    /// `PRODUCT` or `STOREFRONT` on a message that shares a business card; absent on every other
+    /// message and on shares made before 11 Nov 2026 (backend A5). The card id is `codeMessage`.
+    public let commerceShare: String?
+    /// Disappearing messages: when the message disappears, epoch seconds. Set by
+    /// the server at sending; absent when the conversation's timer was off.
+    public let expiresAt: Double?
+    /// MESSENGER-07.5 — a voice note's duration and levels (0–100) as the server
+    /// keeps them. Android sends them here; iOS also keeps them inside `content`.
+    public let mediaDurationMs: Int64?
+    public let waveform: [Int]?
 
     public init(
         senderId: String,
@@ -148,7 +174,11 @@ public struct InboundMessageDTO: Codable, Sendable, Equatable {
         isMessageSystem: Bool? = nil,
         tenantId: String? = nil,
         country: String? = nil,
-        timestamp: Double? = nil
+        timestamp: Double? = nil,
+        commerceShare: String? = nil,
+        expiresAt: Double? = nil,
+        mediaDurationMs: Int64? = nil,
+        waveform: [Int]? = nil
     ) {
         self.senderId = senderId
         self.senderName = senderName
@@ -170,6 +200,10 @@ public struct InboundMessageDTO: Codable, Sendable, Equatable {
         self.tenantId = tenantId
         self.country = country
         self.timestamp = timestamp
+        self.commerceShare = commerceShare
+        self.expiresAt = expiresAt
+        self.mediaDurationMs = mediaDurationMs
+        self.waveform = waveform
     }
 
     public init(from decoder: Decoder) throws {
@@ -222,6 +256,13 @@ public struct InboundMessageDTO: Codable, Sendable, Equatable {
         isMessageSystem = try container.decodeIfPresent(Bool.self, forKey: .isMessageSystem)
         tenantId = try container.decodeIfPresent(String.self, forKey: .tenantId)
         country = try container.decodeIfPresent(String.self, forKey: .country)
+        commerceShare = try? container.decodeIfPresent(String.self, forKey: .commerceShare)
+        // Never fails the message: an unreadable value reads as "no expiry".
+        expiresAt = (try? container.decodeIfPresent(WireTimestamp.self, forKey: .expiresAt))?
+            .flatMap(\.date)?.timeIntervalSince1970
+        // Never fails the message either: an unreadable value reads as absent.
+        mediaDurationMs = (try? container.decodeIfPresent(Int64.self, forKey: .mediaDurationMs)) ?? nil
+        waveform = (try? container.decodeIfPresent([Int].self, forKey: .waveform)) ?? nil
         if let epoch = try container.decodeIfPresent(Double.self, forKey: .timestamp) {
             timestamp = epoch
         } else if let sentAt = try container.decodeIfPresent(String.self, forKey: .sentAt) {
@@ -251,9 +292,13 @@ public struct InboundMessageDTO: Codable, Sendable, Equatable {
         try container.encodeIfPresent(isMoney, forKey: .isMoney)
         try container.encodeIfPresent(transactionId, forKey: .transactionId)
         try container.encodeIfPresent(isMessageSystem, forKey: .isMessageSystem)
+        try container.encodeIfPresent(expiresAt, forKey: .expiresAt)
         try container.encodeIfPresent(tenantId, forKey: .tenantId)
         try container.encodeIfPresent(country, forKey: .country)
         try container.encodeIfPresent(timestamp, forKey: .timestamp)
+        try container.encodeIfPresent(commerceShare, forKey: .commerceShare)
+        try container.encodeIfPresent(mediaDurationMs, forKey: .mediaDurationMs)
+        try container.encodeIfPresent(waveform, forKey: .waveform)
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -263,6 +308,9 @@ public struct InboundMessageDTO: Codable, Sendable, Equatable {
         case typeMessage, type, status
         case forwarded, isForwarded, viewOnce, isViewOnce
         case isMoney, transactionId, isMessageSystem, tenantId, country, timestamp, sentAt
+        case commerceShare
+        case expiresAt
+        case mediaDurationMs, waveform
     }
 
     /// Backward-compatible alias for mappers.
@@ -291,7 +339,9 @@ public struct InboundMessageDTO: Codable, Sendable, Equatable {
     }
 
     public var replyToMessageId: String? {
-        messageContent.replyToMessageId ?? legacyParsedReply?.replyToMessageId
+        messageContent.replyToMessageId
+            ?? legacyParsedReply?.replyToMessageId
+            ?? MessageReplyWireCodec.plainId(reply)
     }
     public var replyToSenderName: String? {
         messageContent.replyToSenderName ?? legacyParsedReply?.replyToSenderName
@@ -786,6 +836,25 @@ enum MessageReplyWireCodec {
         )
     }
 
+    /// The top-level `reply` the server reads (backend, 23 Nov 2026): the quoted
+    /// message's id, a plain string. It ignores the quote inside `content`.
+    ///
+    /// A reply to a status is left out: its snapshot carries the status id,
+    /// which is no message of the conversation.
+    static func wireReplyId(from reply: MessageReply?) -> String? {
+        guard case .message(let item?) = reply, item.typeMessage != .STATUS else { return nil }
+        let id = item.codeMessage.trimmingCharacters(in: .whitespacesAndNewlines)
+        return id.isEmpty ? nil : id
+    }
+
+    /// A top-level `reply` that is a plain id rather than the legacy JSON — what
+    /// the server and Android send.
+    static func plainId(_ reply: String?) -> String? {
+        guard let id = reply?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !id.isEmpty, !id.hasPrefix("{") else { return nil }
+        return id
+    }
+
     /// Legacy decode for inbound payloads that still send top-level `reply`.
     static func decode(_ reply: String?) -> ReplyWire? {
         guard let reply, !reply.isEmpty, let data = reply.data(using: .utf8) else { return nil }
@@ -1105,5 +1174,29 @@ enum InboundContentJSONRepair {
     /// A JSON null arrives as `NSNull`, which is present but carries nothing.
     private static func isMissing(_ value: Any?) -> Bool {
         value == nil || value is NSNull
+    }
+}
+
+/// A server time that may come as an ISO-8601 string (`…T08:00:00.123Z`) or as
+/// an epoch number, seconds or milliseconds. Decoding never throws: a value that
+/// is neither reads as nil, so one odd field cannot fail a whole page.
+struct WireTimestamp: Codable, Sendable, Equatable {
+    let date: Date?
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        if let text = try? container.decode(String.self) {
+            date = ISO8601Timestamp.date(from: text)
+        } else if let number = try? container.decode(Double.self) {
+            // Milliseconds are 13 digits today; seconds are 10.
+            date = Date(timeIntervalSince1970: number > 10_000_000_000 ? number / 1000 : number)
+        } else {
+            date = nil
+        }
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(date.map { LenientISO8601.string(from: $0) })
     }
 }

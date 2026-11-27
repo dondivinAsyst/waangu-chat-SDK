@@ -294,7 +294,7 @@ struct ForwardMessagePicker: View {
                         } else {
                             Text(t(ChatTranslationKeys.FORWARD_SEND))
                                 .font(.system(size: 16, weight: .semibold))
-                                .foregroundColor(AppColors.primary)
+                                .foregroundColor(ChatColors.primary)
                         }
                     }
                     .disabled(!viewModel.canSend)
@@ -370,7 +370,7 @@ private struct ForwardMessageThumbnail: View {
                     .foregroundColor(.white)
                     .padding(.horizontal, 5)
                     .padding(.vertical, 2)
-                    .background(Capsule().fill(AppColors.primary))
+                    .background(Capsule().fill(ChatColors.primary))
                     .offset(x: 6, y: 4)
             }
         }
@@ -456,7 +456,7 @@ private struct ForwardTargetRow: View {
             image.resizable().aspectRatio(contentMode: .fill)
         } placeholder: {
             Circle()
-                .fill(target.isGroup ? AppColors.primary.opacity(0.8) : Color(.systemGray3))
+                .fill(target.isGroup ? ChatColors.primary.opacity(0.8) : Color(.systemGray3))
                 .overlay {
                     if target.isStatus {
                         Image(systemName: "plus")
@@ -481,7 +481,7 @@ private struct ForwardTargetRow: View {
                 Circle()
                     .strokeBorder(
                         LinearGradient(
-                            colors: [Color.white, AppColors.primary, AppColors.primary],
+                            colors: [Color.white, ChatColors.primary, ChatColors.primary],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
                         ),
@@ -504,7 +504,7 @@ private struct SelectionCircle: View {
                 .frame(width: 24, height: 24)
                 .background(
                     Circle()
-                        .fill(isSelected ? AppColors.primary : Color.clear)
+                        .fill(isSelected ? ChatColors.primary : Color.clear)
                 )
 
             if isSelected {

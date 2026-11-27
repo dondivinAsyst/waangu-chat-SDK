@@ -29,7 +29,7 @@ struct ChatAppearancePickerView: View {
                         Spacer()
                         if store.defaultAppearance == pref {
                             Image(systemName: "checkmark")
-                                .foregroundStyle(AppColors.primary)
+                                .foregroundStyle(ChatColors.primary)
                         }
                     }
                 }

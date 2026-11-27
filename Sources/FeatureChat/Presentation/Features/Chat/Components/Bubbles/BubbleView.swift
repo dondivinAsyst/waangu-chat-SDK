@@ -87,6 +87,10 @@ struct BubbleView: View {
     var onGroupIntroAddMembers: (() -> Void)?
     var onGroupIntroInviteLink: (() -> Void)?
     var onJoinRequestCheckpointTap: (() -> Void)?
+    /// Tapping a commerce order line (Business). Nil ⇒ the line is not tappable.
+    var onCommerceCheckpointTap: ((ChatActionItem) -> Void)?
+    /// Tapping a business share bubble (Business). Nil ⇒ the share shows as the plain text it carries.
+    var onCommerceShareTap: ((MessageDataItem) -> Void)?
     @Environment(\.colorScheme) private var colorScheme
     
     /// A record the backend projected into the thread rather than something a user
@@ -192,8 +196,15 @@ struct BubbleView: View {
             BubbleCheckpointView(
                 action: action,
                 translator: chatVM.translationService,
-                isTappable: action.isJoinRequestCheckpoint && isGroupAdmin,
-                onTap: onJoinRequestCheckpointTap
+                isTappable: (action.isJoinRequestCheckpoint && isGroupAdmin)
+                    || (action.isCommerceCheckpoint && onCommerceCheckpointTap != nil),
+                onTap: {
+                    if action.isCommerceCheckpoint {
+                        onCommerceCheckpointTap?(action)
+                    } else {
+                        onJoinRequestCheckpointTap?()
+                    }
+                }
             )
         case .encryptionBanner:
             ChatEncryptionNoticeView(translationService: chatVM.translationService)
@@ -219,7 +230,12 @@ struct BubbleView: View {
         } else {
             switch message.typeMessage {
             case .TEXT:
-                BubbleTextView(message: message, chatVM: chatVM, isSelectionMode: isSelectionMode)
+                // A business share is the same text bubble, with its card inside.
+                BubbleTextView(
+                    message: message, chatVM: chatVM, isSelectionMode: isSelectionMode,
+                    onOpenBusinessShare: message.commerceShare == nil ? nil : onCommerceShareTap.map { tap in
+                        { tap(message) }
+                    })
             case .IMAGE, .VIDEO:
                 BubbleImageView(
                     message: message,

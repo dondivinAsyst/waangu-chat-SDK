@@ -116,49 +116,6 @@ final class DeletedMessageQuoteTests: XCTestCase {
         XCTAssertNil(stored.searchText)
     }
 
-    // MARK: - Résumé de boîte de réception
-
-    /// Le résumé renvoie le dernier message de chaque conversation ; il ne doit
-    /// ni « dé-supprimer » un message, ni rendre une citation vidée.
-    func test_inboxSummary_doesNotUndeleteTheLastMessage() async throws {
-        let (store, original, _) = try await seedOriginalAndReply(deleted: true)
-
-        await pullSummary(lastMessage: inboundMessage(id: original.id, conversationId: original.conversationId,
-                                                      text: "texte d'origine"),
-                          conversationId: original.conversationId, into: store)
-
-        let stored = try await fetch(original, in: store)
-        XCTAssertTrue(stored.isDeleted)
-        XCTAssertNil(stored.searchText)
-    }
-
-    func test_inboxSummary_keepsARedactedQuoteRedacted() async throws {
-        let (store, original, reply) = try await seedOriginalAndReply()
-        await send("message_deleted", reference: original, payload: ["forEveryone": true, "deletedBy": peer], in: store)
-
-        await pullSummary(lastMessage: inboundReply(id: reply.id, conversationId: reply.conversationId, quoting: original.id),
-                          conversationId: reply.conversationId, into: store)
-
-        let stored = try await fetch(reply, in: store)
-        XCTAssertEqual(stored.replyToIsDeleted, true)
-        XCTAssertNil(stored.replyToMessagePreview)
-    }
-
-    /// Un dernier message inconnu de l'appareil est enregistré normalement.
-    func test_inboxSummary_storesAnUnknownLastMessage() async throws {
-        let store = await Self.makeStore()
-        let conversation = try await seedConversation(in: store)
-        let id = "m-\(UUID().uuidString.lowercased())"
-
-        await pullSummary(lastMessage: inboundMessage(id: id, conversationId: conversation.id, text: "bonjour"),
-                          conversationId: conversation.id, into: store)
-
-        let fetched = try await store.fetchOne(MessageModel.self, id: id)
-        let stored = try XCTUnwrap(fetched)
-        XCTAssertFalse(stored.isDeleted)
-        XCTAssertEqual(stored.content.text, "bonjour")
-    }
-
     // MARK: - Lecture
 
     func test_redactedQuote_reachesTheViewAsDeleted_withoutText() {
@@ -376,20 +333,6 @@ final class DeletedMessageQuoteTests: XCTestCase {
                 "content": contentJSON, "typeMessage": "TEXT", "timestamp": serverTime.timeIntervalSince1970]
     }
 
-    private func pullSummary(
-        lastMessage: [String: Any],
-        conversationId: String,
-        into store: any DatabaseRepositoryProtocol
-    ) async {
-        let summary: [String: Any] = ["id": conversationId, "type": "DIRECT", "participantIds": [me, peer],
-                                      "lastMessage": lastMessage, "unreadCount": 0,
-                                      "updatedAt": serverTime.timeIntervalSince1970, "status": "ACTIVE"]
-        let body = try! JSONSerialization.data(withJSONObject: ["conversations": [summary], "syncTimestamp": 0])
-        let me = self.me
-        _ = await ChatSyncDelegate(fieldCrypto: PassthroughFieldCrypto(), currentUserId: { me })
-            .pullInboxSummary(apiClient: JSONStubClient(body: body), database: store)
-    }
-
     private func inboundReply(id: String, conversationId: String, quoting originalId: String) -> [String: Any] {
         let content: [String: Any] = ["text": "ma réponse", "replyToMessageId": originalId,
                                       "replyToSenderName": "Peer", "replyToMessageType": "TEXT",
@@ -433,23 +376,6 @@ final class DeletedMessageQuoteTests: XCTestCase {
             config: .init(engine: .sqlite, migrationSteps: ChatDatabaseRegistration.migrationSteps))
         await DatabaseAssembly.register(ChatDatabaseRegistration.self, in: store)
         return store
-    }
-}
-
-/// Rend toujours le même corps JSON, décodé dans le type demandé.
-private final class JSONStubClient: APIClientProtocol, @unchecked Sendable {
-    private let body: Data
-    init(body: Data) { self.body = body }
-
-    var isConnected: Bool { get async { true } }
-    func request<T: Decodable>(endpoint: any APIEndpoint) async throws -> T {
-        try JSONDecoder().decode(T.self, from: body)
-    }
-    func cancelRequest(for endpoint: any APIEndpoint) async {}
-    func cancelAllRequests() async {}
-    func getPerformanceMetrics() async -> APIPerformanceMetrics {
-        APIPerformanceMetrics(totalRequests: 0, successCount: 0, failureCount: 0, averageDuration: 0,
-                              rateLimitedCount: 0, circuitBreakerBlockCount: 0)
     }
 }
 

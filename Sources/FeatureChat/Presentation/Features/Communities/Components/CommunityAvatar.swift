@@ -35,10 +35,10 @@ struct CommunityAvatar: View {
 
     private var placeholder: some View {
         ZStack {
-            AppColors.primary.opacity(0.12)
+            ChatColors.primary.opacity(0.12)
             Image(systemName: "person.3.fill")
                 .font(.system(size: size * 0.4))
-                .foregroundStyle(AppColors.primary)
+                .foregroundStyle(ChatColors.primary)
         }
     }
 }

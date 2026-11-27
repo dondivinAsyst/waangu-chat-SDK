@@ -120,7 +120,7 @@ struct BubbleWalletMoney: View {
                     .resizable()
                     .renderingMode(.template)
                     .frame(width: 22,height: 22)
-                    .foregroundColor(AppColors.primary)
+                    .foregroundColor(ChatColors.primary)
                    
             }
             

@@ -84,7 +84,7 @@ struct StoriesView: View {
                       
                                    HStack{
                                        Text(t(ChatTranslationKeys.STORIES_STATUS_TITLE)).font(.title2.weight(.bold))
-                                                         .foregroundStyle(AppColors.textPrimary)
+                                                         .foregroundStyle(ChatColors.primaryText)
                                                          .padding(.top)
                                                          .padding(.horizontal)
                                        Spacer()
@@ -227,7 +227,7 @@ struct StoriesView: View {
                                             )
                                             Spacer()
                                             Text(t(ChatTranslationKeys.STORIES_MY_STATUS))
-                                                .foregroundColor(AppColors.textPrimary)
+                                                .foregroundColor(ChatColors.primaryText)
                                                 .font(.subheadline.weight(.semibold))
                                                 .frame(width: 100, alignment: .center)
                                                 .padding(.bottom, 10)
@@ -433,15 +433,22 @@ struct StoriesView: View {
                                                 .resizable()
                                                 .scaledToFit()
                                                 .frame(width: 30)
-                                                .foregroundColor(AppColors.primary)
+                                                .foregroundColor(ChatColors.primary)
                                             Spacer().frame(height: 10)
                                             Text(t(ChatTranslationKeys.STORIES_TEXT))
                                                 .font(.title2)
                                                 .foregroundColor(.primary)
                                         }
                                         .frame(width: screenWidth * 0.4, height: 100)
-                                        .background(Color(.systemGray5))
-                                        .cornerRadius(10)
+                                        // A card on the sheet's grouped background:
+                                        // white in light mode, raised grey in dark.
+                                        .background(Color(.secondarySystemGroupedBackground),
+                                                    in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                        .overlay(
+                                            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                                .strokeBorder(Color(.separator).opacity(0.5), lineWidth: 0.5)
+                                        )
+                                        .shadow(color: .black.opacity(0.06), radius: 6, y: 2)
                                         .onTapGesture {
                                             activeSheet = nil
                                             statusStore.openTextEditor(coord: navigationCoordinator)
@@ -452,15 +459,22 @@ struct StoriesView: View {
                                                 .resizable()
                                                 .scaledToFit()
                                                 .frame(width: 30)
-                                                .foregroundColor(AppColors.primary)
+                                                .foregroundColor(ChatColors.primary)
                                             Spacer().frame(height: 10)
                                             Text(t(ChatTranslationKeys.STORIES_CAMERA))
                                                 .font(.headline)
                                                 .foregroundColor(.primary)
                                         }
                                         .frame(width: screenWidth * 0.4, height: 100)
-                                        .background(Color(.systemGray5))
-                                        .cornerRadius(10)
+                                        // A card on the sheet's grouped background:
+                                        // white in light mode, raised grey in dark.
+                                        .background(Color(.secondarySystemGroupedBackground),
+                                                    in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                        .overlay(
+                                            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                                .strokeBorder(Color(.separator).opacity(0.5), lineWidth: 0.5)
+                                        )
+                                        .shadow(color: .black.opacity(0.06), radius: 6, y: 2)
                                         
                                         Spacer()
                                     }
@@ -552,7 +566,7 @@ struct StoriesEmptyIntroView: View {
 
             Text(header)
                 .font(.subheadline)
-                .foregroundColor(AppColors.primary)
+                .foregroundColor(ChatColors.primary)
                 .multilineTextAlignment(.center)
                 .lineLimit(4)
                 .fixedSize(horizontal: false, vertical: true)
@@ -574,7 +588,7 @@ struct StoriesEmptyIntroView: View {
                 .font(.system(size: 26, weight: .semibold))
                 .foregroundStyle(
                     LinearGradient(
-                        colors: [AppColors.primary, AppColors.primary.opacity(0.65)],
+                        colors: [ChatColors.primary, ChatColors.primary.opacity(0.65)],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     )
@@ -583,7 +597,7 @@ struct StoriesEmptyIntroView: View {
 
             Text(label)
                 .font(.caption.weight(.medium))
-                .foregroundColor(AppColors.primary)
+                .foregroundColor(ChatColors.primary)
                 .lineLimit(1)
         }
     }
@@ -594,7 +608,7 @@ struct StoriesEmptyIntroView: View {
                 .font(.system(size: 24, weight: .bold, design: .rounded))
                 .foregroundStyle(
                     LinearGradient(
-                        colors: [AppColors.primary, AppColors.primary.opacity(0.65)],
+                        colors: [ChatColors.primary, ChatColors.primary.opacity(0.65)],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     )
@@ -603,7 +617,7 @@ struct StoriesEmptyIntroView: View {
 
             Text(label)
                 .font(.caption.weight(.medium))
-                .foregroundColor(AppColors.primary)
+                .foregroundColor(ChatColors.primary)
                 .lineLimit(1)
         }
     }
@@ -680,7 +694,7 @@ struct StoryProfileView: View {
                     .padding(2)
                     .background(Circle().fill(Color.white))
                     .padding(2)
-                    .background(Circle().fill(unviewed ? AppColors.primary : Color.white.opacity(0.6)))
+                    .background(Circle().fill(unviewed ? ChatColors.primary : Color.white.opacity(0.6)))
                     .shadow(color: .black.opacity(0.25), radius: 3, y: 1)
                 }
                
@@ -693,7 +707,7 @@ struct StoryProfileView: View {
                         .foregroundColor(.white)
                         .frame(width: 8, height: 8)
                         .padding(3)
-                        .background(AppColors.primary)
+                        .background(ChatColors.primary)
                         .clipShape(Circle())
                         .overlay(Circle().strokeBorder(Color.white, lineWidth: 1.5))
                         .offset(x: 12, y: 12)
@@ -731,7 +745,7 @@ extension StoriesView {
                             .font(.system(size: 11, weight: .bold))
                             .foregroundStyle(Color.white)
                             .frame(width: 22, height: 22)
-                            .background(AppColors.primary, in: Circle())
+                            .background(ChatColors.primary, in: Circle())
                             .overlay(Circle().strokeBorder(Color(.systemBackground), lineWidth: 2))
                             .offset(x: 2, y: 2)
                     }
@@ -739,7 +753,7 @@ extension StoriesView {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(t(ChatTranslationKeys.STORIES_MY_STATUS))
                             .font(.headline)
-                            .foregroundStyle(AppColors.textPrimary)
+                            .foregroundStyle(ChatColors.primaryText)
                         Text(t(ChatTranslationKeys.STORIES_ADD_TO_STATUS))
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
@@ -817,7 +831,7 @@ extension StoriesView {
         } label: {
             Image(systemName: "ellipsis")
                 .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(AppColors.textPrimary)
+                .foregroundStyle(ChatColors.primaryText)
                 .padding(9)
                 .background(Circle().fill(Color(.systemGray5)))
         }

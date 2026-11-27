@@ -47,7 +47,7 @@ struct CashJourneyCard<Content: View>: View {
         VStack(spacing: 12) {
             ZStack {
                 Circle()
-                    .fill(AppColors.primary.opacity(0.10))
+                    .fill(ChatColors.primary.opacity(0.10))
                     .frame(width: 64, height: 64)
                 if let animation {
                     FinanceStatusAnimation(animation)
@@ -55,7 +55,7 @@ struct CashJourneyCard<Content: View>: View {
                 } else {
                     Image(systemName: symbol)
                         .font(.system(size: 26, weight: .medium))
-                        .foregroundStyle(AppColors.primary)
+                        .foregroundStyle(ChatColors.primary)
                 }
             }
             .accessibilityHidden(true)
@@ -63,19 +63,19 @@ struct CashJourneyCard<Content: View>: View {
             VStack(spacing: 4) {
                 Text(title)
                     .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(AppColors.textPrimary)
+                    .foregroundStyle(ChatColors.primaryText)
                 if !amount.isEmpty {
                     Text(amount)
                         .font(.system(size: 28, weight: .bold))
                         .monospacedDigit()
                         .minimumScaleFactor(0.6)
                         .lineLimit(1)
-                        .foregroundStyle(AppColors.primary)
+                        .foregroundStyle(ChatColors.primary)
                 }
                 if !caption.isEmpty {
                     Text(caption)
                         .font(.footnote)
-                        .foregroundStyle(AppColors.subtitleGray)
+                        .foregroundStyle(ChatColors.secondaryText)
                         .multilineTextAlignment(.center)
                 }
             }
@@ -97,8 +97,8 @@ struct CashJourneyCard<Content: View>: View {
                         marker(step.state)
                         if index < steps.count - 1 {
                             Rectangle()
-                                .fill(step.state == .done ? AppColors.primary
-                                                          : AppColors.separator.opacity(0.6))
+                                .fill(step.state == .done ? ChatColors.primary
+                                                          : ChatColors.separator.opacity(0.6))
                                 .frame(width: 1.5)
                                 .frame(minHeight: step.detail.isEmpty ? 18 : 34)
                         }
@@ -106,12 +106,12 @@ struct CashJourneyCard<Content: View>: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(step.title)
                             .font(.system(size: 14, weight: step.state == .current ? .semibold : .regular))
-                            .foregroundStyle(step.state == .upcoming ? AppColors.subtitleGray
-                                                                     : AppColors.textPrimary)
+                            .foregroundStyle(step.state == .upcoming ? ChatColors.secondaryText
+                                                                     : ChatColors.primaryText)
                         if !step.detail.isEmpty {
                             Text(step.detail)
                                 .font(.footnote)
-                                .foregroundStyle(AppColors.subtitleGray)
+                                .foregroundStyle(ChatColors.secondaryText)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     }
@@ -123,10 +123,10 @@ struct CashJourneyCard<Content: View>: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(AppColors.cardBackground,
+        .background(ChatColors.cardBackground,
                     in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
-            .stroke(AppColors.separator.opacity(0.45), lineWidth: 0.5))
+            .stroke(ChatColors.separator.opacity(0.45), lineWidth: 0.5))
     }
 
     @ViewBuilder
@@ -135,15 +135,15 @@ struct CashJourneyCard<Content: View>: View {
         case .done:
             Image(systemName: "checkmark.circle.fill")
                 .font(.system(size: 17))
-                .foregroundStyle(AppColors.primary)
+                .foregroundStyle(ChatColors.primary)
         case .current:
             Circle()
-                .stroke(AppColors.primary, lineWidth: 2)
+                .stroke(ChatColors.primary, lineWidth: 2)
                 .frame(width: 15, height: 15)
-                .overlay(Circle().fill(AppColors.primary).frame(width: 6, height: 6))
+                .overlay(Circle().fill(ChatColors.primary).frame(width: 6, height: 6))
         case .upcoming:
             Circle()
-                .stroke(AppColors.separator, lineWidth: 1.5)
+                .stroke(ChatColors.separator, lineWidth: 1.5)
                 .frame(width: 15, height: 15)
         }
     }

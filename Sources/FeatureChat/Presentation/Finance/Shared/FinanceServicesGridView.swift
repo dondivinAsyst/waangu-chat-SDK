@@ -70,7 +70,7 @@ struct FinanceServicesGridView: View {
             Text(FinanceLocalization.string(
                 "wallet_more_services", fallback: "Plus de services"))
                 .font(.system(size: 17, weight: .semibold))
-                .foregroundStyle(AppColors.textPrimary)
+                .foregroundStyle(ChatColors.primaryText)
                 .accessibilityAddTraits(.isHeader)
 
             HStack {
@@ -78,9 +78,9 @@ struct FinanceServicesGridView: View {
                 Button(action: onDismiss) {
                     Image(systemName: "xmark")
                         .font(.system(size: 13, weight: .bold))
-                        .foregroundStyle(AppColors.subtitleGray)
+                        .foregroundStyle(ChatColors.secondaryText)
                         .frame(width: 30, height: 30)
-                        .background(AppColors.separator.opacity(0.3), in: Circle())
+                        .background(ChatColors.separator.opacity(0.3), in: Circle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(FinanceLocalization.string(
@@ -168,7 +168,7 @@ private struct FinanceServiceTile: View {
                 Text(FinanceLocalization.entryShortTitle(entry))
                     .font(.system(size: 13, weight: .semibold))
                     .tracking(-0.1)
-                    .foregroundStyle(isActionable ? AppColors.textPrimary : AppColors.subtitleGray)
+                    .foregroundStyle(isActionable ? ChatColors.primaryText : ChatColors.secondaryText)
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
@@ -176,7 +176,7 @@ private struct FinanceServiceTile: View {
                 if !isActionable, let reason = entry.unavailableReasonKey {
                     Text(FinanceLocalization.entryReason(reason))
                         .font(.system(size: 11))
-                        .foregroundStyle(AppColors.subtitleGray)
+                        .foregroundStyle(ChatColors.secondaryText)
                         .multilineTextAlignment(.center)
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
@@ -187,13 +187,13 @@ private struct FinanceServiceTile: View {
             .frame(maxWidth: .infinity, minHeight: minHeight)
             .background(
                 RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .fill(AppColors.cardBackground)
+                    .fill(ChatColors.cardBackground)
             )
             // Un liseré et une ombre courte : la carte blanche sur fond gris
             // clair ne se détachait pas, et les tuiles flottaient sans support.
             .overlay(
                 RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .stroke(AppColors.separator.opacity(0.45), lineWidth: 0.5)
+                    .stroke(ChatColors.separator.opacity(0.45), lineWidth: 0.5)
             )
             // Ombre réduite à un souffle : posée plus franchement, elle
             // détachait chaque tuile comme un bouton flottant, là où une grille
@@ -224,7 +224,7 @@ private struct FinanceServiceTile: View {
             Image(systemName: entry.iconName)
                 .font(.system(size: 26, weight: .regular))
                 .symbolRenderingMode(.hierarchical)
-                .foregroundStyle(isActionable ? AppColors.primary : AppColors.subtitleGray)
+                .foregroundStyle(isActionable ? ChatColors.primary : ChatColors.secondaryText)
                 .frame(width: 44, height: 40)
 
             if !isActionable {
@@ -232,8 +232,8 @@ private struct FinanceServiceTile: View {
                     .font(.system(size: 9, weight: .bold))
                     .foregroundStyle(Color.white)
                     .frame(width: 18, height: 18)
-                    .background(AppColors.subtitleGray, in: Circle())
-                    .overlay(Circle().stroke(AppColors.cardBackground, lineWidth: 2))
+                    .background(ChatColors.secondaryText, in: Circle())
+                    .overlay(Circle().stroke(ChatColors.cardBackground, lineWidth: 2))
                     .offset(x: 2, y: 2)
             }
         }

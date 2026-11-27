@@ -35,8 +35,13 @@ struct PollComposerView: View {
             .filter { !$0.isEmpty }
     }
 
+    /// A vote names an option by its text, so two options may not read the same.
+    private var hasDuplicateOptions: Bool {
+        PollContent.hasDuplicateOptions(filledOptions)
+    }
+
     private var canSend: Bool {
-        !trimmedQuestion.isEmpty && filledOptions.count >= Limits.minOptions
+        !trimmedQuestion.isEmpty && filledOptions.count >= Limits.minOptions && !hasDuplicateOptions
     }
 
     var body: some View {
@@ -54,7 +59,7 @@ struct PollComposerView: View {
                     .lineLimit(1...3)
                 }
 
-                Section(t(ChatTranslationKeys.POLL_SECTION_OPTIONS)) {
+                Section {
                     ForEach($options) { $option in
                         TextField(
                             t(ChatTranslationKeys.POLL_OPTION_PLACEHOLDER),
@@ -81,6 +86,13 @@ struct PollComposerView: View {
                             Text(t(ChatTranslationKeys.POLL_ADD_OPTION))
                                 .foregroundStyle(.secondary)
                         }
+                    }
+                } header: {
+                    Text(t(ChatTranslationKeys.POLL_SECTION_OPTIONS))
+                } footer: {
+                    if hasDuplicateOptions {
+                        Text(t(ChatTranslationKeys.POLL_DUPLICATE_OPTIONS))
+                            .foregroundStyle(.red)
                     }
                 }
 

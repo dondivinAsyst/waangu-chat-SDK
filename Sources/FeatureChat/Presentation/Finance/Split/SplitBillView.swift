@@ -169,7 +169,7 @@ private struct SplitFailure: View {
                 .accessibilityHidden(true)
             Text(text)
                 .font(.subheadline)
-                .foregroundStyle(AppColors.subtitleGray)
+                .foregroundStyle(ChatColors.secondaryText)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 40)
                 .fixedSize(horizontal: false, vertical: true)
@@ -394,7 +394,7 @@ struct SplitBillDetailView: View {
                 ) {
                     Text(FinanceStrings.sendQuoteLimited)
                         .font(.footnote)
-                        .foregroundStyle(AppColors.subtitleGray)
+                        .foregroundStyle(ChatColors.secondaryText)
                 }
                 CustomButton(title: FinanceStrings.sendConfirm,
                              icon: "arrow.up.right", iconPosition: .trailing) {
@@ -458,7 +458,7 @@ struct SplitBillDetailView: View {
 
             participantsSection(split, isOrganizer: isOrganizer)
 
-            if isOrganizer && !split.state.isTerminal {
+            if isOrganizer && !split.state.isTerminal && splits.closesSplits {
                 Section {
                     Button(FinanceStrings.splitClose, role: .destructive) {
                         Task { await close() }
@@ -477,7 +477,7 @@ struct SplitBillDetailView: View {
             }
             SplitConsentBadge(consent: mine.consent)
 
-            switch mine.consent {
+            switch consentToAct(on: mine.consent) {
             case .pending:
                 // Le consentement d'abord. Rien ne peut être débité tant que
                 // ce choix n'est pas fait.
@@ -524,6 +524,17 @@ struct SplitBillDetailView: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
         }
+    }
+
+    /// Le consentement sur lequel l'écran agit.
+    ///
+    /// Sans route d'accord (``SplitBillManaging/recordsConsent``), « Accepter »
+    /// ne pouvait qu'échouer et cachait le paiement. Une part en attente se paie
+    /// alors directement : le devis et sa confirmation sont le consentement. Un
+    /// refus, une expiration ou un état inconnu n'ouvrent toujours rien.
+    private func consentToAct(on consent: SplitParticipantConsent) -> SplitParticipantConsent {
+        if consent == .pending && !splits.recordsConsent { return .accepted }
+        return consent
     }
 
     private func review(_ split: SplitBill, _ amount: Money) -> some View {
@@ -801,12 +812,12 @@ struct SplitBillCreationView: View {
             if participants.isEmpty {
                 Text(FinanceStrings.splitParticipantsFirst)
                     .font(.subheadline)
-                    .foregroundStyle(AppColors.subtitleGray)
+                    .foregroundStyle(ChatColors.secondaryText)
             } else {
                 ForEach(participants, id: \.userId) { participant in
                     HStack(spacing: 12) {
                         Text(participant.name)
-                            .foregroundStyle(AppColors.textPrimary)
+                            .foregroundStyle(ChatColors.primaryText)
                             .lineLimit(1)
                         Spacer(minLength: 8)
                         TextField(isCustom ? "0" : "1", text: valueBinding(for: participant.userId))
@@ -840,7 +851,7 @@ struct SplitBillCreationView: View {
                     AmountEntry.format(sum, currency), AmountEntry.format(total, currency)
                 ))
                 if sum != total {
-                    Text(FinanceStrings.splitCustomMismatch).foregroundStyle(AppColors.primary)
+                    Text(FinanceStrings.splitCustomMismatch).foregroundStyle(ChatColors.primary)
                 }
             }
         }
@@ -874,7 +885,7 @@ struct SplitBillCreationView: View {
                 } label: {
                     HStack {
                         Label(FinanceStrings.splitParticipantsChoose, systemImage: "person.2.badge.plus")
-                            .foregroundStyle(AppColors.primary)
+                            .foregroundStyle(ChatColors.primary)
                         Spacer()
                         if !participants.isEmpty {
                             Text("\(participants.count)").foregroundStyle(.secondary)
@@ -960,7 +971,7 @@ struct SplitConsentBadge: View {
     private var tint: Color {
         switch consent {
         case .accepted: return .green
-        case .pending:  return AppColors.primary
+        case .pending:  return ChatColors.primary
         default:        return .secondary
         }
     }

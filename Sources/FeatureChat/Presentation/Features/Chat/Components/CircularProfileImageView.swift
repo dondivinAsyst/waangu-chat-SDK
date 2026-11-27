@@ -76,14 +76,10 @@ public struct CircularProfileImageView: View {
             .transition(.opacity)
             .frame(width: size.dimension, height: size.dimension)
             .clipShape(Circle())
-            .onTapGesture {
-                onClick?()
-            }
+            .avatarTap(onClick)
         } else {
             placeholderImageView()
-                .onTapGesture {
-                    onClick?()
-                }
+                .avatarTap(onClick)
         }
     }
     
@@ -102,7 +98,7 @@ public struct CircularProfileImageView: View {
             Circle()
                 .fill(
                     LinearGradient(
-                        colors: [AppColors.centerGradientStart, AppColors.primary],
+                        colors: [AppColors.centerGradientStart, ChatColors.primary],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     )
@@ -177,3 +173,18 @@ extension CircularProfileImageView {
     }
 }
 
+
+
+private extension View {
+    /// The avatar's own tap, only when it has one. An unconditional
+    /// `onTapGesture` with a nil action still took the tap, so an avatar inside
+    /// a `Button` (the "My status" row, a header) made that part of the button dead.
+    @ViewBuilder
+    func avatarTap(_ action: (() -> Void)?) -> some View {
+        if let action {
+            onTapGesture(perform: action)
+        } else {
+            self
+        }
+    }
+}

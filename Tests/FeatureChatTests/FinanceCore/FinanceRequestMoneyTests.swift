@@ -168,3 +168,46 @@ final class FinanceRequestMoneyTests: XCTestCase {
         return routes
     }
 }
+
+// MARK: - Relances : limites serveur (réponse backend du 23/11/2026)
+
+final class FinanceReminderThrottleTests: XCTestCase {
+
+    /// Le code serveur devient un refus établi, expliqué par l'app — pas une
+    /// bannière « service indisponible ».
+    func test_throttledCode_isAnExplainedRefusal_notAnOutage() {
+        let code = FinanceCoreErrorCode(rawValue: "CHAT_FINANCIAL_REMINDER_THROTTLED")
+
+        XCTAssertEqual(code.appRefusal, .reminderThrottled)
+        XCTAssertEqual(code.financeError, .conflict)
+        XCTAssertEqual(code.clientAction, .none)
+    }
+
+    func test_throttleMessage_statesTheServerRule() {
+        let text = FinanceStrings.refusalMessage(.reminderThrottled)
+        XCTAssertTrue(text.contains("3"))
+        XCTAssertTrue(text.contains("6"))
+    }
+
+    /// 3 relances, 6 heures d'intervalle : les constantes du serveur.
+    func test_livePolicy_matchesServerReminderLimits() {
+        XCTAssertEqual(LiveMoneyRequests.maxRemindersPerRequest, 3)
+        XCTAssertEqual(LiveMoneyRequests.minIntervalBetweenReminders, 6 * 60 * 60)
+
+        let policy = MoneyRequestPolicy(
+            maxRemindersPerRequest: LiveMoneyRequests.maxRemindersPerRequest,
+            minIntervalBetweenReminders: LiveMoneyRequests.minIntervalBetweenReminders,
+            maxOpenRequestsPerRecipient: .max, allowsRequestToNonContacts: true,
+            recipientHasBlockedSender: false)
+        let now = Date()
+
+        guard case .allowed = policy.verdictForReminder(
+            remindersSent: 2, lastReminderAt: now.addingTimeInterval(-7 * 3600), now: now)
+        else { return XCTFail("la troisième relance, 7 h après, est permise") }
+        guard case .refused = policy.verdictForReminder(remindersSent: 3, lastReminderAt: nil, now: now)
+        else { return XCTFail("une quatrième relance est refusée") }
+        guard case .refused = policy.verdictForReminder(
+            remindersSent: 1, lastReminderAt: now.addingTimeInterval(-5 * 3600), now: now)
+        else { return XCTFail("une relance 5 h après la précédente est refusée") }
+    }
+}

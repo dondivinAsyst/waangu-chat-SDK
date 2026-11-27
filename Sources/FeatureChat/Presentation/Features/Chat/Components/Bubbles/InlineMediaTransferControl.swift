@@ -445,7 +445,7 @@ struct InlineMediaTransferControl<ReadyContent: View>: View {
                 // first byte was reported.
                 CircularProgressView(
                     size: 23,
-                    color: AppColors.primary,
+                    color: ChatColors.primary,
                     progress: progress,
                     repeatForever: progress == 0,
                     showBackground: false,

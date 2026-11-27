@@ -63,7 +63,7 @@ struct CallMinimizedBanner: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
         .frame(maxWidth: .infinity)
-        .background(AppColors.primary)
+        .background(ChatColors.primary)
         // The whole strip is the return-to-call target; the end button above
         // takes its own taps first.
         .contentShape(Rectangle())

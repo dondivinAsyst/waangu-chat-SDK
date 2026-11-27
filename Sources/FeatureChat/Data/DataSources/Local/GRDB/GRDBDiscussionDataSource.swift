@@ -29,6 +29,19 @@ final class GRDBDiscussionDataSource: LocalDiscussionDataSourceProtocol {
 
     // MARK: - Fetch discussions list
 
+    /// The conversations of one business's team inbox, newest first, drawn like any other row:
+    /// the same builder gives them their name, avatar and last message.
+    func fetchBusinessDiscussions(businessId: String) async throws -> [DiscussionChatItem] {
+        let query = QuerySpec(sort: [SortSpec("last_message_at", ascending: false)])
+        let rows = try await store.fetch(ConversationModel.self, query: query)
+            .filter { !$0.isPersonal && $0.businessScopeId == businessId }
+        var items: [DiscussionChatItem] = []
+        for row in rows {
+            items.append(try await buildDiscussionItem(from: row))
+        }
+        return items
+    }
+
     func fetchDiscussions() async throws -> [DiscussionChatItem] {
         let query = QuerySpec(
             filter: FilterSpec("is_archived == %@", .bool(false)),
@@ -43,6 +56,8 @@ final class GRDBDiscussionDataSource: LocalDiscussionDataSourceProtocol {
             // merging: the work was done once and written down, and the fetch
             // just honours it.
             guard conv.mergedIntoId == nil else { return false }
+            // A business team-inbox row is not in the personal inbox, its search or its unread badge.
+            guard conv.isPersonal else { return false }
             guard conv.type == .group else { return true }
             let meta = (conv.assignedAgentName ?? "").components(separatedBy: "|")
             let isPending = meta.count > 1 ? meta[1] == "1" : false
@@ -514,9 +529,12 @@ debugLog("this will be called for saving discussion \(discussion.conversationId)
                 var isBlocked = false
 
                 // The address book fills what the participant row lacks. Only
-                // consulted when something is missing: the common path already
-                // has both, and this runs once per row in the inbox.
-                if name.isEmpty || phone.isEmpty,
+                // consulted when something is missing, and this runs once per
+                // row in the inbox. The photo counts: the conversation sync
+                // often carries a name and a number but no avatar, and the
+                // contact sync's photo then never reached the list — while the
+                // room, which reads the contact, showed it.
+                if name.isEmpty || phone.isEmpty || (avatar ?? "").isEmpty,
                    let stored = try await contact(forUserId: participant.userId) {
                     if name.isEmpty {
                         name = PeerDisplayName.sanitized(
@@ -525,8 +543,16 @@ debugLog("this will be called for saving discussion \(discussion.conversationId)
                         )
                     }
                     if phone.isEmpty { phone = stored.phone }
-                    if avatar == nil { avatar = stored.avatarURL }
+                    if (avatar ?? "").isEmpty { avatar = stored.avatarURL }
                     isBlocked = stored.isBlocked
+                }
+
+                // Writing to a business: the buyer sees the business, never the merchant account
+                // (contract v4 §4bis). Its name and logo are on the row; the participant still gives
+                // who the messages go to.
+                if conversation.type == .business {
+                    if let title = conversation.title, !title.isEmpty { name = title }
+                    if let logo = conversation.avatarURL, !logo.isEmpty { avatar = logo }
                 }
 
                 contactChannel = ContactChannel(

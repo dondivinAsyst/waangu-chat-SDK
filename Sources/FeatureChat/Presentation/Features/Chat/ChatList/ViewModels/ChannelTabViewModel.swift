@@ -32,6 +32,9 @@ public final class ChannelTabViewModel: ObservableObject {
     @Published var showChatPartnerPickerView = false
     @Published var channels = [ChannelItem]()
     @Published var discussions = [DiscussionChatItem]()
+    /// Where the list comes from when it is not the user's own inbox — a business's team inbox.
+    /// Nil: the personal inbox, as always.
+    private let discussionsSource: (() async throws -> [DiscussionChatItem])?
     /// Vrai dès que la première lecture des conversations a abouti (ou a
     /// échoué pour une autre raison qu'une base pas encore prête). Avant, la
     /// liste vide s'affichait comme « aucune conversation » pendant le
@@ -86,8 +89,10 @@ public final class ChannelTabViewModel: ObservableObject {
          typingUsers : [TypingUser] = [],
          translationService: (any TranslationServiceProtocol)? = nil,
          fileUploadUseCases: FileUplaodUseCasesProtocol? = nil,
-         logger: any AppLoggerProtocol = AppLogger.shared
+         logger: any AppLoggerProtocol = AppLogger.shared,
+         discussionsSource: (() async throws -> [DiscussionChatItem])? = nil
     ) {
+        self.discussionsSource = discussionsSource
         self.logger = logger
         self.currentUser = currentUser
         self.discussionUseCases = discussionsUseCases
@@ -288,7 +293,13 @@ public final class ChannelTabViewModel: ObservableObject {
                 // Broadcast channels are conversations, but they are not chats:
                 // they are read in the Updates tab, and the fetch is shared with
                 // it, so they are dropped here rather than at the source.
-                let newDiscussions = (try await self.discussionUseCases.getDiscussions.execute() ?? [])
+                let source: [DiscussionChatItem]
+                if let discussionsSource {
+                    source = try await discussionsSource()
+                } else {
+                    source = try await self.discussionUseCases.getDiscussions.execute() ?? []
+                }
+                let newDiscussions = source
                     .filter { $0.contact?.isChannel != true }
                 debugLog("discussions updated — count \(newDiscussions.count)", category: "chat-list")
                 let (archived, active) = newDiscussions.reduce(into: ([DiscussionChatItem](), [DiscussionChatItem]())) { result, item in
@@ -306,11 +317,10 @@ public final class ChannelTabViewModel: ObservableObject {
                     let rDate = rhs.lastMessage.createdAt
                     return lDate > rDate
                 })
-                let newActiveSorted = active.sorted(by: { (lhs: DiscussionChatItem, rhs: DiscussionChatItem) -> Bool in
-                    let lDate = lhs.lastMessage.createdAt
-                    let rDate = rhs.lastMessage.createdAt
-                    return lDate > rDate
-                })
+                // Pinned first, the last pinned on top (sync contract: `pinnedAt`
+                // descending, the same on every device), then the rest by
+                // last message.
+                let newActiveSorted = active.sorted(by: Self.inboxOrder)
                 
                 // Only update if arrays are actually different (content-wise, not just order)
                 if !arraysHaveSameContent(self.archivedDiscussions, newArchivedSorted) {
@@ -400,9 +410,24 @@ public final class ChannelTabViewModel: ObservableObject {
         /// Inserts `chat` before the first conversation whose last message is
         /// older — the newest-first order `updateDiscussions` sorts by.
         static func insertByRecency(_ chat: DiscussionChatItem, into list: inout [DiscussionChatItem]) {
-            let date = chat.lastMessage.createdAt
-            let index = list.firstIndex(where: { $0.lastMessage.createdAt < date }) ?? list.endIndex
+            let index = list.firstIndex(where: { inboxOrder(chat, $0) }) ?? list.endIndex
             list.insert(chat, at: index)
+        }
+
+        /// The inbox order: pinned conversations first, the last pinned on top
+        /// (`pinnedAt` descending, sync contract), then everything else by last
+        /// message, newest first. A pinned row without a time yet sorts below
+        /// the pinned ones that have one.
+        static func inboxOrder(_ lhs: DiscussionChatItem, _ rhs: DiscussionChatItem) -> Bool {
+            let lPinned = lhs.setting?.isPinned == true
+            let rPinned = rhs.setting?.isPinned == true
+            if lPinned != rPinned { return lPinned }
+            if lPinned {
+                let lAt = lhs.setting?.pinnedAt ?? .distantPast
+                let rAt = rhs.setting?.pinnedAt ?? .distantPast
+                if lAt != rAt { return lAt > rAt }
+            }
+            return lhs.lastMessage.createdAt > rhs.lastMessage.createdAt
         }
 
         private func updateVisibleDiscussions() {
@@ -552,6 +577,62 @@ public final class ChannelTabViewModel: ObservableObject {
             }
         }
         
+        /// Pins or unpins a conversation. The row moves at once; the server
+        /// write and its `pinnedAt` follow through `updateDiscussionSetting`.
+        func togglePin(_ chat: DiscussionChatItem) {
+            Task { @MainActor in
+                var updated = chat
+                if updated.setting == nil {
+                    updated.setting = UserConversationSetting()
+                }
+                let isPinned = updated.setting?.isPinned == true
+                updated.setting?.isPinned = !isPinned
+                updated.setting?.pinnedAt = isPinned ? nil : Date()
+                updated.setting?.conversation = updated.conversationId
+
+                if let index = discussions.firstIndex(where: { $0.id == chat.id }) {
+                    discussions.remove(at: index)
+                    Self.insertByRecency(updated, into: &discussions)
+                }
+                updateVisibleDiscussions()
+
+                do {
+                    try await discussionUseCases.updateDiscussionSetting.execute(discussion: updated)
+                } catch {
+                    debugLog("Failed to update pin: \(error)")
+                }
+            }
+        }
+
+        /// Mutes without limit, or unmutes. A dated mute is set from the
+        /// conversation's info screen; from the list it is on or off.
+        func toggleMute(_ chat: DiscussionChatItem) {
+            Task { @MainActor in
+                var updated = chat
+                if updated.setting == nil {
+                    updated.setting = UserConversationSetting()
+                }
+                let isMuted = updated.setting?.isMuted == true
+                updated.setting?.isMuted = !isMuted
+                updated.setting?.muteStartAt = isMuted ? nil : Date()
+                updated.setting?.muteEndAt = nil
+                updated.setting?.conversation = updated.conversationId
+
+                if let index = discussions.firstIndex(where: { $0.id == chat.id }) {
+                    discussions[index] = updated
+                } else if let index = archivedDiscussions.firstIndex(where: { $0.id == chat.id }) {
+                    archivedDiscussions[index] = updated
+                }
+                updateVisibleDiscussions()
+
+                do {
+                    try await discussionUseCases.updateDiscussionSetting.execute(discussion: updated)
+                } catch {
+                    debugLog("Failed to update mute: \(error)")
+                }
+            }
+        }
+
         func isTyping(for item: DiscussionChatItem) -> Bool {
             !item.lastMessage.isSentByMe &&
             typingUsers.contains(where: { $0.senderId == item.contact?.id })
@@ -794,7 +875,7 @@ public final class ChannelTabViewModel: ObservableObject {
                 debugLog("discussion actions  \(action)")
                 //            coordinator.onPressAction(dic: ["id" : discussionId, "action" : "toggleBlock"])
             case .togglePin:
-                debugLog("discussion actions  \(action)")
+                togglePin(chat)
             case .toggleFavorite:
                 toggleFavorite(chat)
             case .toggleArchive(let isArchived):
@@ -808,7 +889,7 @@ public final class ChannelTabViewModel: ObservableObject {
                 debugLog("discussion actions  \(action)")
                 //            coordinator.onPressAction(dic: ["id" : discussionId, "action" : "toggleMarkAsRead"])
             case .toggleMute:
-                debugLog("discussion actions  \(action)")
+                toggleMute(chat)
                 //            coordinator.onPressAction(dic: ["id" : discussionId, "action" : "toggleMute"])
             case .showContactInfo:
                 debugLog("discussion actions info \(action)")

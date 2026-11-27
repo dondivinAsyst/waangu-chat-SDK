@@ -23,6 +23,8 @@ struct ChatComposerBar: View {
     let viewModel: ChatRoomViewModel
     let localeToken: Int
     let userInterfaceStyle: UIUserInterfaceStyle
+    /// Passed by the list, which observes the room: the bar itself does not.
+    var isEditingMessage: Bool = false
     @Binding var contentHeight: CGFloat
 
     var body: some View {
@@ -70,6 +72,8 @@ struct ChatComposerBar: View {
             onTextChanged: { text in
                 viewModel.onTextChanged(text)
             },
+            externalText: composer.text,
+            isEditingMessage: isEditingMessage,
             contentHeight: $contentHeight
         )
         .frame(height: contentHeight)

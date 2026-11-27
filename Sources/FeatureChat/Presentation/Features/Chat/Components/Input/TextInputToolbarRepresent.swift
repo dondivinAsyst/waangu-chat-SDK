@@ -24,6 +24,14 @@ struct TextInputToolbarAreaViewWrapper: UIViewRepresentable {
     var onReadOnce: ((Bool) -> Void)?
     var onPauseOrResumeRecording: ((Bool) -> Void)?
     var onTextChanged: ((String) -> Void)?
+    /// The composer's text as a plain value. A `Binding` keeps the same identity
+    /// when its value changes, so SwiftUI never called `updateUIView` when the
+    /// room set the text itself — starting an edit left the field empty. A stored
+    /// value that differs makes SwiftUI refresh the field.
+    var externalText: String? = nil
+    /// True while a message is being edited: the field takes focus once, when
+    /// the edit starts.
+    var isEditingMessage: Bool = false
 
     @Binding var contentHeight: CGFloat
 
@@ -66,6 +74,7 @@ struct TextInputToolbarAreaViewWrapper: UIViewRepresentable {
         toolbarView.onPauseOrResumeRecording = onPauseOrResumeRecording
 
         toolbarView.onTextChanged = { newText in
+            context.coordinator.lastReportedText = newText
             text = newText
             onTextChanged?(newText)
 
@@ -86,16 +95,29 @@ struct TextInputToolbarAreaViewWrapper: UIViewRepresentable {
     func updateUIView(_ uiView: TextInputToolbarAreaView, context: Context) {
         uiView.configurePayments(action: onOpenPayments, label: FinanceStrings.hubTitle)
         let isUserEditing = uiView.textField.isFirstResponder
+        let desired = externalText ?? text
 
-        if uiView.textField.text != text && !isUserEditing {
-            uiView.textField.text = text
-        } else if uiView.textField.text != text && isUserEditing {
-            let lengthDiff = abs(uiView.textField.text.count - text.count)
-            if lengthDiff > 1 {
-                uiView.textField.text = text
+        if uiView.textField.text != desired {
+            // While the user types, the bound value can trail the field by a
+            // keystroke: a value the field itself reported is not written back
+            // over newer typing. Anything else came from outside and wins.
+            let isStaleEcho = isUserEditing && desired == context.coordinator.lastReportedText
+            if !isStaleEcho {
+                uiView.applyExternalText(desired)
+                context.coordinator.lastReportedText = desired
+                uiView.textField.selectedRange = NSRange(location: (desired as NSString).length, length: 0)
+                DispatchQueue.main.async {
+                    self.updateHeight(for: uiView)
+                }
+            }
+        }
 
-                let newPosition = min(context.coordinator.lastCursorPosition, text.count)
-                uiView.textField.selectedRange = NSRange(location: newPosition, length: 0)
+        if context.coordinator.wasEditingMessage != isEditingMessage {
+            context.coordinator.wasEditingMessage = isEditingMessage
+            if isEditingMessage {
+                DispatchQueue.main.async {
+                    uiView.textField.becomeFirstResponder()
+                }
             }
         }
 
@@ -168,6 +190,9 @@ struct TextInputToolbarAreaViewWrapper: UIViewRepresentable {
         var lastLocaleToken: Int = 0
         var lastUserInterfaceStyle: UIUserInterfaceStyle = .unspecified
         var lastCursorPosition: Int = 0
+        /// The last text the field itself reported through `onTextChanged`.
+        var lastReportedText: String = ""
+        var wasEditingMessage = false
 
         init(_ parent: TextInputToolbarAreaViewWrapper) {
             self.parent = parent

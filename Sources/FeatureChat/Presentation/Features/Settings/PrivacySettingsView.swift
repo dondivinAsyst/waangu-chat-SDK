@@ -156,7 +156,7 @@ struct PrivacyOptionPicker: View {
                         Spacer()
                         if selection == option {
                             Image(systemName: "checkmark")
-                                .foregroundStyle(AppColors.primary)
+                                .foregroundStyle(ChatColors.primary)
                         }
                     }
                 }

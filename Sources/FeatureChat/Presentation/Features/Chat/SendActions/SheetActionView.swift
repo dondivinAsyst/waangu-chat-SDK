@@ -51,9 +51,9 @@ struct FileView: View {
                 VStack {
                     HStack {
                         Spacer().frame(width: 24)
-                        Image(systemName: "cloud").resizable().scaledToFit().frame(height: 28).foregroundStyle(AppColors.primary)
+                        Image(systemName: "cloud").resizable().scaledToFit().frame(height: 28).foregroundStyle(ChatColors.primary)
                         Spacer().frame(width: 16)
-                        Text(t(ChatTranslationKeys.FILE_SELECT_FROM_FILES)).font(.headline).foregroundStyle(AppColors.primary)
+                        Text(t(ChatTranslationKeys.FILE_SELECT_FROM_FILES)).font(.headline).foregroundStyle(ChatColors.primary)
                         Spacer()
                     }
                     .padding(.vertical, 20)
@@ -141,7 +141,7 @@ struct FileView: View {
                     Button(action: {
                         sendSelectedFiles()
                     }) {
-                        Text(common("send")).font(.headline).bold().foregroundColor(AppColors.primary)
+                        Text(common("send")).font(.headline).bold().foregroundColor(ChatColors.primary)
                     }
                     .opacity(selectedFileURLs.isEmpty ? 0 : 1)
                     .disabled(selectedFileURLs.isEmpty)
@@ -445,6 +445,10 @@ struct SheetActionView: View {
     let loadRecentDocuments: () async -> [MessageDataItem]
     let translationService: (any TranslationServiceProtocol)?
 
+    /// The Business share flow. `nil` ⇒ no Business tab: the host decides, from the host switch and
+    /// the account (`BusinessAccessPolicy`), whether this conversation offers it.
+    var businessShare: (() -> AnyView)?
+
     @ObservedObject var galleryViewModel: GalleryViewModel
     @ObservedObject var mediaViewModel: PHMediaManagerViewModel
 
@@ -467,6 +471,7 @@ struct SheetActionView: View {
         copilotStore: (any CopilotConversationStoring)? = nil,
         loadRecentDocuments: @escaping () async -> [MessageDataItem],
         translationService: (any TranslationServiceProtocol)? = nil,
+        businessShare: (() -> AnyView)? = nil,
         galleryViewModel: GalleryViewModel,
         mediaViewModel: PHMediaManagerViewModel
     ) {
@@ -488,6 +493,7 @@ struct SheetActionView: View {
         self.copilotStore = copilotStore
         self.loadRecentDocuments = loadRecentDocuments
         self.translationService = translationService
+        self.businessShare = businessShare
         self.galleryViewModel = galleryViewModel
         self.mediaViewModel = mediaViewModel
     }
@@ -603,6 +609,12 @@ struct SheetActionView: View {
                 } else {
                     FinanceHubUnavailableView()
                 }
+            case .business:
+                if let businessShare {
+                    businessShare()
+                } else {
+                    EmptyView()
+                }
             case .reply, .unknown:
                 EmptyView()
             }
@@ -630,7 +642,7 @@ struct SheetActionView: View {
                             WTabStrip(
                                 items: sheetTabItems,
                                 selection: $selectedTab,
-                                style: .iconAbove(tint: AppColors.primary)
+                                style: .iconAbove(tint: ChatColors.primary)
                             )
                             .padding(.top, 10)
                             .padding(.bottom, safeAreaInsets.bottom)
@@ -737,7 +749,7 @@ struct SheetActionView: View {
                     .fontWeight(.bold)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 8)
-                    .background(AppColors.primary)
+                    .background(ChatColors.primary)
                     .clipShape(Capsule())
             }
         }
@@ -750,9 +762,14 @@ struct SheetActionView: View {
     /// Built here rather than on `TabAction`, so the sheet keeps control of which
     /// tabs it offers and in what order — `.unknown` is deliberately not one of them.
     private var sheetTabItems: [WTabItem<TabAction>] {
-        [
+        // The Business tab only exists when the host gave the sheet a share flow.
+        let business: [WTabItem<TabAction>] = businessShare == nil ? [] : [
+            WTabItem(id: .business, title: BusinessStrings.shareTab, systemImage: "storefront.fill")
+        ]
+        return [
             WTabItem(id: .gallery, title: t(ChatTranslationKeys.SHEET_MEDIA), systemImage: "photo.fill"),
-            WTabItem(id: .wallet, title: t(ChatTranslationKeys.SHEET_WAANGU), systemImage: "w.circle.fill"),
+            WTabItem(id: .wallet, title: t(ChatTranslationKeys.SHEET_WAANGU), systemImage: "w.circle.fill")
+        ] + business + [
             WTabItem(id: .file, title: t(ChatTranslationKeys.SHEET_FILE), systemImage: "doc.text.fill"),
             WTabItem(id: .location, title: t(ChatTranslationKeys.SHEET_LOCATION), systemImage: "location.fill"),
             WTabItem(id: .contact, title: t(ChatTranslationKeys.SHEET_CONTACT), systemImage: "person.circle.fill"),

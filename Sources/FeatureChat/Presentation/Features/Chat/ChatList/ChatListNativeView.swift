@@ -53,6 +53,10 @@ struct ChatListNativeView:  View {
     @ObservedObject var chatPartnerPickerViewModel: ChatPartnerPickerViewModel
     let navigationCoord: ChatsTabCoordinator
     @ObservedObject var messageSearchViewModel: MessageSearchViewModel
+    /// Set: this screen is a business's team inbox (Business). Same list, same rows, same room;
+    /// what belongs to the user's own inbox (new chat, camera, archive, Copilot, row actions,
+    /// message search) is left out, and a tap opens the room in team mode.
+    var teamMode: TeamListMode? = nil
     @State private var showSheetOption: Bool = false
     @State private var searchText = ""
     @State private var isSearchFocused = false
@@ -143,7 +147,7 @@ struct ChatListNativeView:  View {
                             filterEmptyRow(title: emptyTitle)
                         }
 
-                        if viewModel.archivedDiscussions.count > 0 {
+                        if teamMode == nil && viewModel.archivedDiscussions.count > 0 {
                             archivedButton()
                         }
                         
@@ -169,6 +173,7 @@ struct ChatListNativeView:  View {
                                 hasLeftGroup: viewModel.hasLeftGroupDiscussion(item),
                                 isGroupCreatedByCurrentUser: viewModel.isGroupCreatedByCurrentUser(item),
                                 typingUser: viewModel.getTypingUser(forDiscussion: item),
+                                allowsActions: teamMode == nil,
                                 onShowMoreAction: {
                                     selectedDiscussion = item
                                     showSheetOption = true
@@ -180,7 +185,7 @@ struct ChatListNativeView:  View {
                                         viewModel.onPressAction(action: action, chat: item)
                                     }
                                 },
-                                onProfileTap: { discussion in
+                                onProfileTap: teamMode != nil ? nil : { discussion in
                                     guard discussion.contact?.isCopilotChat != true else { return }
                                     profileSheetDiscussion = discussion
                                 },
@@ -192,7 +197,7 @@ struct ChatListNativeView:  View {
                             .listRowSeparator(.hidden) // row draws its own inset divider now
                             .accessibilityAddTraits(.isButton)
                             .onTapGesture {
-                                navigationCoord.push(Self.route(for: item))
+                                open(item)
                             }
                         }
 
@@ -247,6 +252,7 @@ struct ChatListNativeView:  View {
                                     hasLeftGroup: viewModel.hasLeftGroupDiscussion(item),
                                     isGroupCreatedByCurrentUser: viewModel.isGroupCreatedByCurrentUser(item),
                                     typingUser: viewModel.getTypingUser(forDiscussion: item),
+                                    allowsActions: teamMode == nil,
                                     onShowMoreAction: {},
                                     onPressAction: { _ in },
                                     navigationCoord: navigationCoord,
@@ -258,11 +264,12 @@ struct ChatListNativeView:  View {
                                 .accessibilityAddTraits(.isButton)
                                 .onTapGesture {
                                     dismissSearch()
-                                    navigationCoord.push(Self.route(for: item))
+                                    open(item)
                                 }
                             }
 
-                            if !searchText.isEmpty && !messageSearchViewModel.results.isEmpty {
+                            // The message search reads the whole local store: not in a team inbox.
+                            if teamMode == nil && !searchText.isEmpty && !messageSearchViewModel.results.isEmpty {
                                 Section {
                                     ForEach(messageSearchViewModel.results) { result in
                                         searchMessageRow(result)
@@ -290,12 +297,13 @@ struct ChatListNativeView:  View {
             // Waangu Copilot flotte au-dessus de la liste, comme Meta AI dans
             // WhatsApp — déplaçable, et il ouvre sa conversation comme une autre.
             .overlay {
-                if copilotAvailable && !isSearchFocused {
+                if copilotAvailable && !isSearchFocused && teamMode == nil {
                     CopilotFloatingButton { openCopilot() }
                         .transition(.scale.combined(with: .opacity))
                 }
             }
             .task {
+                guard teamMode == nil else { return }
                 let surface = navigationCoord.feature.financeSurface
                 guard surface.financeSession != nil,
                       case .success(let tools) = await surface.catalog.copilotTools() else { return }
@@ -317,7 +325,17 @@ struct ChatListNativeView:  View {
                 Text(FinanceStrings.copilotDeleteMessage)
             }
             .edgesIgnoringSafeArea(.bottom)
-            .navigationTitle(isSearchFocused ? "" : t(ChatTranslationKeys.CHAT_LIST_TITLE))
+            .navigationTitle(isSearchFocused ? "" : (teamMode != nil ? BusinessStrings.teamInboxTitle : t(ChatTranslationKeys.CHAT_LIST_TITLE)))
+            // A team inbox reads the server at open and every 30 s while on screen: the team gets
+            // no realtime for these conversations (contract §4bis).
+            .task(id: teamMode?.business.id) {
+                guard let teamMode else { return }
+                while !Task.isCancelled {
+                    try? await teamMode.refresh()
+                    await viewModel.updateDiscussions()
+                    try? await Task.sleep(nanoseconds: 30_000_000_000)
+                }
+            }
             .navigationBarTitleDisplayMode(.large) // WhatsApp shows "Chats" as a large, leading-aligned title
             .navigationBarHidden(isSearchFocused)
             .onAppear {
@@ -480,7 +498,7 @@ struct ChatListNativeView:  View {
                 }
             }
             .toolbar {
-                if !isSearchFocused {
+                if !isSearchFocused && teamMode == nil {
                     leadingNavItems()
                     trailingNavItem()
                 }
@@ -493,6 +511,16 @@ struct ChatListNativeView:  View {
     }
 
     
+    /// Opens a row. In a team inbox, the room is told first that it answers for the business.
+    private func open(_ item: DiscussionChatItem) {
+        if let teamMode {
+            let type = navigationCoord.feature.openTeamConversation(item, business: teamMode.business)
+            navigationCoord.push(ChatsTabRoute.chatRoom(type: type, isArchived: false))
+        } else {
+            navigationCoord.push(Self.route(for: item))
+        }
+    }
+
     func handleDelete(item:DiscussionChatItem) {
 //        if let index = props.discussionChats.firstIndex(of: item) {
 //            props.discussionChats.remove(at: index)
@@ -598,7 +626,7 @@ struct ChatListNativeView:  View {
             Spacer()
             Text(title)
                 .font(.subheadline)
-                .foregroundStyle(AppColors.subtitleGray)
+                .foregroundStyle(ChatColors.secondaryText)
                 .multilineTextAlignment(.center)
                 .padding(.vertical, 24)
             Spacer()
@@ -706,6 +734,8 @@ struct DiscussionChat: View , Equatable {
     /// Never assumed: a member who merely received the creation event is not it.
     var isGroupCreatedByCurrentUser: Bool = false
     let typingUser: TypingUser?
+    /// False in a team inbox: the swipe actions (read, pin, archive, more) belong to the user's own inbox.
+    var allowsActions: Bool = true
     let onShowMoreAction : () -> Void
     let onPressAction : (DiscussionActionType) -> Void
     var onProfileTap: ((DiscussionChatItem) -> Void)? = nil
@@ -767,7 +797,7 @@ struct DiscussionChat: View , Equatable {
     }
 
     private var previewForegroundColor: Color {
-        if typingUser != nil { return AppColors.primary }
+        if typingUser != nil { return ChatColors.primary }
         if discussion.lastMessage.typeMessage.isCallEvent && callPreviewTone == .danger { return .red }
         return hasUnread ? .primary : .gray
     }
@@ -882,7 +912,7 @@ struct DiscussionChat: View , Equatable {
                     Text(discussion.lastMessage.displayTime)
                         .font(.system(size: 14, weight: .medium))
                         .fontWeight(hasUnread ? .semibold : .regular)
-                        .foregroundColor(hasUnread ? AppColors.primary : .gray)
+                        .foregroundColor(hasUnread ? ChatColors.primary : .gray)
                 }
                 
                 HStack {
@@ -1016,7 +1046,7 @@ struct DiscussionChat: View , Equatable {
                         Text("\(discussion.count)")
                             .font(.system(size: 14, weight: .medium))
                             .padding(6)
-                            .background(Circle().fill(AppColors.primary))
+                            .background(Circle().fill(ChatColors.primary))
                             .foregroundColor(.white)
                             .accessibilityLabel("\(t(ChatTranslationKeys.FILTER_UNREAD)): \(discussion.count)")
                     }
@@ -1032,18 +1062,24 @@ struct DiscussionChat: View , Equatable {
             }
             .contentShape(Rectangle())
             .swipeActions(edge: .leading, allowsFullSwipe: false) {
+              if allowsActions {
                 Button(action: {
                     onPressAction(.toggleMarkAsRead)
                 }) {
                     Label(t(ChatTranslationKeys.ACTION_MARK_READ), systemImage: "message.fill")
                 }
-                .tint(AppColors.primary)
+                .tint(ChatColors.primary)
                 
                 Button(action: { onPressAction(.togglePin) }) {
-                    Label(t(ChatTranslationKeys.ACTION_PIN), systemImage: "pin.fill")
+                    Label(
+                        discussion.setting?.isPinned == true ? t(ChatTranslationKeys.ACTION_UNPIN) : t(ChatTranslationKeys.ACTION_PIN),
+                        systemImage: discussion.setting?.isPinned == true ? "pin.slash.fill" : "pin.fill"
+                    )
                 }
+              }
             }
             .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+              if allowsActions {
                 Button(action: {
                     onPressAction(.toggleArchive(!isArchived))
                 }) {
@@ -1057,13 +1093,15 @@ struct DiscussionChat: View , Equatable {
                     Button(action : onShowMoreAction) {
                         Label(t(ChatTranslationKeys.ACTION_MORE), systemImage: "ellipsis")
                     }
-                    .tint(AppColors.primary)
+                    .tint(ChatColors.primary)
                 }
+              }
             }
         
         
         if #available(iOS 16.0, tvOS 16.0, *) {
             chatRow.contextMenu {
+              if allowsActions {
                 Button(action: { onPressAction(.toggleArchive(!isArchived)) }) {
                     Label(
                         isArchived ? t(ChatTranslationKeys.ACTION_UNARCHIVE) : t(ChatTranslationKeys.ACTION_ARCHIVE),
@@ -1073,6 +1111,7 @@ struct DiscussionChat: View , Equatable {
                 Button(role: .destructive, action: { onPressAction(.delete) }) {
                     Label(t(ChatTranslationKeys.ACTION_DELETE), systemImage: "trash")
                 }
+              }
             }
         } else {
             chatRow
@@ -1104,7 +1143,7 @@ struct MessageStatusIcon: View {
                             .resizable()
                             .renderingMode(.template)
                             .frame(width: 22, height: 22)
-                            .foregroundColor(AppColors.primary)
+                            .foregroundColor(ChatColors.primary)
                  case .UNSEEN:
                         Image("tick", bundle: .module)
                             .resizable()
@@ -1126,7 +1165,7 @@ struct MessageStatusIcon: View {
                             .resizable()
                             .renderingMode(.template)
                             .frame(width: 22, height: 22)
-                            .foregroundColor(AppColors.primary)
+                            .foregroundColor(ChatColors.primary)
                  }
         
     }
@@ -1144,7 +1183,7 @@ struct DraftLastMessage: View {
     var body: some View {
         HStack(spacing: 4) {
             Text("\(label):")
-                .foregroundColor(AppColors.primary)
+                .foregroundColor(ChatColors.primary)
             Text(text)
                 .foregroundColor(.gray)
         }
@@ -1273,7 +1312,7 @@ extension ChatListNativeView {
             // plus — swapped to match.
             Image(systemName: "square.and.pencil")
         }
-        .tint(AppColors.primary)
+        .tint(ChatColors.primary)
     }
     
     private func cameraButton() -> some View {
@@ -1282,7 +1321,7 @@ extension ChatListNativeView {
         } label: {
             Image(systemName: "camera")
         }
-        .tint(AppColors.primary)
+        .tint(ChatColors.primary)
     }
     
     private func archivedButton() -> some View {
@@ -1376,8 +1415,8 @@ struct PendingGroupRow: View {
                             .font(.caption2)
                             .padding(.horizontal, 6)
                             .padding(.vertical, 2)
-                            .background(AppColors.primary.opacity(0.15))
-                            .foregroundStyle(AppColors.primary)
+                            .background(ChatColors.primary.opacity(0.15))
+                            .foregroundStyle(ChatColors.primary)
                             .clipShape(Capsule())
                     } else if group.syncStatus == .failed {
                         Text(t(ChatTranslationKeys.GROUP_SYNC_FAILED))

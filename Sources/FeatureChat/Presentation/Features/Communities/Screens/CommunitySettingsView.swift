@@ -70,7 +70,7 @@ struct CommunitySettingsView: View {
             Text(t(ChatTranslationKeys.COMMUNITIES_ADMINS_ONLY)).tag(CommunityPermission.adminsOnly)
         }
         .pickerStyle(.navigationLink)
-        .tint(AppColors.primary)
+        .tint(ChatColors.primary)
     }
 
     private func t(_ key: String, args: [String] = []) -> String {

@@ -43,7 +43,7 @@ struct ViewOnceMessageViewer<Content: View>: View {
         ZStack {
             HStack(spacing: 6) {
                 Image(systemName: "timer")
-                    .foregroundStyle(AppColors.primary)
+                    .foregroundStyle(ChatColors.primary)
                 Text(t(ChatTranslationKeys.CHAT_A11Y_VIEW_ONCE, fallback: "View once"))
                     .font(.headline)
                     .foregroundStyle(.white)

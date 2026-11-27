@@ -132,7 +132,7 @@ struct QRQuotePaymentView: View {
                 ) {
                     Text(FinanceStrings.sendQuoteLimited)
                         .font(.footnote)
-                        .foregroundStyle(AppColors.subtitleGray)
+                        .foregroundStyle(ChatColors.secondaryText)
                 }
                 CustomButton(title: FinanceStrings.sendConfirm,
                              icon: "arrow.up.right", iconPosition: .trailing) {

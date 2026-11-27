@@ -76,10 +76,10 @@ struct CommunityDetailView: View {
                                     Task { await viewModel.join(group) }
                                 }
                                 .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(AppColors.primary)
+                                .foregroundStyle(ChatColors.primary)
                                 .padding(.horizontal, 12)
                                 .padding(.vertical, 6)
-                                .background(AppColors.primary.opacity(0.12))
+                                .background(ChatColors.primary.opacity(0.12))
                                 .clipShape(Capsule())
                                 .buttonStyle(.plain)
                             }
@@ -154,7 +154,7 @@ struct CommunityDetailView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(viewModel.community?.name ?? "")
                         .font(.title3.weight(.bold))
-                        .foregroundStyle(AppColors.textPrimary)
+                        .foregroundStyle(ChatColors.primaryText)
                         .lineLimit(2)
 
                     Text(t(ChatTranslationKeys.COMMUNITIES_SUBTITLE))
@@ -211,7 +211,7 @@ struct CommunityDetailView: View {
                 .font(.headline)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 15)
-                .background(AppColors.primary)
+                .background(ChatColors.primary)
                 .foregroundStyle(AppColors.white)
                 .clipShape(Capsule())
         }
@@ -244,7 +244,7 @@ struct CommunityDetailView: View {
         } label: {
             Image(systemName: "ellipsis")
                 .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(AppColors.textPrimary)
+                .foregroundStyle(ChatColors.primaryText)
                 .padding(8)
                 .background(Circle().fill(Color(.systemGray5)))
         }

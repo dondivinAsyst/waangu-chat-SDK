@@ -46,9 +46,19 @@ struct LiveMoneyRequests: MoneyRequestCreating {
     /// refusée (CF_034), capacité fermée (CF_005). Le client ne les recopie pas —
     /// une borne locale divergerait de celle du serveur au premier réglage. Il
     /// ne refuse donc rien d'avance, et affiche le refus quand il arrive.
+    /// Relances au plus, par demande et par destinataire — constante serveur.
+    static let maxRemindersPerRequest = 3
+    /// Intervalle minimal entre deux relances — constante serveur (6 h).
+    static let minIntervalBetweenReminders: TimeInterval = 6 * 60 * 60
+
     func policy(towards recipientID: String) async -> Result<MoneyRequestPolicy, FinanceError> {
+        // Limites appliquées par le serveur (réponse backend du 23/11/2026) :
+        // 3 relances par demande et par destinataire, 6 heures entre deux. Des
+        // constantes côté serveur, qu'aucune route ne rend. Aucun plafond de
+        // demandes ouvertes n'existe côté serveur : le client n'en invente pas.
         .success(MoneyRequestPolicy(
-            maxRemindersPerRequest: .max, minIntervalBetweenReminders: 0,
+            maxRemindersPerRequest: Self.maxRemindersPerRequest,
+            minIntervalBetweenReminders: Self.minIntervalBetweenReminders,
             maxOpenRequestsPerRecipient: .max, allowsRequestToNonContacts: true,
             recipientHasBlockedSender: false
         ))

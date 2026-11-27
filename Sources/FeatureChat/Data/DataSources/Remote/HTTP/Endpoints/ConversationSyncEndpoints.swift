@@ -13,17 +13,23 @@ import WaanguNetworkKit
 
 public enum ConversationSyncEndpoints: APIEndpoint, EndpointPolicyProviding {
     
-    case syncConversations(since: Date?, limit: Int)
-    case syncConversationMessages(conversationId: String, since: Date?, limit: Int)
+    /// `cursor` is the page cursor of a previous answer with `hasMore`: sent back with the same `since`.
+    case syncConversations(since: Date?, limit: Int, cursor: String? = nil)
+    /// `cursor`: same rule as `syncConversations` (sync contract, common rule).
+    case syncConversationMessages(conversationId: String, since: Date?, limit: Int, cursor: String? = nil)
+    /// MESSENGER-05.7 — the messages this account starred, latest first (Projection).
+    case starredMessages(cursor: String?, limit: Int)
     
     // MARK: - APIEndpoint
     
     public var path: String {
         switch self {
         case .syncConversations:
-            return "/api/v1/me/conversations/sync"
-        case .syncConversationMessages(let conversationId, _, _):
-            return "/api/v1/me/conversations/\(conversationId)/feed/sync"
+            return "/chat-core/me/conversations/sync"
+        case .syncConversationMessages(let conversationId, _, _, _):
+            return "/chat-core/me/conversations/\(conversationId)/feed/sync"
+        case .starredMessages:
+            return "/chat-core/me/starred-messages"
         }
     }
     
@@ -33,17 +39,30 @@ public enum ConversationSyncEndpoints: APIEndpoint, EndpointPolicyProviding {
     
     public var parameters: [String: Any]? {
         switch self {
-        case .syncConversations(let since, let limit):
+        case .syncConversations(let since, let limit, let cursor):
             var params: [String: Any] = ["limit": limit]
             if let since {
                 params["since"] = ISO8601DateFormatter().string(from: since)
             }
+            if let cursor, !cursor.isEmpty {
+                params["cursor"] = cursor
+            }
             return params
             
-        case .syncConversationMessages(_, let since, let limit):
+        case .syncConversationMessages(_, let since, let limit, let cursor):
             var params: [String: Any] = ["limit": limit]
             if let since {
                 params["since"] = ISO8601DateFormatter().string(from: since)
+            }
+            if let cursor, !cursor.isEmpty {
+                params["cursor"] = cursor
+            }
+            return params
+
+        case .starredMessages(let cursor, let limit):
+            var params: [String: Any] = ["limit": limit]
+            if let cursor, !cursor.isEmpty {
+                params["cursor"] = cursor
             }
             return params
         }
@@ -76,6 +95,7 @@ public enum ConversationSyncEndpoints: APIEndpoint, EndpointPolicyProviding {
         switch self {
         case .syncConversations:       return .standard
         case .syncConversationMessages: return .standard
+        case .starredMessages:          return .standard
         }
     }
     

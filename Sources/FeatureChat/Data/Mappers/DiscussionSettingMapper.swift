@@ -16,30 +16,28 @@ enum DiscussionSettingMapper {
     // MARK: - ConversationModel ↔ UserConversationSetting (pin/archive only)
 
     /// Apply pin/archive from a setting onto a ConversationModel, returning updated copy.
+    ///
+    /// A copy of the row with only these fields changed. Rebuilding the row
+    /// through its initializer dropped every field not listed there (`groupId`,
+    /// `mergedIntoId`, the business scope, `pinnedAt`), so pinning or archiving
+    /// a merged alias or a group quietly unlinked it.
     static func apply(
         _ setting: UserConversationSetting,
         to conversation: ConversationModel
     ) -> ConversationModel {
-        ConversationModel(
-            id: conversation.id,
-            serverId: conversation.serverId,
-            type: conversation.type,
-            title: conversation.title,
-            avatarURL: conversation.avatarURL,
-            lastMessageText: conversation.lastMessageText,
-            lastMessageType: conversation.lastMessageType,
-            lastMessageSenderName: conversation.lastMessageSenderName,
-            lastMessageAt: conversation.lastMessageAt,
-            unreadCount: conversation.unreadCount,
-            isPinned: setting.isPinned ?? conversation.isPinned,
-            isArchived: setting.isArchived ?? conversation.isArchived,
-            draft: conversation.draft,
-            isShowingDraft: conversation.isShowingDraft,
-            assignedAgentName: conversation.assignedAgentName,
-            lastReadMessageId: conversation.lastReadMessageId,
-            createdAt: conversation.createdAt,
-            updatedAt: Date()
-        )
+        var updated = conversation
+        updated.isPinned = setting.isPinned ?? conversation.isPinned
+        updated.isArchived = setting.isArchived ?? conversation.isArchived
+        // `pinnedAt` orders pinned conversations. A pin made here gets a local
+        // time until the next sync brings the server's (sync contract); an
+        // unpin has none.
+        if !updated.isPinned {
+            updated.pinnedAt = nil
+        } else if !conversation.isPinned {
+            updated.pinnedAt = setting.pinnedAt ?? Date()
+        }
+        updated.updatedAt = Date()
+        return updated
     }
 
     /// Extract pin/archive from a ConversationModel into a partial UserConversationSetting.
@@ -64,6 +62,7 @@ enum DiscussionSettingMapper {
             isMuted: preference?.isMuted,
             muteEndAt: preference?.mutedUntil,
             isPinned: conversation.isPinned,
+            pinnedAt: conversation.pinnedAt,
             isArchived: conversation.isArchived,
             ephemeralMessageDuration: preference?.disappearingMessagesSeconds,
             updatedAt: preference?.updatedAt ?? conversation.updatedAt

@@ -39,7 +39,7 @@ struct VideoNoteRecorderSheet: View {
 
             Text(timeText)
                 .font(.system(.title3, design: .rounded).monospacedDigit())
-                .foregroundStyle(model.phase == .recording ? AppColors.primary : .secondary)
+                .foregroundStyle(model.phase == .recording ? ChatColors.primary : .secondary)
 
             Text(t(ChatTranslationKeys.CHAT_VIDEO_NOTE_INSTRUCTION, fallback: "Tap the button to start recording. Tap again to send. Up to 60 seconds."))
                 .font(.subheadline)
@@ -72,7 +72,7 @@ struct VideoNoteRecorderSheet: View {
                     model.cancel()
                     onDismiss()
                 }
-                .foregroundStyle(AppColors.primary)
+                .foregroundStyle(ChatColors.primary)
                 Spacer()
             }
         }
@@ -106,11 +106,11 @@ struct VideoNoteRecorderSheet: View {
             .clipShape(Circle())
 
             Circle()
-                .stroke(AppColors.primary.opacity(0.15), lineWidth: Self.ringWidth)
+                .stroke(ChatColors.primary.opacity(0.15), lineWidth: Self.ringWidth)
 
             Circle()
                 .trim(from: 0, to: model.progress)
-                .stroke(AppColors.primary, style: StrokeStyle(lineWidth: Self.ringWidth, lineCap: .round))
+                .stroke(ChatColors.primary, style: StrokeStyle(lineWidth: Self.ringWidth, lineCap: .round))
                 .rotationEffect(.degrees(-90))
                 .animation(.linear(duration: 0.1), value: model.progress)
         }
@@ -138,7 +138,7 @@ struct VideoNoteRecorderSheet: View {
             } label: {
                 Image(systemName: "arrow.triangle.2.circlepath.camera")
                     .font(.system(size: 20))
-                    .foregroundStyle(AppColors.primary)
+                    .foregroundStyle(ChatColors.primary)
                     .frame(width: 44, height: 44)
             }
             .disabled(model.phase != .idle || !ChatCameraAvailability.isCameraAvailable)
@@ -154,10 +154,10 @@ struct VideoNoteRecorderSheet: View {
         } label: {
             ZStack {
                 Circle()
-                    .stroke(AppColors.primary, lineWidth: 4)
+                    .stroke(ChatColors.primary, lineWidth: 4)
                     .frame(width: 76, height: 76)
                 Circle()
-                    .fill(AppColors.primary)
+                    .fill(ChatColors.primary)
                     .frame(width: 62, height: 62)
                 Image(systemName: isRecording ? "arrow.up" : "video.fill")
                     .font(.system(size: 24, weight: .semibold))

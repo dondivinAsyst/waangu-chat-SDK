@@ -211,12 +211,12 @@ struct ChannelInviteContactsSheet: View {
             // Selection indicator
             ZStack {
                 Circle()
-                    .stroke(isSelected ? AppColors.primary : Color(.systemGray3), lineWidth: 2)
+                    .stroke(isSelected ? ChatColors.primary : Color(.systemGray3), lineWidth: 2)
                     .frame(width: 24, height: 24)
                 
                 if isSelected {
                     Circle()
-                        .fill(AppColors.primary)
+                        .fill(ChatColors.primary)
                         .frame(width: 24, height: 24)
                     
                     Image(systemName: "checkmark")
@@ -276,7 +276,7 @@ struct ChannelInviteContactsSheet: View {
                             .padding(.vertical, 10)
                             .background(
                                 Capsule()
-                                    .fill(AppColors.primary)
+                                    .fill(ChatColors.primary)
                             )
                     }
                 }

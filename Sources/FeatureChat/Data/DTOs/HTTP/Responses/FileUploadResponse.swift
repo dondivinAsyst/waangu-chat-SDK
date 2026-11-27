@@ -153,3 +153,18 @@ public struct APIContactResponse: Codable {
 }
 
 
+
+/// `POST /chat-core/media/presigned-download?key=` — a fresh signed URL for a
+/// stored file, valid 15 minutes by default (MESSENGER-06.2).
+public struct PresignedDownloadResponse: Codable {
+    let success: Bool?
+    let statusCode: Int?
+    let message: String?
+    let data: PresignedDownloadData?
+}
+
+public struct PresignedDownloadData: Codable {
+    let key: String?
+    let downloadUrl: String?
+    let expiresInSeconds: Int?
+}

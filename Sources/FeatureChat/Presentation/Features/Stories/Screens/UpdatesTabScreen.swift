@@ -87,7 +87,7 @@ private struct StatusSectionHeader: View {
     var body: some View {
         HStack(alignment: .top) {
             Image(systemName: "circle.dashed")
-                .foregroundStyle(AppColors.primary)
+                .foregroundStyle(ChatColors.primary)
                 .imageScale(.large)
             (
                 Text(t(ChatTranslationKeys.STORIES_STATUS_HEADER))
@@ -99,7 +99,7 @@ private struct StatusSectionHeader: View {
                 +
                 
                 Text(t(ChatTranslationKeys.STORIES_STATUS_PRIVACY))
-                    .foregroundColor(AppColors.primary)
+                    .foregroundColor(ChatColors.primary)
             )
             
             Image(systemName: "xmark")
@@ -226,7 +226,7 @@ private struct ChannelListView: View {
             
             Button(t(ChatTranslationKeys.STORIES_EXPLORE_MORE)) {
             }
-            .tint(AppColors.primary)
+            .tint(ChatColors.primary)
 //            .bold()
             .buttonStyle(.borderedProminent)
             .clipShape(Capsule())
@@ -260,7 +260,7 @@ private struct SuggestedChannelItemView: View {
                     .bold()
                     .padding(5)
                     .frame(maxWidth: .infinity)
-                    .background(AppColors.primary.opacity(0.2))
+                    .background(ChatColors.primary.opacity(0.2))
                     .clipShape(Capsule())
             }
         }

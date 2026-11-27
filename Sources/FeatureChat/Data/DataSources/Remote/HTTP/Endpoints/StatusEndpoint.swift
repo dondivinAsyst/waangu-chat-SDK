@@ -6,14 +6,15 @@ enum StatusEndpoints: APIEndpoint {
     case getContactStatus
     case onPostStatus(CreateStatusRequest)
     case deleteStatus(DeleteStatusRequest)
-    case syncStories(since: Date?, limit: Int)
+    /// `cursor`: page cursor of a `hasMore` answer, sent with the same `since`.
+    case syncStories(since: Date?, limit: Int, cursor: String? = nil)
 
     var path: String {
         switch self {
         case .getContactStatus, .onPostStatus, .deleteStatus:
             return "/chat-core/stories"
         case .syncStories:
-            return "/api/v1/me/stories/sync"
+            return "/chat-core/me/stories/sync"
         }
     }
 
@@ -32,12 +33,15 @@ enum StatusEndpoints: APIEndpoint {
         switch self {
         case .getContactStatus:
             return nil
-        case .syncStories(let since, let limit):
+        case .syncStories(let since, let limit, let cursor):
             var params: [String: Any] = ["limit": limit]
             if let since = since {
                 let formatter = ISO8601DateFormatter()
                 formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
                 params["since"] = formatter.string(from: since)
+            }
+            if let cursor, !cursor.isEmpty {
+                params["cursor"] = cursor
             }
             return params
         case .onPostStatus(let request):

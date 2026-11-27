@@ -23,4 +23,11 @@ public enum SettingsTabRoute: StackRoute {
 
     /// Mon QR : se faire ajouter, écrire ou payer, et scanner celui des autres.
     case myQRCode
+
+    /// Messages importants : ce que ce compte a marqué (MESSENGER-05.7).
+    case starredMessages
+
+    /// Business : « Mes entreprises » et les outils d'une entreprise. Ne s'ouvre que si
+    /// `BusinessAccessPolicy` l'autorise ; la ligne des Réglages n'apparaît pas sinon.
+    case business(BusinessRoute)
 }

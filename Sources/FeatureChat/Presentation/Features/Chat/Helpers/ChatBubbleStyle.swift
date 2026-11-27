@@ -3,13 +3,14 @@ import WaanguSharedUI
 
 enum ChatBubbleStyle {
     static func background(for direction: MessageDirection) -> Color {
-        direction == .sent
-            ? Color("bubbleSent", bundle: .module)
-            : Color("bubbleReceived", bundle: .module)
+        let theme = ChatThemeStore.shared.theme
+        return direction == .sent
+            ? theme.bubbleSent ?? Color("bubbleSent", bundle: .module)
+            : theme.bubbleReceived ?? Color("bubbleReceived", bundle: .module)
     }
 
     static func foreground(for colorScheme: ColorScheme) -> Color {
-        colorScheme == .dark ? .white : Color(.label)
+        ChatThemeStore.shared.theme.bubbleText ?? (colorScheme == .dark ? .white : Color(.label))
     }
 
     static func secondaryForeground(for colorScheme: ColorScheme) -> Color {
@@ -27,8 +28,10 @@ enum ChatBubbleStyle {
     /// rather than read from the asset catalog: `Color("AppPrimary")` resolves to
     /// nothing from inside this package, and a colour that fails to resolve does
     /// not fall back or warn — it draws clear, so the mark simply vanishes.
+    /// A host `ChatTheme.primary` replaces both values.
     static func accent(for colorScheme: ColorScheme) -> Color {
-        colorScheme == .dark
+        if let primary = ChatThemeStore.shared.theme.primary { return primary }
+        return colorScheme == .dark
             ? Color(hex: "#005BF3")
             : Color(hex: "#0274FD")
     }

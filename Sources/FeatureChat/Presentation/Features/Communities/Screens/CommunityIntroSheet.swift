@@ -37,6 +37,8 @@ struct CommunityIntroSheet: View {
                 )
             ],
             confirmTitle: t(ChatTranslationKeys.COMMUNITIES_GET_STARTED),
+            // The same picture as the empty Communities tab: what a community holds.
+            hero: AnyView(CommunityPreviewStack()),
             onConfirm: onStart,
             onDismiss: onDismiss
         )

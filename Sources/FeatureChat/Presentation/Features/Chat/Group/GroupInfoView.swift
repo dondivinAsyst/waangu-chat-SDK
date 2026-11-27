@@ -154,7 +154,7 @@ struct GroupInfoView: View {
                                 Spacer()
                                 if viewModel.disappearingDuration == option {
                                     Image(systemName: "checkmark")
-                                        .foregroundColor(AppColors.primary)
+                                        .foregroundColor(ChatColors.primary)
                                 }
                             }
                         }
@@ -369,7 +369,7 @@ struct GroupInfoView: View {
                 navigationCoord.pop()
             } label: {
                 Image(systemName: "chevron.backward")
-                    .foregroundColor(AppColors.primary)
+                    .foregroundColor(ChatColors.primary)
             }
 
             Spacer()
@@ -504,7 +504,7 @@ struct GroupInfoView: View {
                         showAddParticipant = true
                     } label: {
                         Label(t(ChatTranslationKeys.GROUP_INFO_ADD_PARTICIPANT), systemImage: "person.badge.plus")
-                            .foregroundStyle(AppColors.primary)
+                            .foregroundStyle(ChatColors.primary)
                     }
                 }
                 
@@ -512,14 +512,14 @@ struct GroupInfoView: View {
                     showInviteLinkSheet = true
                 } label: {
                     Label(t(ChatTranslationKeys.GROUP_INFO_INVITE_VIA_LINK), systemImage: "link")
-                        .foregroundStyle(AppColors.primary)
+                        .foregroundStyle(ChatColors.primary)
                 }
                 
                 Button {
                     showGroupAdminsSheet = true
                 } label: {
                     Label(t(ChatTranslationKeys.GROUP_INFO_ADMINS), systemImage: "person.2.badge.gearshape")
-                        .foregroundStyle(AppColors.primary)
+                        .foregroundStyle(ChatColors.primary)
                 }
             }
 
@@ -555,8 +555,8 @@ struct GroupInfoView: View {
                             .font(.caption2)
                             .padding(.horizontal, 6)
                             .padding(.vertical, 2)
-                            .background(AppColors.primary.opacity(0.12))
-                            .foregroundStyle(AppColors.primary)
+                            .background(ChatColors.primary.opacity(0.12))
+                            .foregroundStyle(ChatColors.primary)
                             .clipShape(Capsule())
                     }
                 }
@@ -733,7 +733,7 @@ struct GroupInfoView: View {
                             .foregroundStyle(.white)
                             .padding(.horizontal, 8)
                             .padding(.vertical, 4)
-                            .background(AppColors.primary, in: Capsule())
+                            .background(ChatColors.primary, in: Capsule())
                     }
 
                     Image(systemName: "chevron.right")
@@ -846,7 +846,7 @@ struct GroupInfoView: View {
             VStack(spacing: 8) {
                 Image(systemName: icon)
                     .font(.system(size: 20, weight: .medium))
-                    .foregroundStyle(AppColors.primary)
+                    .foregroundStyle(ChatColors.primary)
                 Text(title)
                     .font(.caption)
                     .foregroundStyle(.primary)
@@ -1066,7 +1066,7 @@ struct AddParticipantSheet: View {
             ZStack {
                 // Background circle
                 Circle()
-                    .stroke(isSelected ? AppColors.primary : Color(.systemGray4), lineWidth: 2)
+                    .stroke(isSelected ? ChatColors.primary : Color(.systemGray4), lineWidth: 2)
                     .frame(width: 24, height: 24)
                 
                 // Checkmark with scale animation
@@ -1075,7 +1075,7 @@ struct AddParticipantSheet: View {
                         .font(.system(size: 14, weight: .bold))
                         .foregroundStyle(.white)
                         .frame(width: 24, height: 24)
-                        .background(AppColors.primary)
+                        .background(ChatColors.primary)
                         .clipShape(Circle())
                         .transition(.scale.combined(with: .opacity))
                 }
@@ -1896,7 +1896,7 @@ struct EditGroupInfoSheet: View {
             Image(systemName: "pencil.circle.fill")
                 .font(.title3)
                 .symbolRenderingMode(.palette)
-                .foregroundStyle(.white, AppColors.primary)
+                .foregroundStyle(.white, ChatColors.primary)
         }
     }
 
@@ -2066,8 +2066,8 @@ private struct GroupAdminsSheet: View {
                         .font(.caption2)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
-                        .background(AppColors.primary.opacity(0.12))
-                        .foregroundStyle(AppColors.primary)
+                        .background(ChatColors.primary.opacity(0.12))
+                        .foregroundStyle(ChatColors.primary)
                         .clipShape(Capsule())
                 }
             }

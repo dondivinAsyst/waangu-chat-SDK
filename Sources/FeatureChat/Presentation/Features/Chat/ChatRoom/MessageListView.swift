@@ -25,6 +25,8 @@ struct MessageListView: View {
     var onGroupIntroAddMembers: (() -> Void)?
     var onGroupIntroInviteLink: (() -> Void)?
     var onJoinRequestCheckpointTap: (() -> Void)?
+    var onCommerceCheckpointTap: ((ChatActionItem) -> Void)?
+    var onCommerceShareTap: ((MessageDataItem) -> Void)?
     
     // MARK: - Scroll State
     @State private var scrollProxy: ScrollViewProxy?
@@ -80,6 +82,7 @@ struct MessageListView: View {
             
             VStack(spacing: 0) {
                 messagesScrollView
+                    .blur(radius: isEditingInMenu ? 12 : 0)
                 
                 // Reply View
                 if viewModel.replyMessage != nil {
@@ -132,6 +135,7 @@ struct MessageListView: View {
                         viewModel: viewModel,
                         localeToken: viewModel.translationLocaleToken,
                         userInterfaceStyle: appearanceStore.defaultAppearance.userInterfaceStyle,
+                        isEditingMessage: viewModel.messageBeingEdited != nil,
                         contentHeight: $inputHeight
                     )
                     .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -150,9 +154,9 @@ struct MessageListView: View {
                 }
                               }
                               // blur when context menu is open
-                              .blur(radius: showContextMenu ? 12 : 0)
-                              .scaleEffect(showContextMenu ? 0.95 : 1.0)
-                              .allowsHitTesting(!showContextMenu)
+                              .blur(radius: showContextMenu && !isEditingInMenu ? 12 : 0)
+                              .scaleEffect(showContextMenu && !isEditingInMenu ? 0.95 : 1.0)
+                              .allowsHitTesting(!showContextMenu || isEditingInMenu)
                               .animation(.easeInOut(duration: 0.3), value: viewModel.isSelectionMode)
                               .animation(.easeInOut(duration: 0.3), value: viewModel.isForwardSelectionMode)
                               .animation(.easeInOut(duration: 0.3), value: viewModel.messageBeingEdited?.id)
@@ -212,6 +216,9 @@ struct MessageListView: View {
         }
         .onChange(of: viewModel.messageBeingEdited?.id) { _, editedMessageId in
             refreshEditHighlight(for: editedMessageId)
+            if editedMessageId == nil, showContextMenu {
+                dismissContextMenu()
+            }
         }
         .preferredColorScheme(appearanceStore.defaultAppearance.preferredColorScheme)
     }
@@ -277,11 +284,6 @@ struct MessageListView: View {
             .onChange(of: viewModel.groupedMessages) { _, _ in
                 handleMessagesChanged(proxy: proxy)
             }
-            .onChange(of: viewModel.messageBeingEdited?.id) { _, editedMessageId in
-                guard let editedMessageId else { return }
-                highlightedMessageId = editedMessageId
-                scrollToMessage(withId: editedMessageId, position: .center, animated: true, shouldHighlight: false)
-            }
         }
     }
     // MARK: - Scroll-to-Bottom Button
@@ -305,7 +307,7 @@ struct MessageListView: View {
                         .foregroundColor(.white)
                         .padding(.horizontal, 5)
                         .padding(.vertical, 2)
-                        .background(AppColors.primary)
+                        .background(ChatColors.primary)
                         .clipShape(Capsule())
                         .offset(x: 6, y: -6)
                 }
@@ -350,7 +352,7 @@ struct MessageListView: View {
             primaryMessage = nil
         }
 
-        let isHighlighted = highlightedMessageId == id || viewModel.messageBeingEdited?.id == id
+        let isHighlighted = highlightedMessageId == id && viewModel.messageBeingEdited?.id != id
         let inSelectionMode = viewModel.isSelectionMode
         let isSelected = primaryMessage.map { viewModel.isMessageSelected($0) } ?? false
 
@@ -369,7 +371,9 @@ struct MessageListView: View {
             globalAudioPlaybackManager: globalAudioPlaybackManager,
             onGroupIntroAddMembers: onGroupIntroAddMembers,
             onGroupIntroInviteLink: onGroupIntroInviteLink,
-            onJoinRequestCheckpointTap: onJoinRequestCheckpointTap
+            onJoinRequestCheckpointTap: onJoinRequestCheckpointTap,
+            onCommerceCheckpointTap: onCommerceCheckpointTap,
+            onCommerceShareTap: onCommerceShareTap
         )
         .ifCondition(isHighlighted) { view in
             view.overlay(
@@ -387,7 +391,7 @@ struct MessageListView: View {
                     } else {
                         Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                             .font(.system(size: 22))
-                            .foregroundColor(isSelected ? AppColors.primary : .gray.opacity(0.5))
+                            .foregroundColor(isSelected ? ChatColors.primary : .gray.opacity(0.5))
 
                         bubble
                     }
@@ -574,8 +578,12 @@ struct MessageListView: View {
     private func contextMenuOverlay(for row: MessageRow) -> some View {
         ZStack {
             Color.black.opacity(0.15)
-                .ignoresSafeArea()
+                // While editing, the composer below stays reachable.
+                .ignoresSafeArea(edges: isEditingInMenu ? .top : .all)
                 .onTapGesture {
+                    if isEditingInMenu {
+                        viewModel.cancelMessageEdit()
+                    }
                     dismissContextMenu()
                 }
                 .transition(.opacity)
@@ -583,7 +591,7 @@ struct MessageListView: View {
             VStack(spacing: 12) {
                 Spacer()
 
-                if let message = row.primaryMessage {
+                if !isEditingInMenu, let message = row.primaryMessage {
                     ReactionPickerView(message: message) { reaction in
                         if reaction == .more {
                             messagePendingCustomReaction = message
@@ -603,18 +611,35 @@ struct MessageListView: View {
                     .transition(.scale(scale: 0.85).combined(with: .opacity))
                     .allowsHitTesting(false)
 
-                MessageMenuView(row: row, translator: viewModel.translationService) { action in
-                    dismissContextMenu {
-                        viewModel.onMessageAction(action, to: row)
+                if !isEditingInMenu {
+                    MessageMenuView(row: row, translator: viewModel.translationService) { action in
+                        if action == .edit {
+                            // The same lifted bubble stays: only the reactions and
+                            // this menu go, and the composer takes the text.
+                            withAnimation(.spring(response: 0.35, dampingFraction: 0.75)) {
+                                viewModel.onMessageAction(action, to: row)
+                            }
+                        } else {
+                            dismissContextMenu {
+                                viewModel.onMessageAction(action, to: row)
+                            }
+                        }
                     }
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
-                .transition(.move(edge: .bottom).combined(with: .opacity))
                 
                 Spacer()
             }
             .padding(.horizontal, 20)
             .zIndex(1)
         }
+        // Ends above the composer, so typing in it is not blocked.
+        .padding(.bottom, isEditingInMenu ? inputHeight : 0)
+    }
+
+    /// The long-press menu turned into edit mode for its message.
+    private var isEditingInMenu: Bool {
+        showContextMenu && viewModel.messageBeingEdited != nil
     }
     
     private func messageCellSnapshot(for row: MessageRow) -> some View {
@@ -778,25 +803,19 @@ struct MessageListView: View {
     }
 
     private func highlightOpacity(for messageId: String) -> Double {
-        viewModel.messageBeingEdited?.id == messageId ? 0.18 : highlightOpacity * 0.1
+        highlightOpacity * 0.1
     }
 
+    /// Edit mode no longer tints the bubble: it stays lifted in the long-press
+    /// overlay (`isEditingInMenu`). A tint left on it by a jump is cleared.
     private func refreshEditHighlight(for messageId: String?) {
-        guard let messageId else {
-            withAnimation(.easeOut(duration: 0.2)) {
-                highlightOpacity = 0
-            }
-            if viewModel.messageBeingEdited == nil {
-                highlightedMessageId = nil
-            }
-            return
+        guard let messageId, highlightedMessageId == messageId else { return }
+        withAnimation(.easeOut(duration: 0.2)) {
+            highlightOpacity = 0
         }
-
-        highlightedMessageId = messageId
-        withAnimation(.easeInOut(duration: 0.2)) {
-            highlightOpacity = 1
-        }
+        highlightedMessageId = nil
     }
+
 }
 
 // MARK: - Conditional Modifier Helper

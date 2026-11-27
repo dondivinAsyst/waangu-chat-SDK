@@ -81,7 +81,10 @@ struct MessageModelMapper {
             isEdited: model.isEdited,
             editedAt: model.editedAt,
             favority: model.isStarred ? [model.senderId] : [],
+            isPinned: model.isPinned ?? false,
             transactionId: content.paymentRef,
+            commerceShare: content.commerceShare,
+            sentForBusiness: content.sentForBusiness ?? false,
             createdAt: model.timestamp
         )
     }
@@ -120,6 +123,7 @@ struct MessageModelMapper {
             deletedAt: message.isDeleted ? Date() : nil,
             isViewOnce: message.isViewOnce,
             isStarred: !message.favority.isEmpty,
+            isPinned: message.isPinned,
             createdAt: message.createdAt,
             updatedAt: Date()
         )
@@ -197,6 +201,8 @@ struct MessageModelMapper {
             mediaTransferFailed: mc.shouldRetry ? true : nil,
             viewOnceOpenedAt: mc.viewOnceOpenedAt
         )
+        content.commerceShare = message.commerceShare
+        content.sentForBusiness = message.sentForBusiness ? true : nil
         if let financial = mc.financial {
             content.applyFinancial(financial)
         }
@@ -625,12 +631,21 @@ struct MessageModelMapper {
         // has to reach the same answer.
         let groupEvent = dto.resolvedGroupEvent
         let type = groupEvent.map { mapType($0.type) } ?? mapInboundType(dto.typeMessage)
-        let content = mapInboundContent(
+        var content = mapInboundContent(
             dto.messageContent,
             type: type,
             groupEvent: groupEvent,
             fieldCrypto: fieldCrypto
         )
+        content.commerceShare = dto.commerceShare
+        // MESSENGER-07.5: a sender that keeps the voice note's metadata only in
+        // the message's own fields (Android) still gets a duration and a waveform.
+        if content.durationSeconds == nil {
+            content.durationSeconds = VoiceNoteWireMetadata.durationSeconds(ms: dto.mediaDurationMs)
+        }
+        if content.waveform?.isEmpty ?? true {
+            content.waveform = VoiceNoteWireMetadata.levels(waveform: dto.waveform)
+        }
         let replyType = dto.replyToMessageType.flatMap { mapInboundType($0) }
         let timestamp = dto.resolvedTimestamp
 
@@ -666,6 +681,7 @@ struct MessageModelMapper {
             deletedAt: nil,
             isViewOnce: dto.viewOnce ?? false,
             isStarred: false,
+            expiresAt: dto.expiresAt.map { Date(timeIntervalSince1970: $0) },
             createdAt: Date(timeIntervalSince1970: timestamp),
             updatedAt: Date()
         )

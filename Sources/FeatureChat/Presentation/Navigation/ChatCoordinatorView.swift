@@ -214,7 +214,7 @@ public struct ChatCoordinatorView: View {
                 // The app's primary, not the host's accent (iOS blue when the host
                 // sets none): the selected tab and every control left on the
                 // default tint inside chat.
-                .tint(AppColors.primary)
+                .tint(ChatColors.primary)
                 .id(localeToken)
             }
             .animation(
@@ -290,6 +290,10 @@ public struct ChatCoordinatorView: View {
                     channelUseCases: coordinator.feature.channelUseCases
                 )
             )
+        }
+        // Business : vitrine, invitations, commande ou carte partagée ouvertes par un lien.
+        .sheet(item: $coordinator.presentedBusiness) { presented in
+            coordinator.feature.makeBusinessModal(root: presented.route)
         }
         // Lien de paiement : inspecté au serveur, puis payé par devis et confirmation.
         .sheet(item: $coordinator.presentedPaymentLink) { link in

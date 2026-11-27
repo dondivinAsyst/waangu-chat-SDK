@@ -27,9 +27,21 @@ public final class SettingsTabCoordinator: TabStackCoordinator {
     /// l'onglet Discussions, et se l'arroger ferait d'un onglet le pilote d'un
     /// autre — ce que l'architecture du projet interdit.
     public var onOpenFinanceConversation: ((ConversationType) -> Void)?
-    
+
+    /// The chat screens opened from a Settings screen (Business « Écrire », a team inbox). They go on
+    /// this tab's own stack, so Back returns to the business screen; no other tab is driven.
+    @ObservationIgnored private(set) var chats: ChatsTabCoordinator!
+
     public init(feature: ChatFeature) {
         self.feature = feature
+        self.chats = ChatsTabCoordinator(feature: feature, hostedBy: ChatsTabCoordinator.Host(
+            path: { [weak self] in self?.navigationPath ?? NavigationPath() },
+            setPath: { [weak self] in self?.navigationPath = $0 }))
+    }
+
+    /// Pushes a chat screen (a conversation, a team inbox) on this stack.
+    func openChat(_ route: ChatsTabRoute) {
+        chats.open(route)
     }
     
     public func view() -> some View {

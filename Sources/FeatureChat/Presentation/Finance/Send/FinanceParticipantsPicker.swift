@@ -78,11 +78,11 @@ struct FinanceParticipantsPicker: View {
                 VStack(spacing: 1) {
                     Text(FinanceStrings.splitParticipantsChoose)
                         .font(.headline)
-                        .foregroundStyle(AppColors.textPrimary)
+                        .foregroundStyle(ChatColors.primaryText)
                     if !selection.isEmpty {
                         Text(FinanceStrings.splitParticipantsSelected(selection.count))
                             .font(.caption)
-                            .foregroundStyle(AppColors.subtitleGray)
+                            .foregroundStyle(ChatColors.secondaryText)
                     }
                 }
             }
@@ -112,7 +112,7 @@ struct FinanceParticipantsPicker: View {
             FinanceContactRow(contact: contact, isHighlighted: isSelected) {
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                     .font(.system(size: 22))
-                    .foregroundStyle(isSelected ? AppColors.primary : AppColors.subtitleGray)
+                    .foregroundStyle(isSelected ? ChatColors.primary : ChatColors.secondaryText)
             }
         }
         .buttonStyle(ScaleButtonStyle())

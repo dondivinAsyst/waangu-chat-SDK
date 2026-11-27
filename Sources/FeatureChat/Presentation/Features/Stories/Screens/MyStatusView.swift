@@ -65,7 +65,7 @@ struct MyStatusView: View {
                         Spacer()
                         Text(t(ChatTranslationKeys.STORIES_EDIT))
                             .font(.title2)
-                            .foregroundStyle(AppColors.primary)
+                            .foregroundStyle(ChatColors.primary)
                     }
                     .padding(.horizontal, 20)
                     .onAppear {
@@ -100,7 +100,7 @@ struct MyStatusView: View {
                             }
                         }
                         .padding(.horizontal, 10)
-                        .background(AppColors.cardBackground)
+                        .background(ChatColors.cardBackground)
                         .cornerRadius(16)
                     }
                 }
@@ -313,7 +313,7 @@ struct StatusListView: View {
                                      ? t(ChatTranslationKeys.STORIES_TAP_RETRY)
                                      : t(ChatTranslationKeys.STORIES_PLEASE_WAIT))
                                     .font(.caption)
-                                    .foregroundStyle(stori.syncStatus == .failed ? AppColors.primary : .secondary)
+                                    .foregroundStyle(stori.syncStatus == .failed ? ChatColors.primary : .secondary)
                             }
                         }
                         
@@ -346,7 +346,7 @@ struct StatusListView: View {
                                 .font(.body.weight(.semibold))
                                 .foregroundStyle(.white)
                                 .frame(width: 36, height: 36)
-                                .background(AppColors.primary)
+                                .background(ChatColors.primary)
                                 .clipShape(Circle())
                         }
                         .buttonStyle(.plain)
@@ -446,10 +446,10 @@ struct AddStatusRowView: View {
                     .resizable()
                     .scaledToFit()
                     .frame(width: 30, height: 30)
-                    .foregroundColor(AppColors.primary)
+                    .foregroundColor(ChatColors.primary)
             }
             .frame(width: 70, height: 70)
-            .background(AppColors.primary.opacity(0.12))
+            .background(ChatColors.primary.opacity(0.12))
             .cornerRadius(100)
             
             Spacer().frame(width: 20)
@@ -503,7 +503,7 @@ struct AddStatusSheetContent: View {
                         .resizable()
                         .scaledToFit()
                         .frame(width: 30)
-                        .foregroundColor(AppColors.primary)
+                        .foregroundColor(ChatColors.primary)
                     Spacer().frame(height: 10)
                     Text(t(ChatTranslationKeys.STORIES_TEXT))
                         .font(.title2)
@@ -522,7 +522,7 @@ struct AddStatusSheetContent: View {
                         .resizable()
                         .scaledToFit()
                         .frame(width: 30)
-                        .foregroundColor(AppColors.primary)
+                        .foregroundColor(ChatColors.primary)
                     Spacer().frame(height: 10)
                     Text(t(ChatTranslationKeys.STORIES_CAMERA))
                         .font(.headline)

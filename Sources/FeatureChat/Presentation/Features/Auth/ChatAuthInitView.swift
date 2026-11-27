@@ -89,7 +89,7 @@ public struct ChatAuthInitView: View {
         Button(action: action) {
             Image(systemName: "chevron.left")
                 .font(.system(size: 20, weight: .semibold))
-                .foregroundColor(AppColors.primary)
+                .foregroundColor(ChatColors.primary)
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }
@@ -105,7 +105,7 @@ public struct ChatAuthInitView: View {
         VStack(spacing: 28) {
             logoTile
 
-            LoadingDots(color: AppColors.primary, animated: !reduceMotion)
+            LoadingDots(color: ChatColors.primary, animated: !reduceMotion)
                 .accessibilityHidden(true)
 
             VStack(spacing: 6) {
@@ -115,7 +115,7 @@ public struct ChatAuthInitView: View {
 
                 Text(t(ChatTranslationKeys.AUTH_VERIFYING_SESSION))
                     .font(.subheadline)
-                    .foregroundColor(AppColors.subtitleGray)
+                    .foregroundColor(ChatColors.secondaryText)
             }
             .multilineTextAlignment(.center)
             .accessibilityElement(children: .combine)
@@ -134,7 +134,7 @@ public struct ChatAuthInitView: View {
             } else {
                 Image(systemName: "message.fill")
                     .font(.system(size: 34, weight: .semibold))
-                    .foregroundColor(AppColors.primary)
+                    .foregroundColor(ChatColors.primary)
             }
         }
         .frame(width: 96, height: 96)
@@ -144,9 +144,9 @@ public struct ChatAuthInitView: View {
         )
         .overlay(
             RoundedRectangle(cornerRadius: 26, style: .continuous)
-                .stroke(AppColors.primary.opacity(0.08), lineWidth: 1)
+                .stroke(ChatColors.primary.opacity(0.08), lineWidth: 1)
         )
-        .shadow(color: AppColors.primary.opacity(0.18), radius: 18, x: 0, y: 10)
+        .shadow(color: ChatColors.primary.opacity(0.18), radius: 18, x: 0, y: 10)
         .accessibilityHidden(true)
     }
 
@@ -169,7 +169,7 @@ public struct ChatAuthInitView: View {
 
                 Text(failureDetail)
                     .font(.body)
-                    .foregroundColor(AppColors.subtitleGray)
+                    .foregroundColor(ChatColors.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -228,22 +228,22 @@ public struct ChatAuthInitView: View {
     private var bandWash: some View {
         ZStack {
             LinearGradient(
-                colors: [AppColors.primary.opacity(0.16), AppColors.primary.opacity(0.03)],
+                colors: [ChatColors.primary.opacity(0.16), ChatColors.primary.opacity(0.03)],
                 startPoint: .top, endPoint: .bottom
             )
             Circle()
-                .fill(AppColors.primary.opacity(0.22))
+                .fill(ChatColors.primary.opacity(0.22))
                 .frame(width: 200, height: 200)
                 .blur(radius: 60)
                 .offset(x: -120, y: -30)
             Circle()
-                .fill(AppColors.primary.opacity(0.16))
+                .fill(ChatColors.primary.opacity(0.16))
                 .frame(width: 160, height: 160)
                 .blur(radius: 50)
                 .offset(x: 130, y: 50)
             ForEach(Array(Self.bandDots.enumerated()), id: \.offset) { index, dot in
                 Circle()
-                    .fill(AppColors.primary.opacity(dot.opacity))
+                    .fill(ChatColors.primary.opacity(dot.opacity))
                     .frame(width: dot.size, height: dot.size)
                     .offset(x: dot.x, y: dot.y + (failureShown || reduceMotion ? 0 : 14))
                     .opacity(failureShown || reduceMotion ? 1 : 0)
@@ -270,12 +270,12 @@ public struct ChatAuthInitView: View {
         ZStack {
             // Incoming bubble, behind.
             RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .fill(AppColors.cardBackground)
+                .fill(ChatColors.cardBackground)
                 .frame(width: 156, height: 66)
                 .overlay(alignment: .leading) {
                     VStack(alignment: .leading, spacing: 8) {
-                        Capsule().fill(AppColors.subtitleGray.opacity(0.35)).frame(width: 92, height: 8)
-                        Capsule().fill(AppColors.subtitleGray.opacity(0.22)).frame(width: 60, height: 8)
+                        Capsule().fill(ChatColors.secondaryText.opacity(0.35)).frame(width: 92, height: 8)
+                        Capsule().fill(ChatColors.secondaryText.opacity(0.22)).frame(width: 60, height: 8)
                     }
                     .padding(.leading, 18)
                 }
@@ -287,7 +287,7 @@ public struct ChatAuthInitView: View {
             RoundedRectangle(cornerRadius: 22, style: .continuous)
                 .fill(
                     LinearGradient(
-                        colors: [AppColors.primary.opacity(0.85), AppColors.primary],
+                        colors: [ChatColors.primary.opacity(0.85), ChatColors.primary],
                         startPoint: .top, endPoint: .bottom
                     )
                 )
@@ -303,7 +303,7 @@ public struct ChatAuthInitView: View {
                     RoundedRectangle(cornerRadius: 22, style: .continuous)
                         .stroke(Color.white.opacity(0.18), lineWidth: 1)
                 )
-                .shadow(color: AppColors.primary.opacity(0.35), radius: 16, x: 0, y: 10)
+                .shadow(color: ChatColors.primary.opacity(0.35), radius: 16, x: 0, y: 10)
                 .rotationEffect(.degrees(5))
                 .offset(x: 34, y: 26)
 
@@ -315,13 +315,13 @@ public struct ChatAuthInitView: View {
                 .background(
                     Circle().fill(
                         LinearGradient(
-                            colors: [AppColors.primary.opacity(0.9), AppColors.primary],
+                            colors: [ChatColors.primary.opacity(0.9), ChatColors.primary],
                             startPoint: .topLeading, endPoint: .bottomTrailing
                         )
                     )
                 )
                 .overlay(Circle().stroke(AppColors.background, lineWidth: 4))
-                .shadow(color: AppColors.primary.opacity(0.4), radius: 10, x: 0, y: 6)
+                .shadow(color: ChatColors.primary.opacity(0.4), radius: 10, x: 0, y: 6)
                 .offset(x: 100, y: -6)
                 .scaleEffect(failureShown || reduceMotion ? 1 : 0.6)
                 .animation(
@@ -340,14 +340,14 @@ public struct ChatAuthInitView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(t(ChatTranslationKeys.AUTH_RETRY_COUNTDOWN, args: ["\(remaining)"]))
                 .font(.footnote)
-                .foregroundColor(AppColors.subtitleGray)
+                .foregroundColor(ChatColors.secondaryText)
                 .monospacedDigit()
 
             GeometryReader { proxy in
                 ZStack(alignment: .leading) {
-                    Capsule().fill(AppColors.primary.opacity(0.12))
+                    Capsule().fill(ChatColors.primary.opacity(0.12))
                     Capsule()
-                        .fill(AppColors.primary)
+                        .fill(ChatColors.primary)
                         .frame(width: proxy.size.width * CGFloat(remaining) / CGFloat(max(retryDelay, 1)))
                         .animation(reduceMotion ? nil : .linear(duration: 1), value: remaining)
                 }

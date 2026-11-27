@@ -26,6 +26,8 @@ public final class CurrentSessionUseCase: CurrentSessionUseCaseProtocol {
         appSettings.currentUserFullName = authInfo.name
         appSettings.currentUserTenantId = authInfo.tenantId
         appSettings.currentUserOrganisationId = authInfo.organisationId
+        appSettings.currentUserCountry = authInfo.country.isEmpty ? nil : authInfo.country
+        appSettings.currentUserType = authInfo.typeUser
         appSettings.chatSessionID = authInfo.sessionId
         appSettings.chatSessionExpireDate = authInfo.expiresAt
         appSettings.lastLoginDate = Date()
@@ -71,7 +73,7 @@ public final class CurrentSessionUseCase: CurrentSessionUseCaseProtocol {
             name: appSettings.currentUserFullName ?? appSettings.currentUserName ?? "",
             tenantId: appSettings.currentUserTenantId ?? "",
             organisationId: appSettings.currentUserOrganisationId ?? "",
-            country: "",     // Not persisted in AppSettings
+            country: appSettings.currentUserCountry ?? "",
             phone: appSettings.currentUserPhone ?? "",
             expiresAt: appSettings.chatSessionExpireDate,
             lastAuthenticatedAt: appSettings.lastLoginDate ?? Date()

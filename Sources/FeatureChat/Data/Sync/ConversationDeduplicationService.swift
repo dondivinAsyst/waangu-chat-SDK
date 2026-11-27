@@ -91,7 +91,7 @@ final class ConversationDeduplicationService: @unchecked Sendable {
         // the table on purpose, and without this a second pass would keep
         // finding the same pair and doing the work again.
         let conversations = try await database.fetch(ConversationModel.self, query: nil)
-            .filter { $0.type == .direct && $0.mergedIntoId == nil }
+            .filter { $0.type == .direct && $0.mergedIntoId == nil && $0.isPersonal }
         guard conversations.count > 1 else { return Outcome() }
 
         var identified: [(conversation: ConversationModel, identity: PeerIdentity)] = []

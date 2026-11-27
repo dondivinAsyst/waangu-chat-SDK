@@ -16,6 +16,7 @@ public enum PresenceStatus: String, Codable, Sendable {
 }
 
 public struct PresencePayloadDTO: Codable, Sendable, Equatable {
+    public let sessionId: String
     public let userId: String
     public let status: PresenceStatus
     public let lastSeen: String?
@@ -29,8 +30,10 @@ public struct PresencePayloadDTO: Codable, Sendable, Equatable {
         lastSeen: String? = nil,
         country: String? = nil,
         tenantId: String? = nil,
-        currentRideId: String? = nil
+        currentRideId: String? = nil,
+        sessionId: String = CurrentSessionInfo.shared.sessionId
     ) {
+        self.sessionId = sessionId
         self.userId = userId
         self.status = status
         self.lastSeen = lastSeen

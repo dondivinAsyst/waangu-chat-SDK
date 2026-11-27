@@ -26,6 +26,8 @@ public final class ChatCoordinator: ObservableObject {
     @Published var presentedPaymentLink: PresentedPaymentLink?
     /// Invitation à un canal ouverte par lien, en cours d'aperçu.
     @Published var presentedChannelInvite: PresentedChannelInvite?
+    /// A Business screen opened by a link, shown over the Chat with its own navigation stack.
+    @Published var presentedBusiness: PresentedBusiness?
 
     /// AppTarget wires this to dismiss the chat modal and handle cross-feature navigation.
     public var onCrossFeature: ((NavigationIntent) -> Void)?
@@ -41,6 +43,7 @@ public final class ChatCoordinator: ObservableObject {
     
     public init(feature: ChatFeature) {
         self.chatsTabCoordinator = ChatsTabCoordinator(feature: feature)
+        feature.chatsTabCoordinator = chatsTabCoordinator
         self.updatesTabCoordinator = UpdatesTabCoordinator(feature: feature)
         self.callsTabCoordinator = CallsTabCoordinator(feature: feature)
         self.communitiesTabCoordinator = CommunitiesTabCoordinator(feature: feature)
@@ -173,7 +176,32 @@ public final class ChatCoordinator: ObservableObject {
             selectedTab = .updates
             guard !inviteCode.isEmpty else { return }
             presentedChannelInvite = PresentedChannelInvite(inviteCode: inviteCode)
+
+        case .businessStorefront(let businessId):
+            guard !businessId.isEmpty else { return }
+            presentBusiness(.storefront(BusinessSummary(id: businessId, displayName: "")))
+
+        case .businessInvitations:
+            // Open to any account: that is how a regular user joins a business team.
+            guard BusinessAccessPolicy.canSeeReceivedInvitations(hostModules: feature.enabledModules) else { return }
+            presentBusiness(.receivedInvitations)
+
+        case .businessOrder(let conversationId, let orderRequestId):
+            guard !conversationId.isEmpty, !orderRequestId.isEmpty else { return }
+            presentBusiness(.orderEvent(conversationId: conversationId, orderRequestId: orderRequestId))
+
+        case .businessSharedCard(let conversationId, let codeMessage):
+            guard !conversationId.isEmpty, !codeMessage.isEmpty else { return }
+            presentBusiness(.sharedCard(conversationId: conversationId, codeMessage: codeMessage))
         }
+    }
+
+    /// Shows a Business screen over the Chat. Ignored when the host did not enable `.business`
+    /// (like a channel link without its tab); the server still decides what each screen may read.
+    private func presentBusiness(_ route: BusinessRoute) {
+        guard feature.enabledModules.contains(.business) else { return }
+        selectedTab = .chats
+        presentedBusiness = PresentedBusiness(route: route)
     }
     
 
@@ -235,6 +263,11 @@ struct PresentedPaymentLink: Identifiable, Equatable {
     let token: String
     let nonce: String
     var id: String { token }
+}
+
+struct PresentedBusiness: Identifiable, Equatable {
+    let route: BusinessRoute
+    let id = UUID()
 }
 
 struct PresentedChannelInvite: Identifiable, Equatable {

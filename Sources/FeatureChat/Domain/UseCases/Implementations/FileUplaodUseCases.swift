@@ -60,14 +60,28 @@ class UploadProfileImageUseCase: UploadProfileImageUseCaseProtocol {
 
 
 
+class ResolveMediaDownloadURLUseCase: ResolveMediaDownloadURLUseCaseProtocol {
+    private let repository: FileUploadRepositoryProtocol
+
+    init(repository: FileUploadRepositoryProtocol) {
+        self.repository = repository
+    }
+
+    func execute(storedURL: String) async -> String {
+        await repository.downloadURL(for: storedURL)
+    }
+}
+
 class FileUplaodUseCases: FileUplaodUseCasesProtocol {
     let getPresignedURLUseCase: GetPresignedURLUseCaseProtocol
     let uploadFileUseCase: UploadFileUseCaseProtocol
     let uploadProfileImageUseCase: UploadProfileImageUseCaseProtocol
+    let resolveMediaDownloadURLUseCase: ResolveMediaDownloadURLUseCaseProtocol
     
     init(repository: FileUploadRepositoryProtocol) {
         self.getPresignedURLUseCase = GetPresignedURLUseCase(repository: repository)
         self.uploadFileUseCase = UploadFileUseCase(repository: repository)
         self.uploadProfileImageUseCase = UploadProfileImageUseCase(repository: repository)
+        self.resolveMediaDownloadURLUseCase = ResolveMediaDownloadURLUseCase(repository: repository)
     }
 }

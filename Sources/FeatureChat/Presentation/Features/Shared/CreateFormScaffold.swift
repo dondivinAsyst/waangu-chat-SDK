@@ -65,12 +65,12 @@ struct CreateFormScaffold<Fields: View>: View {
         ZStack {
             Text(title)
                 .font(.headline)
-                .foregroundStyle(AppColors.textPrimary)
+                .foregroundStyle(ChatColors.primaryText)
 
             HStack {
                 Button(cancelTitle, action: onCancel)
                     .font(.body)
-                    .foregroundStyle(AppColors.primary)
+                    .foregroundStyle(ChatColors.primary)
                 Spacer()
             }
         }
@@ -82,7 +82,7 @@ struct CreateFormScaffold<Fields: View>: View {
     /// page — the same light the intro sheet before it ends on.
     private func wash() -> some View {
         LinearGradient(
-            colors: [AppColors.primary.opacity(0.12), AppColors.primary.opacity(0)],
+            colors: [ChatColors.primary.opacity(0.12), ChatColors.primary.opacity(0)],
             startPoint: .top,
             endPoint: .bottom
         )
@@ -105,7 +105,7 @@ struct CreateFormScaffold<Fields: View>: View {
 
                 Text(addPhotoTitle)
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(AppColors.primary)
+                    .foregroundStyle(ChatColors.primary)
             }
         }
         .buttonStyle(.plain)
@@ -129,7 +129,7 @@ struct CreateFormScaffold<Fields: View>: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(
                         LinearGradient(
-                            colors: [AppColors.centerGradientStart, AppColors.primary],
+                            colors: [AppColors.centerGradientStart, ChatColors.primary],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
                         )
@@ -139,7 +139,7 @@ struct CreateFormScaffold<Fields: View>: View {
         .frame(width: size, height: size)
         .clipShape(Circle())
         .overlay(Circle().strokeBorder(Color.white.opacity(0.9), lineWidth: 3))
-        .shadow(color: AppColors.primary.opacity(0.22), radius: 14, y: 6)
+        .shadow(color: ChatColors.primary.opacity(0.22), radius: 14, y: 6)
         .accessibilityHidden(true)
     }
 
@@ -148,7 +148,7 @@ struct CreateFormScaffold<Fields: View>: View {
             .font(.system(size: 14, weight: .semibold))
             .foregroundStyle(Color.white)
             .frame(width: 36, height: 36)
-            .background(AppColors.primary, in: Circle())
+            .background(ChatColors.primary, in: Circle())
             .overlay(Circle().strokeBorder(AppColors.background, lineWidth: 3))
             .offset(x: 2, y: 2)
             .accessibilityHidden(true)
@@ -172,10 +172,10 @@ struct CreateFormScaffold<Fields: View>: View {
             // secondary text while it cannot, which stay readable in light and
             // dark. Before, `AppColors.white` (dark in dark mode) sat on a 25 %
             // blue, and "Create" could not be read in either mode.
-            .background(canSubmit ? AppColors.primary : Color(.tertiarySystemFill))
+            .background(canSubmit ? ChatColors.primary : Color(.tertiarySystemFill))
             .foregroundStyle(canSubmit ? Color.white : Color(.secondaryLabel))
             .clipShape(Capsule())
-            .shadow(color: AppColors.primary.opacity(canSubmit ? 0.30 : 0), radius: 12, y: 6)
+            .shadow(color: ChatColors.primary.opacity(canSubmit ? 0.30 : 0), radius: 12, y: 6)
             .animation(.easeOut(duration: 0.2), value: canSubmit)
         }
         .buttonStyle(.plain)
@@ -201,7 +201,7 @@ struct CreateFormField<Content: View>: View {
             if let symbol {
                 Image(systemName: symbol)
                     .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(AppColors.primary)
+                    .foregroundStyle(ChatColors.primary)
                     .frame(width: 22, height: 22)
                     .accessibilityHidden(true)
             }
@@ -215,7 +215,7 @@ struct CreateFormField<Content: View>: View {
         )
         .overlay(
             RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .strokeBorder(AppColors.primary.opacity(0.08), lineWidth: 1)
+                .strokeBorder(ChatColors.primary.opacity(0.08), lineWidth: 1)
         )
     }
 }

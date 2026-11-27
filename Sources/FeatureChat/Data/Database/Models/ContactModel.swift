@@ -47,6 +47,11 @@ public struct ContactModel: Storable {
     public var isFavorite:     Bool        // favoris / contacts fréquents
     public var isSavedContact: Bool        // dans le carnet du téléphone
 
+    // ── Type de compte ────────────────────────────────────────
+    // `typeUser` du serveur ("Merchant" pour un compte business). Optionnel et non indexé :
+    // une ligne écrite avant ce champ se relit avec nil, sans migration.
+    public var typeUser: String?
+
     // ── Privacy (ce que ce contact me montre) ─────────────────
     public var showLastSeen:     Bool
     public var showProfilePhoto: Bool
@@ -72,6 +77,7 @@ public struct ContactModel: Storable {
         isBlocked:        Bool    = false,
         isFavorite:       Bool    = false,
         isSavedContact:   Bool    = false,
+        typeUser:         String? = nil,
         showLastSeen:     Bool    = true,
         showProfilePhoto: Bool    = true,
         showStatus:       Bool    = true,
@@ -91,6 +97,7 @@ public struct ContactModel: Storable {
         self.isBlocked        = isBlocked
         self.isFavorite       = isFavorite
         self.isSavedContact   = isSavedContact
+        self.typeUser         = typeUser
         self.showLastSeen     = showLastSeen
         self.showProfilePhoto = showProfilePhoto
         self.showStatus       = showStatus

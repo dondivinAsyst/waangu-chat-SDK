@@ -581,6 +581,19 @@ public class FileUploadViewModel: ObservableObject {
 
         downloads[cacheKey] = .downloading(progress: 0.0)
 
+        // A signed link expires after 15 minutes: it is renewed right before
+        // the download (MESSENGER-06.2). An unsigned one is used as it is.
+        Task { [weak self] in
+            guard let self else { return }
+            let resolved = await self.fileUplaodUseCases.resolveMediaDownloadURLUseCase
+                .execute(storedURL: urlString)
+            // Cancelled while the link was being renewed.
+            guard case .downloading = self.downloads[cacheKey] else { return }
+            self.beginDownloadTask(url: URL(string: resolved) ?? url, cacheKey: cacheKey, saveAs: saveAs)
+        }
+    }
+
+    private func beginDownloadTask(url: URL, cacheKey: String, saveAs: DownloadSaveKind) {
         let task = downloadSession.downloadTask(with: url) { [weak self] tempURL, response, error in
             self?.handleDownloadCompletion(
                 cacheKey: cacheKey,

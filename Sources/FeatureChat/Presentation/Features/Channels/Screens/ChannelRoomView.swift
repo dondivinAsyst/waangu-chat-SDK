@@ -231,7 +231,7 @@ struct ChannelRoomView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(viewModel.channel?.name ?? "")
                         .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(AppColors.textPrimary)
+                        .foregroundStyle(ChatColors.primaryText)
                         .lineLimit(1)
 
                     Text(t(
@@ -253,7 +253,7 @@ struct ChannelRoomView: View {
                 Task { await viewModel.toggleMute() }
             } label: {
                 Image(systemName: viewModel.isMuted ? "bell.slash.fill" : "bell")
-                    .foregroundStyle(viewModel.isMuted ? AppColors.primary : AppColors.textPrimary)
+                    .foregroundStyle(viewModel.isMuted ? ChatColors.primary : ChatColors.primaryText)
             }
 
             Menu {
@@ -288,7 +288,7 @@ struct ChannelRoomView: View {
                 }
             } label: {
                 Image(systemName: "ellipsis")
-                    .foregroundStyle(AppColors.textPrimary)
+                    .foregroundStyle(ChatColors.primaryText)
             }
         }
     }

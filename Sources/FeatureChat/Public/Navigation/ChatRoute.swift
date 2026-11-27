@@ -36,4 +36,15 @@ public enum ChatRoute: StackRoute {
     /// Direct navigation to a channel by ID (`waangu://chat/channel/{channelId}`).
     /// Used for deep links from notifications or other app sections.
     case channel(channelId: String)
+
+    // MARK: Business — only ids; the Chat reads everything from the server.
+
+    /// A business storefront (`waangu://chat/business/storefront/{businessId}`).
+    case businessStorefront(businessId: String)
+    /// The Business invitations received (`waangu://chat/business/invitations`).
+    case businessInvitations
+    /// An order request of a conversation, opened as its buyer or its merchant.
+    case businessOrder(conversationId: String, orderRequestId: String)
+    /// The card of a shared product or catalog.
+    case businessSharedCard(conversationId: String, codeMessage: String)
 }

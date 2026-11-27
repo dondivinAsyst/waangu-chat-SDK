@@ -44,7 +44,7 @@ struct GroupChatIntroHeaderView: View {
                 Button(action: onEditTapped) {
                     Label(t(ChatTranslationKeys.GROUP_EDIT_INFO), systemImage: "pencil")
                         .font(.subheadline)
-                        .foregroundStyle(AppColors.primary)
+                        .foregroundStyle(ChatColors.primary)
                 }
                 .padding(.top, 4)
             }

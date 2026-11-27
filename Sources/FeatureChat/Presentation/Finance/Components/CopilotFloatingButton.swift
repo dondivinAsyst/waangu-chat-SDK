@@ -92,13 +92,13 @@ struct CopilotFloatingButton: View {
             .frame(width: Metrics.size, height: Metrics.size)
             .background(
                 Circle()
-                    .fill(AppColors.primary)
+                    .fill(ChatColors.primary)
                     // Liseré clair : le bord reste lisible sur un fond sombre.
                     .overlay(Circle().strokeBorder(Color.white.opacity(0.18), lineWidth: 1))
             )
             // Deux ombres : une large et teintée qui le décolle de la page, une
             // courte et sombre qui fixe son bord.
-            .shadow(color: AppColors.primary.opacity(isLifted ? 0.45 : 0.32),
+            .shadow(color: ChatColors.primary.opacity(isLifted ? 0.45 : 0.32),
                     radius: isLifted ? 20 : 14, y: isLifted ? 12 : 7)
             .shadow(color: .black.opacity(0.14), radius: 2, y: 1)
             .scaleEffect(isLifted ? 1.08 : 1)

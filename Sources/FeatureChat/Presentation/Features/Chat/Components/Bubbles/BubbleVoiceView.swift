@@ -386,7 +386,7 @@ struct BubbleVoiceView: View {
             let midY = geo.size.height / 2
             let playedColor = ChatBubbleStyle.foreground(for: colorScheme).opacity(colorScheme == .dark ? 0.9 : 0.6)
             let unplayedColor = ChatBubbleStyle.secondaryForeground(for: colorScheme).opacity(colorScheme == .dark ? 0.45 : 0.35)
-            let scrubberColor = AppColors.primary
+            let scrubberColor = ChatColors.primary
 
             ZStack(alignment: .topLeading) {
                 Canvas { context, size in

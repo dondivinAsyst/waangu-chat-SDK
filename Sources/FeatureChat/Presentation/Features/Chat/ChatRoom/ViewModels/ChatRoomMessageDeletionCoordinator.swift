@@ -17,7 +17,11 @@ enum ChatRoomMessageDeletionCoordinator {
             messageId: message.codeMessage,
             forEveryone: forEveryone
         )
-        ChatRoomMessageMediaCleanup.deleteMediaFiles(for: message)
+        // Delete for me is final at once. Delete for everyone is not until the
+        // server confirms it: the room removes those files on the acknowledgement.
+        if !forEveryone {
+            ChatRoomMessageMediaCleanup.deleteMediaFiles(for: message)
+        }
     }
 
     static func notifyDiscussionsShouldRefresh() {
@@ -34,10 +38,8 @@ enum ChatRoomMessageDeletionCoordinator {
         for message in targets {
             do {
                 try await deleteOne(message)
-                let isUnsent = message.status == .PENDING || message.status == .FAILED
-                if !isUnsent {
-                    await notifyRemote(message)
-                }
+                // Unsent messages too: their queued send has to be withdrawn.
+                await notifyRemote(message)
             } catch {
                 #if DEBUG
                 print("Error deleting message: \(error)")

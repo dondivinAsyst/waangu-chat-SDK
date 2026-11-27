@@ -19,12 +19,12 @@ struct DiscussionListPickerSheet: View {
                     VStack(spacing: 12) {
                         Image(systemName: "folder.badge.plus")
                             .font(.largeTitle)
-                            .foregroundStyle(AppColors.subtitleGray)
+                            .foregroundStyle(ChatColors.secondaryText)
                         Text(t(ChatTranslationKeys.DISCUSSION_LIST_EMPTY_TITLE))
                             .font(.headline)
                         Text(t(ChatTranslationKeys.DISCUSSION_LIST_EMPTY_SUBTITLE))
                             .font(.subheadline)
-                            .foregroundStyle(AppColors.subtitleGray)
+                            .foregroundStyle(ChatColors.secondaryText)
                             .multilineTextAlignment(.center)
                             .padding(.horizontal, 24)
                     }
@@ -64,14 +64,14 @@ struct DiscussionListPickerSheet: View {
         } label: {
             HStack {
                 Text(list.name)
-                    .foregroundColor(AppColors.textPrimary)
+                    .foregroundColor(ChatColors.primaryText)
                 Spacer()
                 if isMember {
                     Image(systemName: "checkmark.circle.fill")
-                        .foregroundColor(AppColors.primary)
+                        .foregroundColor(ChatColors.primary)
                 } else {
                     Image(systemName: "circle")
-                        .foregroundColor(AppColors.subtitleGray)
+                        .foregroundColor(ChatColors.secondaryText)
                 }
             }
         }

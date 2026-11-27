@@ -26,7 +26,7 @@ struct ChannelRow: View {
                         .overlay(
                             Text(String(name.prefix(2)))
                                 .font(.system(size: 20, weight: .bold))
-                                .foregroundColor(AppColors.primary)
+                                .foregroundColor(ChatColors.primary)
                         )
                 } else {
 //                    ProgressView()
@@ -58,14 +58,14 @@ struct ChannelRow: View {
             VStack(alignment: .trailing, spacing: 6) {
                 Text(time)
                     .font(.system(size: 14))
-                    .foregroundColor(AppColors.primary)
+                    .foregroundColor(ChatColors.primary)
                 
                 if unreadCount > 0 {
                     Text("\(unreadCount)")
                         .font(.system(size: 13, weight: .semibold))
-                        .foregroundColor(AppColors.primary)
+                        .foregroundColor(ChatColors.primary)
                         .frame(width: 24, height: 24)
-                        .background(AppColors.primary)
+                        .background(ChatColors.primary)
                         .clipShape(Circle())
                 }
             }

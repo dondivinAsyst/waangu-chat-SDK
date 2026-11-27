@@ -202,6 +202,54 @@ final class ConversationSyncPageTests: XCTestCase {
         XCTAssertEqual(lastMessageAt.timeIntervalSince1970, expected.timeIntervalSince1970, accuracy: 0.001)
     }
 
+    // MARK: - Curseur de page (contrat v4)
+
+    /// `hasMore` avec un `nextCursor` : la page suivante repart du **même** `since`, avec `cursor=`.
+    /// La position (`nextSinceCursor`) n'est écrite qu'à la dernière page.
+    func test_pageCursor_isSentWithTheSameSince_andThePositionIsSavedOnTheLastPageOnly() async throws {
+        let harness = await Harness(pages: [
+            .cursored([newID()], nextCursor: "page-2", nextSince: nil, hasMore: true),
+            .cursored([newID()], nextCursor: nil, nextSince: "2026-10-09T09:00:00Z", hasMore: false)
+        ])
+
+        _ = try await harness.repository.syncConversations(since: nil, limit: 50)
+
+        XCTAssertEqual(harness.remote.requestedSince.count, 2)
+        XCTAssertNil(harness.remote.requestedSince[0])
+        XCTAssertNil(harness.remote.requestedSince[1], "the same `since`, not a moved one")
+        XCTAssertEqual(harness.remote.requestedCursors, [nil, "page-2"])
+        XCTAssertEqual(harness.cursors.getConversationsCursor(), "2026-10-09T09:00:00Z")
+    }
+
+    /// Une page qui échoue après la première ne déplace pas la position : on rejoue depuis l'ancienne.
+    func test_aFailureOnALaterPage_keepsTheOldPosition() async throws {
+        let harness = await Harness(pages: [
+            .cursored([newID()], nextCursor: "page-2", nextSince: nil, hasMore: true),
+            .failure
+        ])
+        harness.cursors.saveConversationsCursor("2026-10-01T00:00:00Z")
+
+        do {
+            _ = try await harness.repository.syncConversations(since: nil, limit: 50)
+            XCTFail("the second page should have failed")
+        } catch {}
+
+        XCTAssertEqual(harness.cursors.getConversationsCursor(), "2026-10-01T00:00:00Z")
+    }
+
+    /// Un serveur qui rend toujours le même curseur de page ne fait pas tourner la boucle sans fin.
+    func test_aRepeatedPageCursor_stopsTheLoop() async throws {
+        let harness = await Harness(pages: [
+            .cursored([newID()], nextCursor: "same", nextSince: nil, hasMore: true),
+            .cursored([newID()], nextCursor: "same", nextSince: nil, hasMore: true),
+            .cursored([newID()], nextCursor: "same", nextSince: nil, hasMore: true)
+        ])
+
+        _ = try await harness.repository.syncConversations(since: nil, limit: 50)
+
+        XCTAssertEqual(harness.remote.requestedSince.count, 2)
+    }
+
     // MARK: - Outils
 
     private func newID() -> String { "grp-\(UUID().uuidString.lowercased())" }
@@ -212,6 +260,8 @@ final class ConversationSyncPageTests: XCTestCase {
 private enum ScriptedPage {
     case page([String], cursor: String, hasMore: Bool)
     case pageAt([String], activity: String, cursor: String, hasMore: Bool)
+    /// The v4 shape: `nextCursor` at the top level while `hasMore`, `nextSinceCursor` only on the last page.
+    case cursored([String], nextCursor: String?, nextSince: String?, hasMore: Bool)
     /// La conversation `badPreview` porte un aperçu de message sans `senderId`.
     case pageWithBadPreview([String], badPreview: String)
     case failure
@@ -255,6 +305,7 @@ private final class ScriptedConversationSync: RemoteConversationSyncDataSourcePr
     private var pages: [ScriptedPage]
     private let lock = NSLock()
     private(set) var requestedSince: [Date?] = []
+    private(set) var requestedCursors: [String?] = []
     private(set) var requestedMessagesSince: [Date?] = []
     private(set) var requestedMessagesConversationIds: [String] = []
     var messageItems: [[String: Any]] = []
@@ -262,14 +313,26 @@ private final class ScriptedConversationSync: RemoteConversationSyncDataSourcePr
     init(pages: [ScriptedPage]) { self.pages = pages }
 
     func syncConversations(since: Date?, limit: Int) async throws -> ConversationSyncResponseDTO {
+        try await syncConversations(since: since, limit: limit, cursor: nil)
+    }
+
+    func syncConversations(since: Date?, limit: Int, cursor requestCursor: String?) async throws -> ConversationSyncResponseDTO {
         let next: ScriptedPage? = lock.withLock {
             requestedSince.append(since)
+            requestedCursors.append(requestCursor)
             return pages.isEmpty ? nil : pages.removeFirst()
         }
         let now = ISO8601DateFormatter().string(from: Date())
         let ids: [String], cursor: String, hasMore: Bool, activity: String
         var badPreview: String?
+        var pageCursor: String?
+        var cursorIsNull = false
         switch next {
+        case .cursored(let i, let nextCursor, let nextSince, let h)?:
+            (ids, hasMore, activity) = (i, h, now)
+            cursor = nextSince ?? ""
+            cursorIsNull = nextSince == nil
+            pageCursor = nextCursor
         case .page(let i, let c, let h)?: (ids, cursor, hasMore, activity) = (i, c, h, now)
         case .pageAt(let i, let a, let c, let h)?: (ids, cursor, hasMore, activity) = (i, c, h, a)
         case .pageWithBadPreview(let i, let bad)?:
@@ -277,12 +340,12 @@ private final class ScriptedConversationSync: RemoteConversationSyncDataSourcePr
             badPreview = bad
         default: throw ScriptedFailure()
         }
-        let body: [String: Any] = [
+        var body: [String: Any] = [
             "success": true,
             "hasMore": hasMore,
             "data": [
                 "serverTime": now,
-                "nextSinceCursor": cursor,
+                "nextSinceCursor": cursorIsNull ? NSNull() : cursor as Any,
                 "changedConversations": ids.map { id -> [String: Any] in
                     var item: [String: Any] = [
                         "conversationId": id, "conversationType": "GROUP", "displayTitle": "Groupe \(id.suffix(4))",
@@ -295,6 +358,7 @@ private final class ScriptedConversationSync: RemoteConversationSyncDataSourcePr
                 }
             ]
         ]
+        if let pageCursor { body["nextCursor"] = pageCursor }
         return try JSONDecoder().decode(ConversationSyncResponseDTO.self,
                                         from: JSONSerialization.data(withJSONObject: body))
     }

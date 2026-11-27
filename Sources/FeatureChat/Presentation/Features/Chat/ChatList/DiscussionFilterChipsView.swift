@@ -84,19 +84,19 @@ struct DiscussionFilterChipsView: View {
             if showsCounts {
                 Text("\(item.count)")
                     .font(.subheadline.weight(.semibold))
-                    .foregroundColor(isSelected ? AppColors.primary : AppColors.subtitleGray)
+                    .foregroundColor(isSelected ? ChatColors.primary : ChatColors.secondaryText)
             }
         }
-        .foregroundColor(isSelected ? AppColors.primary : AppColors.textPrimary)
+        .foregroundColor(isSelected ? ChatColors.primary : ChatColors.primaryText)
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
         .background(
             Capsule()
-                .fill(isSelected ? AppColors.primary.opacity(0.14) : Color(.systemGray6))
+                .fill(isSelected ? ChatColors.primary.opacity(0.14) : Color(.systemGray6))
         )
         .overlay(
             Capsule()
-                .stroke(isSelected ? AppColors.primary.opacity(0.35) : Color.clear, lineWidth: 1)
+                .stroke(isSelected ? ChatColors.primary.opacity(0.35) : Color.clear, lineWidth: 1)
         )
     }
 
@@ -104,7 +104,7 @@ struct DiscussionFilterChipsView: View {
         Button(action: onAddList) {
             Image(systemName: "plus")
                 .font(.subheadline.weight(.semibold))
-                .foregroundColor(AppColors.subtitleGray)
+                .foregroundColor(ChatColors.secondaryText)
                 .frame(width: 36, height: 36)
                 .background(Circle().fill(Color(.systemGray6)))
         }

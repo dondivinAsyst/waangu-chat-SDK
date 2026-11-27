@@ -93,6 +93,32 @@ public enum NavigationIntents {
         public static func channelInvite(inviteCode: String) -> NavigationIntent {
             .init(feature: "chat", screen: "channelInvite", params: ["inviteCode": inviteCode])
         }
+
+        // MARK: Business — only ids transit; the Chat reads everything from the server.
+
+        /// A business storefront. Format: `waangu://chat/business/storefront/{businessId}`.
+        public static func businessStorefront(businessId: String) -> NavigationIntent {
+            .init(feature: "chat", screen: "businessStorefront", params: ["businessId": businessId])
+        }
+
+        /// The Business invitations received. Format: `waangu://chat/business/invitations`.
+        public static func businessInvitations() -> NavigationIntent {
+            .init(feature: "chat", screen: "businessInvitations")
+        }
+
+        /// An order request of a conversation, as its buyer or its merchant.
+        /// Format: `waangu://chat/business/order/{conversationId}/{orderRequestId}`.
+        public static func businessOrder(conversationId: String, orderRequestId: String) -> NavigationIntent {
+            .init(feature: "chat", screen: "businessOrder",
+                  params: ["conversationId": conversationId, "orderRequestId": orderRequestId])
+        }
+
+        /// The card of a shared product or catalog.
+        /// Format: `waangu://chat/business/shared/{conversationId}/{codeMessage}`.
+        public static func businessSharedCard(conversationId: String, codeMessage: String) -> NavigationIntent {
+            .init(feature: "chat", screen: "businessSharedCard",
+                  params: ["conversationId": conversationId, "codeMessage": codeMessage])
+        }
     }
 
     public enum Insurance {

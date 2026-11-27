@@ -29,11 +29,11 @@ struct FinanceContactRow<Accessory: View>: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(contact.name)
                     .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(AppColors.textPrimary)
+                    .foregroundStyle(ChatColors.primaryText)
                     .lineLimit(1)
                 Text(contact.isBlocked ? FinanceStrings.recipientBlocked : contact.phone)
                     .font(.system(size: 14))
-                    .foregroundStyle(AppColors.subtitleGray)
+                    .foregroundStyle(ChatColors.secondaryText)
                     .lineLimit(1)
             }
 
@@ -44,11 +44,11 @@ struct FinanceContactRow<Accessory: View>: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(AppColors.cardBackground,
+        .background(ChatColors.cardBackground,
                     in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .strokeBorder(isHighlighted ? AppColors.primary : AppColors.separator.opacity(0.5),
+                .strokeBorder(isHighlighted ? ChatColors.primary : ChatColors.separator.opacity(0.5),
                               lineWidth: isHighlighted ? 1.5 : 0.5)
         )
         .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
@@ -60,7 +60,7 @@ struct FinanceContactRow<Accessory: View>: View {
 
     private var avatar: some View {
         ZStack {
-            Circle().fill(AppColors.primary.opacity(0.14))
+            Circle().fill(ChatColors.primary.opacity(0.14))
             if let url = contact.avatar.flatMap(URL.init(string:)), contact.avatar?.isEmpty == false {
                 AsyncImage(url: url) { image in
                     image.resizable().scaledToFill()
@@ -78,7 +78,7 @@ struct FinanceContactRow<Accessory: View>: View {
     private var initial: some View {
         Text(String(contact.name.prefix(1)).uppercased())
             .font(.system(size: 18, weight: .semibold))
-            .foregroundStyle(AppColors.primary)
+            .foregroundStyle(ChatColors.primary)
     }
 }
 
@@ -87,7 +87,7 @@ struct FinanceContactChevron: View {
     var body: some View {
         Image(systemName: "chevron.right")
             .font(.system(size: 13, weight: .semibold))
-            .foregroundStyle(AppColors.subtitleGray)
+            .foregroundStyle(ChatColors.secondaryText)
     }
 }
 
@@ -125,22 +125,22 @@ struct FinanceContactsEmptyState: View {
     var body: some View {
         VStack(spacing: 10) {
             ZStack {
-                Circle().fill(AppColors.primary.opacity(0.12))
+                Circle().fill(ChatColors.primary.opacity(0.12))
                 Image(systemName: icon)
                     .font(.system(size: 28, weight: .medium))
-                    .foregroundStyle(AppColors.primary)
+                    .foregroundStyle(ChatColors.primary)
             }
             .frame(width: 72, height: 72)
 
             Text(title)
                 .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(AppColors.textPrimary)
+                .foregroundStyle(ChatColors.primaryText)
                 .multilineTextAlignment(.center)
 
             if let hint {
                 Text(hint)
                     .font(.subheadline)
-                    .foregroundStyle(AppColors.subtitleGray)
+                    .foregroundStyle(ChatColors.secondaryText)
                     .multilineTextAlignment(.center)
             }
         }

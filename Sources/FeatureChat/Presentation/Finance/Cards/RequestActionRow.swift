@@ -96,7 +96,7 @@ private struct RequestCardButton: View {
     /// Blanc seulement sur la bulle envoyée **sombre** ; partout ailleurs, la
     /// couleur principale — comme « Refuser » sur une demande reçue.
     private var outline: Color {
-        onSentBubble && colorScheme == .dark ? .white : AppColors.primary
+        onSentBubble && colorScheme == .dark ? .white : ChatColors.primary
     }
 
     var body: some View {
@@ -109,7 +109,7 @@ private struct RequestCardButton: View {
             .padding(.horizontal, 6)
             .background {
                 if prominent {
-                    Capsule().fill(AppColors.primary)
+                    Capsule().fill(ChatColors.primary)
                 } else {
                     Capsule().fill(onSentBubble ? outline.opacity(0.12) : Color.clear)
                         .overlay(Capsule().strokeBorder(outline, lineWidth: onSentBubble ? 1.5 : 1))

@@ -5,7 +5,10 @@ import WaanguNetworkKit
 enum FileUploadEndpoints: APIEndpoint,EndpointPolicyProviding {
     case getPresignedURL(PresignedURLRequest)
     case completeUpload(CompleteFileUploadRequest)
-  
+    /// A fresh signed URL for a stored file (MESSENGER-06.2). The server checks
+    /// on every call that the caller owns the file or is a member of a
+    /// conversation it was sent in.
+    case presignedDownload(key: String)
 
     var path: String {
         switch self {
@@ -14,7 +17,11 @@ enum FileUploadEndpoints: APIEndpoint,EndpointPolicyProviding {
             
         case .completeUpload:
             return "/chat-core/media/multipart/complete"
-            
+
+        // `key` is a query parameter on a POST, so it rides in the path: the
+        // client only builds a query string for GET.
+        case .presignedDownload(let key):
+            return "/chat-core/media/presigned-download?key=\(Self.queryValue(key))"
         }
     }
     
@@ -25,7 +32,9 @@ enum FileUploadEndpoints: APIEndpoint,EndpointPolicyProviding {
             
         case .completeUpload:
             return .post
-            
+
+        case .presignedDownload:
+            return .post
         }
     }
     
@@ -44,8 +53,9 @@ enum FileUploadEndpoints: APIEndpoint,EndpointPolicyProviding {
             
         case .completeUpload(let request):
             return (try? request.toDictionary()) ?? [:]
-            
-            
+
+        case .presignedDownload:
+            return nil
         }
     }
     
@@ -76,9 +86,18 @@ extension FileUploadEndpoints {
     /// keeps the retries that get a media send through a flaky connection.
     var isIdempotent: Bool {
         switch self {
-        case .getPresignedURL:  return true
-        case .completeUpload:   return false
+        case .getPresignedURL:   return true
+        case .completeUpload:    return false
+        case .presignedDownload: return true
         }
+    }
+
+    /// A query value: `/` stays readable, the characters that would end or
+    /// split the value (`&`, `=`, `+`, `#`) are escaped.
+    static func queryValue(_ value: String) -> String {
+        var allowed = CharacterSet.urlQueryAllowed
+        allowed.remove(charactersIn: "&=+#")
+        return value.addingPercentEncoding(withAllowedCharacters: allowed) ?? value
     }
 
     var rateLimitPolicy: RateLimitPolicy { .relaxed }

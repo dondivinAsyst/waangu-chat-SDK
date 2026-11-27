@@ -148,11 +148,17 @@ enum ChatMqttEvents {
         static let messageRead = "MESSAGEREAD"
         static let messageModified = "MESSAGEMODIFIED"
         static let messageDeleted = "MESSAGEDELETED"
+        static let messageDelivered = "MESSAGEDELIVERED"
     }
 
     enum AckStatus {
         static let success = "SUCCESS"
         static let failed = "FAILED"
         static let failure = "FAILURE"
+        /// What Core actually sends on a refusal (backend, 24 Nov 2026).
+        static let error = "ERROR"
+
+        /// Every status that means the command did not happen.
+        static let failures: Set<String> = [failed, failure, error]
     }
 }

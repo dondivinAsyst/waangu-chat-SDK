@@ -16,6 +16,15 @@ class DiscussionRepository: DiscussionRepositoryProtocol {
 
     /// Nom de flux pour la télémétrie.
     private static let conversationsStream = "chat_conversations"
+    /// Sync contract: `nextSince` is the server time before the first page,
+    /// minus 5 seconds. Used only when the server sends no readable position.
+    private static let nextSinceMargin: TimeInterval = 5
+
+    /// A server string that carries something: `nil` and `""` both mean absent.
+    private static func nonEmpty(_ value: String?) -> String? {
+        guard let value, !value.isEmpty else { return nil }
+        return value
+    }
 
     /// Bloc 8, §33 — un appareil révoqué ne synchronise pas.
     private let revocationGuard: any DeviceRevocationChecking
@@ -64,8 +73,98 @@ class DiscussionRepository: DiscussionRepositoryProtocol {
         try await localDataSource.saveDiscussion(discussion)
     }
 
+    /// Saves the setting here, then sends to the server what changed in the
+    /// user's own state (sync contract: pin, archive and mute are server
+    /// states, they follow the account from one device to another).
+    ///
+    /// The local write comes first, so the screen answers at once. A write the
+    /// server does not take is logged and left: the next conversations sync
+    /// brings the server's state back, and the row returns to it.
+    ///
+    /// The disappearing-messages timer is the exception: it belongs to the
+    /// conversation, not to this user, and the server can refuse it (a group
+    /// member who is not an admin gets 403). It is sent first, and a refusal
+    /// is thrown before anything is saved here, so the screen says so and the
+    /// setting does not claim a timer the others do not have.
     func updateDiscussionSetting(_ discussion: DiscussionChatItem) async throws {
+        let before = try? await database.fetchOne(ConversationModel.self, id: discussion.conversationId)
+        let preferenceBefore = await storedPreference(conversationId: discussion.conversationId)
+
+        if let seconds = discussion.setting?.ephemeralMessageDuration,
+           seconds != (preferenceBefore?.disappearingMessagesSeconds ?? 0) {
+            let serverId = await localDataSource.outboundConversationId(for: discussion.conversationId)
+            try await remoteConversationSyncDataSource.setDisappearingMessages(conversationId: serverId, seconds: seconds)
+        }
+
         try await localDataSource.updateDiscussionSetting(discussion)
+
+        guard let before, let setting = discussion.setting else { return }
+        let changes = Self.stateChanges(
+            from: setting,
+            pinned: before.isPinned,
+            archived: before.isArchived,
+            muted: preferenceBefore?.isMuted ?? false,
+            muteUntil: preferenceBefore?.mutedUntil
+        )
+        guard !changes.isEmpty else { return }
+
+        let serverId = await localDataSource.outboundConversationId(for: discussion.conversationId)
+        for change in changes {
+            do {
+                try await remoteConversationSyncDataSource.changeConversationState(conversationId: serverId, change)
+            } catch {
+                debugLog("state change \(change) for \(serverId) not taken by the server — the next sync restores its state: \(error)",
+                         category: "sync")
+            }
+        }
+    }
+
+    /// What a setting changes in the user's state, as server writes.
+    ///
+    /// Only the fields the setting carries, and only those that differ from
+    /// what is stored. A mute already active is sent again when its end date
+    /// changes.
+    static func stateChanges(
+        from setting: UserConversationSetting,
+        pinned: Bool,
+        archived: Bool,
+        muted: Bool,
+        muteUntil: Date?
+    ) -> [ConversationStateChange] {
+        var changes: [ConversationStateChange] = []
+        if let isPinned = setting.isPinned, isPinned != pinned {
+            changes.append(isPinned ? .pin : .unpin)
+        }
+        if let isArchived = setting.isArchived, isArchived != archived {
+            changes.append(isArchived ? .archive : .unarchive)
+        }
+        if let isMuted = setting.isMuted {
+            if isMuted != muted {
+                changes.append(isMuted ? .mute(until: setting.muteEndAt) : .unmute)
+            } else if isMuted, let until = setting.muteEndAt, until != muteUntil {
+                changes.append(.mute(until: until))
+            }
+        }
+        return changes
+    }
+
+    /// The preference row of a conversation, keyed by its local id — the same
+    /// lookup as `GRDBChatPreferenceDataSource`.
+    private static func preferenceQuery(conversationId: String) -> QuerySpec {
+        QuerySpec(
+            filter: FilterSpec(
+                "target_type == %@ AND target_key == %@",
+                .string(PreferenceTargetTypeModel.conversation.rawValue),
+                .string(conversationId)
+            ),
+            limit: 1
+        )
+    }
+
+    /// The preference row held for a conversation (keyed by local id), if any.
+    private func storedPreference(conversationId: String) async -> ChatPreferenceModel? {
+        let query = Self.preferenceQuery(conversationId: conversationId)
+        return try? await database.fetch(ChatPreferenceModel.self, query: query).first
     }
 
     func fetchMessages(_ conversationId: String) async throws -> [MessageDataItem] {
@@ -132,6 +231,8 @@ class DiscussionRepository: DiscussionRepositoryProtocol {
         var totalCreated = 0
         var totalUpdated = 0
         var currentSince = since
+        // The page cursor of a `hasMore` answer: sent back with the same `since` (contract v4).
+        var pageCursor: String?
         var serverTime: Date?
         var hasMore = true
         
@@ -139,7 +240,8 @@ class DiscussionRepository: DiscussionRepositoryProtocol {
         while hasMore {
             let response = try await remoteConversationSyncDataSource.syncConversations(
                 since: currentSince,
-                limit: limit
+                limit: limit,
+                cursor: pageCursor
             )
             
             guard let data = response.data else {
@@ -147,8 +249,9 @@ class DiscussionRepository: DiscussionRepositoryProtocol {
             }
             
             // Parse server time (only once)
+            // Fractions accepted: the plain formatter refuses `…T10:51:00.123Z` (B52).
             if serverTime == nil, let serverTimeString = data.serverTime.isEmpty ? nil : data.serverTime,
-               let parsedServerTime = ISO8601DateFormatter().date(from: serverTimeString) {
+               let parsedServerTime = ISO8601Timestamp.date(from: serverTimeString) {
                 serverTime = parsedServerTime
             }
             
@@ -219,9 +322,21 @@ class DiscussionRepository: DiscussionRepositoryProtocol {
                 )
                 throw error
             }
-            
-            // Check if there are more pages
-            hasMore = response.hasMore ?? false
+
+            // Sync contract — `removedConversations` (first page of a round).
+            // Applied before the cursor below can move: a failure throws, and
+            // the round is replayed rather than leaving the conversation behind.
+            // Deleting a conversation that is already gone is a no-op, so a
+            // replay is safe.
+            let removedIds = try await applyRemovedConversations(data.removedConversations ?? [])
+            if !removedIds.isEmpty {
+                allConversationIds.removeAll { removedIds.contains($0) }
+            }
+
+            // Check if there are more pages. The server sends paging inside
+            // `data`; the top level is kept as a fallback.
+            hasMore = data.hasMore ?? response.hasMore ?? false
+            let pageNextCursor = data.nextCursor ?? response.nextCursor
             
             // §16 — le curseur ne franchit que des données réellement écrites.
             //
@@ -229,18 +344,35 @@ class DiscussionRepository: DiscussionRepositoryProtocol {
             // vaut re-télécharger la page au prochain passage (les écritures
             // sont idempotentes par `conversationId`) que sauter à jamais
             // l'élément perdu.
-            if let nextCursor = data.nextSinceCursor {
-                syncCursorStore.saveConversationsCursor(nextCursor)
+            if hasMore, let next = pageNextCursor, !next.isEmpty, next != pageCursor {
+                // Contract v4: the next page is asked with the same `since` and `cursor = nextCursor`.
+                // The position (`nextSinceCursor`) is null until the last page: nothing is saved
+                // here, so a failure on a later page replays from the old position.
+                pageCursor = next
+            } else if let position = Self.nonEmpty(data.nextSince) ?? Self.nonEmpty(data.nextSinceCursor) {
+                // Sync contract: the next round sends `since` = the last
+                // `nextSince` received. Saved as the position itself, so it is
+                // what the next launch reads back; `nextSinceCursor` is only a
+                // fallback for a server that does not send `nextSince` yet.
+                // Never the phone's clock: without a readable date, the server
+                // time of the round's first page minus 5 s, as the contract
+                // computes `nextSince`.
+                syncCursorStore.saveConversationsCursor(
+                    position,
+                    syncedThrough: ISO8601Timestamp.date(from: data.nextSince)
+                        ?? ISO8601Timestamp.date(from: data.nextSinceCursor)
+                        ?? serverTime?.addingTimeInterval(-Self.nextSinceMargin)
+                )
+                let nextCursor = data.nextSinceCursor ?? position
                 if hasMore {
-                    // B53 — le serveur rend un jeton opaque (`<ms>|sync|AFTER` en
-                    // base64), pas une date, et la requête ne sait envoyer que
-                    // `since=`. Une position illisible n'est pas « depuis le
-                    // début » : repartir de nil redemanderait la page 1 sans fin.
-                    // On s'arrête ; la page suivante attend le contrat (cursor=).
+                    // A server that sends a date as the position of a page (before the page cursor):
+                    // advance `since`, as before. An opaque position is not "from the start":
+                    // restarting from nil would ask page 1 again forever, so paging stops (B53).
                     if let next = ISO8601Timestamp.date(from: nextCursor) {
                         currentSince = next
+                        pageCursor = nil
                     } else {
-                        debugLog("next page cursor is not a date — paging stops (B53)", category: "sync")
+                        debugLog("next page has no page cursor and no date position — paging stops (B53)", category: "sync")
                         hasMore = false
                     }
                 } else {
@@ -276,26 +408,123 @@ class DiscussionRepository: DiscussionRepositoryProtocol {
     /// Only (3) needs the peer, and only for direct conversations: a group is
     /// keyed by its group id and a broadcast channel by its conversation id, so
     /// neither can be ambiguous — and neither carries a peer to look up.
+    /// The local row stored under a server conversation id: as primary key, or
+    /// as `server_id` for a conversation started on this device.
+    ///
+    /// Each lookup is followed through `mergedIntoId`: a duplicate that was
+    /// merged away is still listed by the server and still arrives here, and
+    /// updating the shell rather than the surviving thread would put this
+    /// conversation's activity somewhere the inbox does not look.
+    ///
+    /// - Parameter followingAlias: false to get the row itself. A delete must
+    ///   not follow the alias: the survivor of a merge can be another server
+    ///   conversation with the same person, which is still live.
+    private func storedConversation(
+        serverId: String,
+        followingAlias: Bool = true
+    ) async -> ConversationModel? {
+        let byServerId = QuerySpec(
+            filter: FilterSpec("server_id == %@", .string(serverId)),
+            limit: 1
+        )
+        let row: ConversationModel?
+        if let byId = try? await database.fetchOne(ConversationModel.self, id: serverId) {
+            row = byId
+        } else {
+            row = try? await database.fetch(ConversationModel.self, query: byServerId).first
+        }
+        guard let row else { return nil }
+        guard followingAlias else { return row }
+        return await ConversationAliasResolver.resolved(row, in: database)
+    }
+
+    /// `pinnedAt` from the server's `userState` (sync contract).
+    ///
+    /// Not pinned → no time. Pinned with a readable `pinnedAt` → the server's,
+    /// the one every device sorts by. Pinned without one (a server that does not
+    /// send it yet) → the time already held, so the order does not jump.
+    static func applyPinnedAt(_ state: UserConversationStateDTO?, to conversation: inout ConversationModel) {
+        guard let state, state.pinned != nil || state.pinnedAt != nil else { return }
+        guard conversation.isPinned else {
+            conversation.pinnedAt = nil
+            return
+        }
+        conversation.pinnedAt = ISO8601Timestamp.date(from: state.pinnedAt) ?? conversation.pinnedAt
+    }
+
+    /// The server's settings of a conversation that the settings screens read
+    /// from the preference row (keyed by the local conversation id). Written
+    /// only when something differs; an absent field changes nothing.
+    ///
+    /// - `muted` / `muteUntil` (sync contract, `userState`): stored as received.
+    ///   The server decides when a dated mute ends and then answers
+    ///   `muted: false`, so no date is compared here. `muted: true` without
+    ///   `muteUntil` is a mute without limit.
+    /// - `disappearingMessagesSeconds` (disappearing-messages contract): the
+    ///   conversation's timer, shared by every member; 0 = off.
+    private func applyServerPreferences(
+        _ dto: ChangedConversationDTO,
+        conversationId: String
+    ) async throws {
+        let muted = dto.userState?.muted
+        let muteUntil = muted == true ? ISO8601Timestamp.date(from: dto.userState?.muteUntil) : nil
+        let disappearing = dto.disappearingMessagesSeconds
+        guard muted != nil || disappearing != nil else { return }
+
+        let query = Self.preferenceQuery(conversationId: conversationId)
+        let preference = try await database.fetch(ChatPreferenceModel.self, query: query).first
+        let isNew = preference == nil
+        // No row yet and nothing but defaults to write: the default already says so.
+        if isNew, muted != true, (disappearing ?? 0) == 0 { return }
+        var row = preference ?? ChatPreferenceModel(conversationId: conversationId)
+
+        var changed = isNew
+        if let muted, row.isMuted != muted || row.mutedUntil != muteUntil {
+            row.isMuted = muted
+            row.mutedUntil = muteUntil
+            changed = true
+        }
+        if let disappearing, row.disappearingMessagesSeconds != disappearing {
+            row.disappearingMessagesSeconds = disappearing
+            changed = true
+        }
+        guard changed else { return }
+        row.updatedAt = Date()
+        try await database.save(row)
+    }
+
+    /// Deletes, on this device, the conversations the server says this account
+    /// no longer sees (`NO_LONGER_MEMBER` or `DELETED`).
+    ///
+    /// Goes through `deleteDiscussion`, the same local delete as a delete from
+    /// the list, under the local id the row is stored with. The per-conversation
+    /// message cursor goes too: if the account is added back, its feed starts
+    /// from the beginning again instead of resuming after messages that were
+    /// just deleted here.
+    ///
+    /// - Returns: the server ids that were handled, present locally or not.
+    private func applyRemovedConversations(_ removed: [RemovedConversationDTO]) async throws -> Set<String> {
+        var handled = Set<String>()
+        for entry in removed {
+            let serverId = entry.conversationId.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !serverId.isEmpty else { continue }
+            handled.insert(serverId)
+
+            guard let stored = await storedConversation(serverId: serverId, followingAlias: false) else { continue }
+            try await localDataSource.deleteDiscussion(conversationId: stored.id)
+            syncCursorStore.clearMessagesSync(for: serverId)
+            debugLog("conversation \(serverId) removed by sync (\(entry.reason ?? "no reason")) — deleted locally",
+                     category: "sync")
+        }
+        return handled
+    }
+
     private func existingConversation(
         for dto: ChangedConversationDTO
     ) async throws -> ConversationModel? {
-        // Each lookup is followed through `mergedIntoId`: a duplicate that was
-        // merged away is still listed by the server and still arrives here, and
-        // updating the shell rather than the surviving thread would put this
-        // conversation's activity somewhere the inbox does not look.
-        if let byId = try? await database.fetchOne(
-            ConversationModel.self,
-            id: dto.conversationId
-        ) {
-            return await ConversationAliasResolver.resolved(byId, in: database)
-        }
-
-        let byServerId = QuerySpec(
-            filter: FilterSpec("server_id == %@", .string(dto.conversationId)),
-            limit: 1
-        )
-        if let linked = try? await database.fetch(ConversationModel.self, query: byServerId).first {
-            return await ConversationAliasResolver.resolved(linked, in: database)
+        // Primary key, `server_id`, each followed through `mergedIntoId`.
+        if let stored = await storedConversation(serverId: dto.conversationId) {
+            return stored
         }
 
         guard ConversationTypeMapper.isDirect(dto.conversationType), let peer = dto.peer else { return nil }
@@ -342,16 +571,18 @@ class DiscussionRepository: DiscussionRepositoryProtocol {
             lastMessageType: lastMessageType,
             lastMessageSenderName: lastMessageSenderName,
             lastMessageAt: lastActivityAt,
-            unreadCount: dto.userState.unreadCount ?? 0,
-            isPinned: dto.userState.pinned ?? false,
-            isArchived: dto.userState.archived ?? false,
+            unreadCount: dto.userState?.unreadCount ?? 0,
+            isPinned: dto.userState?.pinned ?? false,
+            isArchived: dto.userState?.archived ?? false,
             createdAt: lastActivityAt,
             updatedAt: Date()
         )
-        
+        Self.applyPinnedAt(dto.userState, to: &conversation)
+
         // ✅ SAVE CONVERSATION FIRST (satisfies foreign key constraint)
         try await database.save(conversation)
-        
+        try await applyServerPreferences(dto, conversationId: conversation.id)
+
         // 2. Create peer participant for DIRECT conversations (now conversation exists)
         if conversationType == .direct, let peer = dto.peer {
             try await createPeerParticipant(
@@ -409,8 +640,19 @@ class DiscussionRepository: DiscussionRepositoryProtocol {
             dto.displayTitle,
             identifiers: [dto.conversationId, dto.peer?.userId ?? ""]
         )
-        existingConv.title = incomingTitle.isEmpty ? existingConv.title : incomingTitle
-        existingConv.avatarURL = dto.displayAvatar ?? existingConv.avatarURL
+        // The personal sync names a team-inbox row too only when this account is in the conversation
+        // (the merchant account itself): it is then a conversation of this user, kept once.
+        if !existingConv.isPersonal {
+            existingConv.type = .direct
+            existingConv.businessScopeId = nil
+            existingConv.businessPeerId = nil
+        }
+        // A conversation with a business keeps the business's name and logo: the server names it
+        // after the merchant account, and the buyer must see only the business.
+        if existingConv.type != .business {
+            existingConv.title = incomingTitle.isEmpty ? existingConv.title : incomingTitle
+            existingConv.avatarURL = dto.displayAvatar ?? existingConv.avatarURL
+        }
         // Never overwritten: the row we are updating may be the survivor of a
         // merge, reached by following the alias this sync actually named. Its
         // own server id is the one the outbound path publishes to.
@@ -426,14 +668,16 @@ class DiscussionRepository: DiscussionRepositoryProtocol {
         }
 
         // Increment unread count using YOUR logic
-        let serverUnread = dto.userState.unreadCount ?? 0
+        let serverUnread = dto.userState?.unreadCount ?? 0
         if serverUnread > existingConv.unreadCount {
             existingConv.unreadCount += (serverUnread - existingConv.unreadCount)
         }
         
         // Update user state
-        existingConv.isPinned = dto.userState.pinned ?? existingConv.isPinned
-        existingConv.isArchived = dto.userState.archived ?? existingConv.isArchived
+        existingConv.isPinned = dto.userState?.pinned ?? existingConv.isPinned
+        existingConv.isArchived = dto.userState?.archived ?? existingConv.isArchived
+        Self.applyPinnedAt(dto.userState, to: &existingConv)
+        try await applyServerPreferences(dto, conversationId: localId)
 
         // Heal a broadcast that was stored as something else. Rows written before
         // `saveDiscussion` learned about channels were retyped `.group` by the
@@ -450,8 +694,8 @@ class DiscussionRepository: DiscussionRepositoryProtocol {
         
         try await database.save(existingConv)
         
-        // Update/create peer participant for DIRECT conversations
-        if existingConv.type == .direct, let peer = dto.peer {
+        // Update/create peer participant for conversations with a peer (a business one included)
+        if existingConv.type.hasPeer, let peer = dto.peer {
             try await createPeerParticipant(
                 peer: peer,
                 conversationId: localId
@@ -558,7 +802,8 @@ class DiscussionRepository: DiscussionRepositoryProtocol {
         // Le serveur et le curseur gardent l'id demandé.
         let storageConversationId = await ConversationAliasResolver.resolved(requested, in: database)?.id
             ?? conversationId
-        
+        let isGroupConversation = requested.type == .group
+
         // ✅ Load cursor if not provided
         var messageSince = since
         if messageSince == nil {
@@ -575,74 +820,228 @@ class DiscussionRepository: DiscussionRepositoryProtocol {
             }
         }
         
-        let response = try await remoteConversationSyncDataSource.syncConversationMessages(
-            conversationId: conversationId,
-            since: messageSince,
-            limit: limit
-        )
-        
-        guard let data = response.data else {
-            throw DiscussionSyncError.noData
-        }
-        
-        // Process timeline items and extract messages
-        for item in data.items {
-            // Only process MESSAGE type timeline items
-            guard item.type == "MESSAGE", let timelineMessage = item.message else {
-                continue
-            }
-            
-            // ✅ Handle SYSTEM messages as ChatActions (checkpoints)
-            if timelineMessage.isMessageSystem == true,
-               timelineMessage.typeMessage == "SYSTEM" {
-                debugLog("[Sync] Converting SYSTEM message to ChatAction: \(timelineMessage.content)")
-                try await handleSystemMessageAsChatAction(
-                    timelineMessage: timelineMessage,
-                    conversationId: storageConversationId
-                )
-                continue
-            }
-            
-            // Convert TimelineMessageDTO to InboundMessageDTO
-            let inboundMessage = mapTimelineMessageToInbound(
-                timelineMessage: timelineMessage,
-                conversationId: conversationId
+        var pageSince = messageSince
+        // The page cursor of a `hasMore` answer: sent back with the same `since`.
+        var pageCursor: String?
+        var reachedLastPage = false
+        var seenTimelineIds = Set<String>()
+        var lastResponse: MessageSyncResponseDTO?
+        while true {
+            let response = try await remoteConversationSyncDataSource.syncConversationMessages(
+                conversationId: conversationId,
+                since: pageSince,
+                limit: limit,
+                cursor: pageCursor
             )
-            
-            // Convert to MessageModel using existing mapper
-            if let messageModel = MessageModelMapper.toModel(
-                from: inboundMessage,
-                fieldCrypto: fieldCrypto
-            ) {
-                var message = messageModel
-                message.conversationId = storageConversationId
-                
-                // Check if message already exists
-                if let existing = try? await database.fetchOne(
-                    MessageModel.self,
-                    id: message.id
-                ) {
-                    // Update existing message
-                    message.deliveryStatus = existing.deliveryStatus
-                    message.createdAt = existing.createdAt
-                }
-                
-                try await database.save(message)
-                totalMessagesSynced += 1
-            }
-        }
+            lastResponse = response
         
-        // ✅ Save cursor for this conversation
-        if let timestamp = response.timestamp {
-            syncCursorStore.saveMessagesCursor(timestamp, for: conversationId)
+            guard let data = response.data else {
+                throw DiscussionSyncError.noData
+            }
+        
+            // Process timeline items and extract messages
+            for item in data.items {
+                // Only process MESSAGE type timeline items
+                guard item.type == "MESSAGE", let timelineMessage = item.message else {
+                    continue
+                }
+                // `nextSince` steps back one millisecond, so the last item of a page comes again.
+                guard seenTimelineIds.insert(item.timelineId).inserted else { continue }
+            
+                // ✅ Handle SYSTEM messages as ChatActions (checkpoints)
+                if (timelineMessage.isMessageSystem == true && timelineMessage.typeMessage == "SYSTEM")
+                    || timelineMessage.typeMessage.uppercased() == ConversationSystemRecord.disappearingChangedType {
+                    debugLog("[Sync] Converting SYSTEM message to ChatAction: \(timelineMessage.content)")
+                    try await handleSystemMessageAsChatAction(
+                        timelineMessage: timelineMessage,
+                        conversationId: storageConversationId
+                    )
+                    continue
+                }
+            
+                // Convert TimelineMessageDTO to InboundMessageDTO
+                let inboundMessage = Self.mapTimelineMessageToInbound(
+                    timelineMessage: timelineMessage,
+                    conversationId: conversationId
+                )
+            
+                // Convert to MessageModel using existing mapper
+                if let messageModel = MessageModelMapper.toModel(
+                    from: inboundMessage,
+                    fieldCrypto: fieldCrypto
+                ) {
+                    var message = messageModel
+                    message.conversationId = storageConversationId
+                    var removedByServer = false
+
+                    // Check if message already exists
+                    let existing = try? await database.fetchOne(
+                        MessageModel.self,
+                        id: message.id
+                    )
+                    // Ticks of a message this account sent (MESSENGER-16.4): the
+                    // server's copy says how far it got — in a group, through
+                    // `readByAll` / `deliveredToAll`, never through `status`.
+                    let isOwnMessage = timelineMessage.senderId == CurrentSessionInfo.shared.currentUid
+                    let syncedOwnStatus = isOwnMessage
+                        ? GroupReadAggregate.syncedOwnStatus(
+                            isGroup: isGroupConversation,
+                            serverStatus: timelineMessage.status,
+                            readByAll: timelineMessage.readByAll,
+                            deliveredToAll: timelineMessage.deliveredToAll
+                        )
+                        : nil
+                    if existing == nil, let syncedOwnStatus {
+                        message.deliveryStatus = syncedOwnStatus
+                    }
+
+                    if let existing {
+                        // Update existing message
+                        message.deliveryStatus = isOwnMessage
+                            ? GroupReadAggregate.reconciled(
+                                local: existing.deliveryStatus,
+                                synced: syncedOwnStatus,
+                                isGroup: isGroupConversation,
+                                readByAll: timelineMessage.readByAll
+                            )
+                            : existing.deliveryStatus
+                        message.createdAt = existing.createdAt
+                        // Set once by the server at sending; a copy without it
+                        // must not make the message permanent.
+                        if message.expiresAt == nil {
+                            message.expiresAt = existing.expiresAt
+                        }
+                    }
+
+                    // MESSENGER-05.7: the server's copy says whether the message
+                    // is pinned (for everyone) and starred (by this account).
+                    // Without them, what this phone knew is kept — the copy
+                    // rebuilt from the timeline would otherwise clear both.
+                    message.isStarred = timelineMessage.starred ?? existing?.isStarred ?? false
+                    message.isPinned = timelineMessage.pinned ?? existing?.isPinned ?? false
+
+                    // As on the realtime path, nothing "un-deletes" a message
+                    // (B44): a message deleted here keeps its local delete
+                    // state and its own content — emptied only once a delete
+                    // for everyone is confirmed, by the ACK path.
+                    if let existing, existing.isDeleted {
+                        message.isDeleted = true
+                        message.deletedAt = existing.deletedAt
+                        message.isDeletedForAll = existing.isDeletedForAll
+                        message.content = existing.content
+                        message.searchText = nil
+                    } else if timelineMessage.deleted == true {
+                        // Sync contract — a message deleted elsewhere comes back
+                        // with `deleted: true`. The server's copy is the one
+                        // before the delete: none of its content is kept.
+                        message.isDeleted = true
+                        message.deletedAt = Date()
+                        message.content = ChatSyncDelegate.redactedContent(of: message.content)
+                        message.searchText = nil
+                        removedByServer = true
+                    }
+
+                    try await database.save(message)
+                    totalMessagesSynced += 1
+
+                    // Deleted for everyone or expired (disappearing messages):
+                    // replies quoting it lose the quote, and files received
+                    // for it go, as on the realtime delete path.
+                    if removedByServer {
+                        await ChatSyncDelegate.redactQuotes(
+                            ofDeletedMessage: message.id,
+                            conversationId: storageConversationId,
+                            database: database
+                        )
+                        if let existing {
+                            ChatRoomMessageMediaCleanup.deleteMediaFiles(
+                                for: MessageModelMapper.toDomain(existing, fieldCrypto: fieldCrypto)
+                            )
+                        }
+                    }
+                }
+            }
+        
+
+            let more = response.hasMore ?? data.hasMore ?? false
+            guard more else {
+                reachedLastPage = true
+                break
+            }
+
+            // Sync contract, common rule: while `hasMore`, ask again with the
+            // same `since` and `cursor = nextCursor`. A cursor that does not
+            // change stops the loop, so a bad answer cannot loop forever.
+            if let next = Self.nonEmpty(data.nextCursor ?? response.nextCursor) {
+                guard next != pageCursor else { break }
+                pageCursor = next
+                continue
+            }
+
+            // A server without page cursors (contract v4): ask again from
+            // `nextSince`. Not mixed with cursor paging: once a cursor was
+            // followed, a page without one ends the round.
+            guard pageCursor == nil,
+                  let nextText = response.nextSince ?? data.nextSince,
+                  let next = ISO8601Timestamp.date(from: nextText),
+                  next != pageSince else { break }
+            pageSince = next
+        }
+
+        // Sync contract: when `hasMore` is false, save `nextSince` — the server
+        // time taken before the first page, minus 5 s. Not the response's
+        // `timestamp`, which is taken after the page and would skip items
+        // projected late. Saved only after the last page: a round that stopped
+        // early replays from the old position next time.
+        if reachedLastPage,
+           let position = Self.nonEmpty(lastResponse?.nextSince ?? lastResponse?.data?.nextSince)
+            ?? Self.nonEmpty(lastResponse?.timestamp) {
+            syncCursorStore.saveMessagesCursor(position, for: conversationId)
         }
         
         return totalMessagesSynced
     }
     
+    // MARK: - Starred messages (MESSENGER-05.7)
+
+    func starredMessages(limit: Int) async throws -> [StarredMessage] {
+        var entries: [StarredMessage] = []
+        var cursor: String?
+        // A cursor that does not move, or ten pages, end the read: a bad
+        // answer cannot loop forever.
+        for _ in 0..<10 {
+            let response = try await remoteConversationSyncDataSource.starredMessages(cursor: cursor, limit: limit)
+            for item in response.data ?? [] {
+                guard let code = item.codeMessage, !code.isEmpty,
+                      let model = try? await database.fetchOne(MessageModel.self, id: code),
+                      !model.isDeleted
+                else { continue }
+                let conversation = try? await database.fetchOne(ConversationModel.self, id: model.conversationId)
+                let message = MessageModelMapper.toDomain(model, fieldCrypto: fieldCrypto)
+                entries.append(StarredMessage(
+                    message: message,
+                    conversationId: model.conversationId,
+                    isGroup: conversation?.type == .group,
+                    conversationTitle: conversation?.title ?? (message.senderName.isEmpty ? nil : message.senderName),
+                    starredAt: item.starredAt.flatMap { ISO8601Timestamp.date(from: $0) }
+                ))
+            }
+            guard response.hasMore == true,
+                  let next = Self.nonEmpty(response.nextCursor), next != cursor else { break }
+            cursor = next
+        }
+        return entries
+    }
+
+    func markVoicePlayed(codeMessage: String, conversationId: String) async throws {
+        let serverId = await localDataSource.outboundConversationId(for: conversationId)
+        try await remoteConversationSyncDataSource.markVoicePlayed(codeMessage: codeMessage,
+                                                                   conversationId: serverId)
+    }
+
     // MARK: - Timeline Message Mapper
     
-    private func mapTimelineMessageToInbound(
+    static func mapTimelineMessageToInbound(
         timelineMessage: TimelineMessageDTO,
         conversationId: String
     ) -> InboundMessageDTO {
@@ -677,7 +1076,11 @@ class DiscussionRepository: DiscussionRepositoryProtocol {
             isMessageSystem: timelineMessage.isMessageSystem,
             tenantId: nil,
             country: nil,
-            timestamp: timestamp
+            timestamp: timestamp,
+            commerceShare: timelineMessage.commerceShare,
+            expiresAt: timelineMessage.expiresAt?.date?.timeIntervalSince1970,
+            mediaDurationMs: timelineMessage.mediaDurationMs,
+            waveform: timelineMessage.waveform
         )
     }
     
@@ -692,9 +1095,16 @@ class DiscussionRepository: DiscussionRepositoryProtocol {
         // The same reading as every other inbound path. Housekeeping
         // (CONVERSATION_CREATED) and unknown kinds are not stored.
         let actionType: ChatActionType
-        switch ConversationSystemRecord.kind(content: timelineMessage.content) {
+        var commerceEvent: CommerceOrderEvent?
+        let kind: ConversationSystemRecord.Kind = timelineMessage.typeMessage.uppercased() == ConversationSystemRecord.disappearingChangedType
+            ? .action(.disappearingMessagesChanged)
+            : ConversationSystemRecord.kind(content: timelineMessage.content)
+        switch kind {
         case .action(let type):
             actionType = type
+        case .commerceOrder(let event):
+            actionType = .commerceOrder
+            commerceEvent = event
         case .conversationCreated:
             return
         case .unknown:
@@ -718,9 +1128,16 @@ class DiscussionRepository: DiscussionRepositoryProtocol {
             id: timelineMessage.codeMessage,  // Use message ID as action ID
             conversationId: conversationId,
             actionType: actionType,
-            performedBy: timelineMessage.senderId,
-            targetId: nil,  // System messages don't have targets
-            metadata: timelineMessage.senderName != nil ? ["performedByName": timelineMessage.senderName!] : nil,
+            performedBy: actionType == .disappearingMessagesChanged
+                ? (ConversationSystemRecord.disappearingChange(in: timelineMessage.content)?.actorId ?? timelineMessage.senderId)
+                : timelineMessage.senderId,
+            // System messages have no target, except a commerce event: it names its request.
+            targetId: commerceEvent?.orderRequestId,
+            metadata: actionType == .disappearingMessagesChanged
+                ? ConversationSystemRecord.disappearingMetadata(content: timelineMessage.content,
+                                                                performedByName: timelineMessage.senderName)
+                : commerceEvent.map(ConversationSystemRecord.commerceMetadata)
+                ?? (timelineMessage.senderName != nil ? ["performedByName": timelineMessage.senderName!] : nil),
             timestamp: timestamp
         )
         
@@ -737,8 +1154,10 @@ class DiscussionRepository: DiscussionRepositoryProtocol {
         
         // ✅ Load last sync cursor/date from storage
         var conversationsSince: Date? = nil
+        // The saved position is `nextSince`, with fractions: the plain
+        // formatter refused it and fell through to the date saved beside it.
         if let lastCursor = syncCursorStore.getConversationsCursor(),
-           let cursorDate = ISO8601DateFormatter().date(from: lastCursor) {
+           let cursorDate = ISO8601Timestamp.date(from: lastCursor) {
             conversationsSince = cursorDate
             debugLog("[Sync] Resuming from last cursor: \(lastCursor)")
         } else if let lastSyncDate = syncCursorStore.getConversationsLastSyncDate() {
@@ -805,6 +1224,10 @@ class DiscussionRepository: DiscussionRepositoryProtocol {
         // ✅ Record successful sync
         SyncHealthMonitor.shared.recordSyncSuccess(topic: .conversations, itemsSynced: totalConversationsSynced)
         
+        // Disappearing messages: what came due while the app was away goes now.
+        // After the sync, so messages it just brought in are swept too.
+        await MessageExpiry.removeExpiredMessages(database: database, fieldCrypto: fieldCrypto)
+
         debugLog("[Sync] Full synchronization complete!")
     }
 }

@@ -65,6 +65,12 @@ final class FinanceErrorExplanations: @unchecked Sendable {
         store(.server(text), for: error)
     }
 
+    /// Un code serveur dont l'app a sa propre phrase : elle passe avant le
+    /// texte du serveur, qui peut arriver dans une autre langue que l'app.
+    func record(_ refusal: FinanceWriteRefusal, for error: FinanceError) {
+        store(.refusal(refusal), for: error)
+    }
+
     /// Refus décidé par l'app : garde la raison, et rend l'erreur à renvoyer.
     ///
     /// Une seule écriture aux trois portes — préparer, exécuter, retirer — pour

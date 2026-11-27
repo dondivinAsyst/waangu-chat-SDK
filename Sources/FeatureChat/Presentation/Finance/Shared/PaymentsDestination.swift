@@ -97,6 +97,11 @@ struct PaymentsDestination: View {
         var id: String { payload }
     }
     @State private var scannedPayload: ScannedPayload?
+    /// Facture désignée par sa référence saisie, faute de cible au catalogue.
+    private struct TypedInvoice: Identifiable {
+        let id: String
+    }
+    @State private var typedInvoice: TypedInvoice?
 
     @Environment(\.financeObjectReader) private var inheritedObjectReader
 
@@ -408,18 +413,16 @@ struct PaymentsDestination: View {
                 )
 
             case .invoice:
-                // La facture est nommée par le catalogue, comme le marchand.
+                // Nommée par le catalogue quand il le peut. Le Hub ne porte pas
+                // de cible : sans elle, la référence se saisit, comme dans Copilot.
                 if let invoiceID = entry.targetID {
-                    InvoiceView(
-                        invoiceID: invoiceID,
-                        invoices: surface.merchantInvoices,
-                        stepUp: surface.stepUp,
-                        deviceID: surface.deviceID,
-                        conversationID: operatingConversationID,
-                        onDismiss: { onDismiss() }
-                    )
+                    invoiceView(invoiceID)
                 } else {
-                    FinanceEntryUnavailableView(message: FinanceStrings.invoiceNotIdentified)
+                    InvoiceReferenceEntryView(
+                        onSubmit: { typedInvoice = TypedInvoice(id: $0) },
+                        onDismiss: onDismiss
+                    )
+                    .financeDestination(item: $typedInvoice) { invoiceView($0.id) }
                 }
 
             case .reconciliation:
@@ -482,5 +485,18 @@ struct PaymentsDestination: View {
                 }
             }
         }
+    }
+
+    /// Une seule construction de la facture, qu'elle vienne du catalogue ou
+    /// d'une référence saisie.
+    private func invoiceView(_ invoiceID: String) -> some View {
+        InvoiceView(
+            invoiceID: invoiceID,
+            invoices: surface.merchantInvoices,
+            stepUp: surface.stepUp,
+            deviceID: surface.deviceID,
+            conversationID: operatingConversationID,
+            onDismiss: { onDismiss() }
+        )
     }
 }

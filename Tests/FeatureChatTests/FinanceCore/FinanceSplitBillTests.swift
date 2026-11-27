@@ -195,6 +195,32 @@ final class FinanceSplitBillTests: XCTestCase {
         XCTAssertTrue(list.isEmpty)
     }
 
+    /// Sans route d'accord ni de clôture, Chat Core le dit par ses drapeaux :
+    /// l'écran laisse alors payer une part en attente au lieu de bloquer sur
+    /// « Accepter », et ne propose pas « Clôturer ».
+    ///
+    /// Lu par `any SplitBillManaging`, comme l'écran : un drapeau d'extension
+    /// seul y rendait toujours `true`, quoi que dise l'implémentation.
+    func test_liveSplit_declaresNoConsentNorCloseRoute() {
+        let split: any SplitBillManaging = LiveSplitBillManaging(dataSource: SplitStubSource(),
+                                                                 sendMoney: Self.unusedSendMoney(),
+                                                                 deviceID: { "d1" })
+
+        XCTAssertFalse(split.listsSplits)
+        XCTAssertFalse(split.recordsConsent)
+        XCTAssertFalse(split.closesSplits)
+    }
+
+    /// Le défaut du protocole garde l'accord et la clôture : seules les
+    /// implémentations sans route s'en retirent.
+    func test_defaultSplit_recordsConsentAndCloses() {
+        let split: any SplitBillManaging = ClosedSplitBillManager()
+
+        XCTAssertTrue(split.listsSplits)
+        XCTAssertTrue(split.recordsConsent)
+        XCTAssertTrue(split.closesSplits)
+    }
+
     /// Une implémentation qui ne sait pas devis reste fermée — le défaut du
     /// protocole, pour les doublures locales.
     func test_defaultPayShare_isClosed() async {
@@ -255,6 +281,21 @@ final class FinanceSplitBillTests: XCTestCase {
             XCTAssertFalse(participant.consent.canBeDebited)
             XCTAssertTrue(participant.hasOutstandingAmount)
         }
+    }
+
+    /// Relu sans brouillon, l'exposant suit la devise rendue : `0` pour le BIF,
+    /// `2` pour l'USD — jamais un `0` fixe qui grossit cent fois les centimes.
+    func test_splitReadWithoutDraft_usesCurrencyExponent() throws {
+        let bif = LiveSplitBillManaging.split(from: try createdView(), draft: nil)
+        XCTAssertEqual(bif.total.currency.exponent, 0)
+
+        let usdPayload = Self.created.replacingOccurrences(of: "\"BIF\"", with: "\"USD\"")
+        let usdView = try JSONDecoder().decode(RequestViewDTO.self, from: Data(usdPayload.utf8))
+        let usd = LiveSplitBillManaging.split(from: usdView, draft: nil)
+
+        XCTAssertEqual(usd.total.currency.code, "USD")
+        XCTAssertEqual(usd.total.currency.exponent, 2)
+        XCTAssertEqual(usd.participants.first?.share.currency.exponent, 2)
     }
 
     /// Rien n'est encore versé : le collecté vaut zéro, et le reste le total.

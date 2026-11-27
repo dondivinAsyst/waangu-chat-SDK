@@ -64,7 +64,12 @@ final class MessageNonceTests: XCTestCase {
 
     // MARK: First send and retries
 
-    func test_theFirstSend_publishesANonce_andQueuesTheMessageWithoutOne() async throws {
+    // Since 78b055d0 the nonce is added by the transport, `RealtimeClient.addingFreshNonce(to:)`,
+    // on every publish — first send and every retry. What FeatureChat hands the
+    // transport therefore carries none: these two tests check that side, which is
+    // all a `RecordingRealtimeClient` sees.
+
+    func test_theFirstSend_publishesWithoutANonce_andQueuesTheMessageWithoutOne() async throws {
         let outbox = RecordingChatOutbox()
         let realtime = RecordingRealtimeClient()
         let message = MessageDataItem(codeMessage: "first-send", message: MessageContent(text: "hi"), createdAt: Date())
@@ -74,14 +79,14 @@ final class MessageNonceTests: XCTestCase {
             outbox: outbox, realtime: realtime)
 
         let published = try json(try XCTUnwrap(realtime.publishedBodies.first))
-        XCTAssertTrue(isLowercaseUUID(published["nonce"] as? String))
+        XCTAssertNil(published["nonce"], "the transport adds it, fresh, at send time")
         XCTAssertEqual(published["codeMessage"] as? String, "first-send")
 
         let queued = try json(try XCTUnwrap(outbox.items.first).payload)
         XCTAssertNil(queued["nonce"])
     }
 
-    func test_everyRetry_publishesANewNonce_forTheSameCodeMessage() async throws {
+    func test_everyRetry_republishesTheSameCodeMessage_withoutANonce() async throws {
         let realtime = RecordingRealtimeClient()
         let item = ChatOutboxItem.sendMessage(dto("retried"))
 
@@ -91,8 +96,7 @@ final class MessageNonceTests: XCTestCase {
         let bodies = try realtime.publishedBodies.map(json)
         XCTAssertEqual(bodies.count, 2)
         XCTAssertEqual(bodies.map { $0["codeMessage"] as? String }, ["retried", "retried"])
-        let nonces = bodies.map { $0["nonce"] as? String }
-        XCTAssertTrue(nonces.allSatisfy(isLowercaseUUID))
-        XCTAssertNotEqual(nonces[0], nonces[1], "a retry is a new attempt: new nonce")
+        XCTAssertTrue(bodies.allSatisfy { $0["nonce"] == nil },
+                      "a stored nonce would be replayed: the transport makes a new one per attempt")
     }
 }

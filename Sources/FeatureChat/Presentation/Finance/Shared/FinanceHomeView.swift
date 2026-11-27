@@ -414,7 +414,7 @@ struct FinanceHomeView: View {
     private var addPaymentMethodRow: some View {
         WalletCardRow(
             symbol: "creditcard.fill",
-            iconColor: AppColors.primary,
+            iconColor: ChatColors.primary,
             iconShape: .circle,
             title: FinanceLocalization.string(
                 "wallet_add_payment_method", fallback: "Ajouter un moyen de paiement"),
@@ -491,7 +491,7 @@ struct FinanceHomeView: View {
             )
 
             content()
-                .background(AppColors.cardBackground,
+                .background(ChatColors.cardBackground,
                             in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 .padding(.horizontal, 16)
         }
@@ -501,10 +501,10 @@ struct FinanceHomeView: View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: icon)
                 .font(.system(size: 15))
-                .foregroundStyle(AppColors.subtitleGray)
+                .foregroundStyle(ChatColors.secondaryText)
             Text(text)
                 .font(.footnote)
-                .foregroundStyle(AppColors.subtitleGray)
+                .foregroundStyle(ChatColors.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }
@@ -523,7 +523,7 @@ struct FinanceHomeView: View {
             HStack(spacing: 10) {
                 Image(systemName: "text.bubble")
                     .font(.system(size: 16))
-                    .foregroundStyle(AppColors.primary)
+                    .foregroundStyle(ChatColors.primary)
                     .accessibilityHidden(true)
                 TextField(FinanceStrings.draftPlaceholder, text: $draftText)
                     .font(.system(size: 15))
@@ -536,20 +536,20 @@ struct FinanceHomeView: View {
                     Button { Task { await readDraft() } } label: {
                         Image(systemName: "arrow.right.circle.fill")
                             .font(.system(size: 22))
-                            .foregroundStyle(AppColors.primary)
+                            .foregroundStyle(ChatColors.primary)
                     }
                     .accessibilityLabel(FinanceStrings.draftSubmit)
                 }
             }
             .padding(.horizontal, 14)
             .frame(height: 46)
-            .background(AppColors.cardBackground,
+            .background(ChatColors.cardBackground,
                         in: RoundedRectangle(cornerRadius: 12, style: .continuous))
 
             if let draftNotice {
                 Text(draftNotice)
                     .font(.footnote)
-                    .foregroundStyle(AppColors.subtitleGray)
+                    .foregroundStyle(ChatColors.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 4)
             }
@@ -671,7 +671,7 @@ struct FinanceHomeView: View {
         // Une entrée périmée est écartée à la lecture, pas seulement grisée à
         // l'affichage : le catalogue qui l'a autorisée n'est plus d'actualité,
         // et la garder proposerait un parcours sous des conditions expirées.
-        let live = resolved.filter { $0.isValid() }
+        let live = surface.hubEntries(resolved.filter { $0.isValid() })
 
         await MainActor.run {
             entries = live

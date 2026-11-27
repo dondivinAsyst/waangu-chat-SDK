@@ -81,6 +81,7 @@ final class GRDBContactsDataSource: LocalContactsDataSourceProtocol {
             isBlocked: isBlocked,
             isFavorite: contact.isFavorite,
             isSavedContact: contact.isSavedContact,
+            typeUser: contact.typeUser,
             showLastSeen: contact.showLastSeen,
             showProfilePhoto: contact.showProfilePhoto,
             showStatus: contact.showStatus,

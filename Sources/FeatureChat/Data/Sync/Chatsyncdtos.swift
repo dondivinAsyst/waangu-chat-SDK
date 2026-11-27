@@ -5,87 +5,6 @@ import Foundation
 import WaanguCoreKit
 
 // ═════════════════════════════════════════════════════════════════
-// MARK: - Outbox Batch Request (montant : client → serveur)
-// ═════════════════════════════════════════════════════════════════
-
-public struct ChatOutboxBatchRequestDTO: Codable, Sendable {
-    public let actions: [ChatOutboxActionDTO]
-
-    public init(actions: [ChatOutboxActionDTO]) {
-        self.actions = actions
-    }
-
-    public init(items: [ChatOutboxItem]) {
-        self.actions = items.map { item in
-            ChatOutboxActionDTO(
-                localId: item.id,
-                actionType: item.actionType.rawValue,
-                idempotencyKey: item.idempotencyKey,
-                conversationId: item.conversationId,
-                payload: String(data: item.payload, encoding: .utf8) ?? "{}",
-                createdAt: item.createdAt.timeIntervalSince1970
-            )
-        }
-    }
-}
-
-public struct ChatOutboxActionDTO: Codable, Sendable {
-    public let localId: String
-    public let actionType: String
-    public let idempotencyKey: String
-    public let conversationId: String
-    public let payload: String
-    public let createdAt: Double
-
-    public init(
-        localId: String,
-        actionType: String,
-        idempotencyKey: String,
-        conversationId: String,
-        payload: String,
-        createdAt: Double
-    ) {
-        self.localId = localId
-        self.actionType = actionType
-        self.idempotencyKey = idempotencyKey
-        self.conversationId = conversationId
-        self.payload = payload
-        self.createdAt = createdAt
-    }
-}
-
-// ═════════════════════════════════════════════════════════════════
-// MARK: - Outbox Batch Response (serveur → client)
-// ═════════════════════════════════════════════════════════════════
-
-public struct ChatOutboxBatchResponseDTO: Codable, Sendable {
-    public let syncTimestamp: Double
-    public let results: [ChatOutboxResultDTO]
-}
-
-public struct ChatOutboxResultDTO: Codable, Sendable {
-    public let localId: String
-    public let success: Bool
-    public let serverId: String?
-    public let serverTimestamp: Double?
-    public let error: String?
-    public let errorCode: String?
-    public let retryable: Bool?
-
-    public func toFlushResult() -> OutboxFlushResult {
-        OutboxFlushResult(
-            localId: localId,
-            success: success,
-            serverId: serverId,
-            serverTimestamp: serverTimestamp.map { Date(timeIntervalSince1970: $0) },
-            error: error,
-            errorCode: errorCode,
-            retryable: retryable
-        )
-    }
-}
-
-// ═════════════════════════════════════════════════════════════════
 // MARK: - Sync Event Envelope (descendant : serveur → client)
 // ═════════════════════════════════════════════════════════════════
 
@@ -125,6 +44,13 @@ public struct ChatSyncEventDTO: Codable, Sendable {
 
     /// The type given to a `SESSION_REVOKED` event once parsed.
     static let sessionRevokedType = "session_revoked"
+    /// `MESSAGE_READ` with `fromSelf`: this account read the message on another device.
+    static let readElsewhereType = "read_elsewhere"
+    /// Core's answer to a message command (pin, star, report, forward, vote…):
+    /// `ACK` with `status: SUCCESS`, or a refusal with `ERROR`. Payload: the
+    /// normalised `operation`, `status`, `error` (reason, English text),
+    /// `codeMessage` and `conversationId` echoed from the request.
+    static let commandSettledType = "command_settled"
     var isSessionRevocation: Bool { type == Self.sessionRevokedType }
 
     /// Décode le payload vers un Inbound*DTO existant.
@@ -160,39 +86,6 @@ public struct AnyCodablePayload: Codable, Sendable {
             try container.encode(CodableValue(obj))
         }
     }
-}
-
-// ═════════════════════════════════════════════════════════════════
-// MARK: - Inbox Summary (phase 1)
-// ═════════════════════════════════════════════════════════════════
-
-public struct ChatInboxSummaryResponseDTO: Codable, Sendable {
-    public let conversations: [ChatConversationSummaryDTO]
-    public let syncTimestamp: Double
-}
-
-// ═════════════════════════════════════════════════════════════════
-// MARK: - Pull Events Response (phase 3)
-// ═════════════════════════════════════════════════════════════════
-
-public struct ChatPullEventsResponseDTO: Codable, Sendable {
-    public let events: [ChatSyncEventDTO]
-    public let nextCursor: String?
-    public let hasMore: Bool
-}
-
-public struct ChatConversationSummaryDTO: Codable, Sendable {
-    public let id: String
-    public let type: String
-    public let title: String?
-    public let avatarURL: String?
-    public let participantIds: [String]
-    public let lastMessage: InboundMessageDTO?
-    public let unreadCount: Int
-    public let updatedAt: Double
-    public let status: String
-    public let mutedUntil: Double?
-    public let pinnedAt: Double?
 }
 
 // ═════════════════════════════════════════════════════════════════

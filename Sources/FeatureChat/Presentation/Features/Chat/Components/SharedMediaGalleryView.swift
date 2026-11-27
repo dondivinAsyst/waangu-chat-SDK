@@ -108,7 +108,7 @@ struct SharedMediaGalleryView: View {
                     HStack(spacing: 12) {
                         Image(systemName: docIcon(for: msg.message.mimeType))
                             .font(.title2)
-                            .foregroundStyle(AppColors.primary)
+                            .foregroundStyle(ChatColors.primary)
                             .frame(width: 40)
 
                         VStack(alignment: .leading, spacing: 4) {

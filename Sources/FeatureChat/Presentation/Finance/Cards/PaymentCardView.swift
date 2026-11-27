@@ -154,7 +154,7 @@ private struct PaymentCardCountryPreview: View {
                     PaymentCardView(payload: payload)
                         .environment(\.locale, Locale(identifier: locale))
                         .padding(12)
-                        .background(AppColors.cardBackground, in: RoundedRectangle(cornerRadius: 16))
+                        .background(ChatColors.cardBackground, in: RoundedRectangle(cornerRadius: 16))
                 }
             }
             .padding()

@@ -82,7 +82,7 @@ struct ProfileEditView: View {
 
                     Text(t(ChatTranslationKeys.PROFILE_CHANGE_PHOTO))
                         .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(AppColors.primary)
+                        .foregroundStyle(ChatColors.primary)
                 }
             }
             .buttonStyle(.plain)
@@ -112,7 +112,7 @@ struct ProfileEditView: View {
             }
         }
         .overlay(Circle().strokeBorder(Color.white.opacity(0.9), lineWidth: 3))
-        .shadow(color: AppColors.primary.opacity(0.18), radius: 14, y: 6)
+        .shadow(color: ChatColors.primary.opacity(0.18), radius: 14, y: 6)
         .accessibilityHidden(true)
     }
 
@@ -121,7 +121,7 @@ struct ProfileEditView: View {
         Circle()
             .fill(
                 LinearGradient(
-                    colors: [AppColors.centerGradientStart, AppColors.primary],
+                    colors: [AppColors.centerGradientStart, ChatColors.primary],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
                 )
@@ -145,7 +145,7 @@ struct ProfileEditView: View {
             .font(.system(size: 14, weight: .semibold))
             .foregroundStyle(Color.white)
             .frame(width: 36, height: 36)
-            .background(AppColors.primary, in: Circle())
+            .background(ChatColors.primary, in: Circle())
             .overlay(Circle().strokeBorder(AppColors.background, lineWidth: 3))
             .offset(x: 2, y: 2)
             .accessibilityHidden(true)
@@ -197,7 +197,7 @@ struct ProfileEditView: View {
             if count >= limit - 20 {
                 Text("\(count)/\(limit)")
                     .monospacedDigit()
-                    .foregroundStyle(count >= limit ? AppColors.primary : .secondary)
+                    .foregroundStyle(count >= limit ? ChatColors.primary : .secondary)
                     .frame(maxWidth: .infinity, alignment: .trailing)
             }
         }
@@ -207,7 +207,7 @@ struct ProfileEditView: View {
     private func rowIcon(_ symbol: String) -> some View {
         Image(systemName: symbol)
             .font(.system(size: 15, weight: .semibold))
-            .foregroundStyle(AppColors.primary)
+            .foregroundStyle(ChatColors.primary)
             .frame(width: 22)
             .accessibilityHidden(true)
     }

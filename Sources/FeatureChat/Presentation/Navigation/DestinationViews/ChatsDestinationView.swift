@@ -54,6 +54,10 @@ struct ChatsDestinationView: View {
                 publisher: coordinator.feature.publishFinanceMessage
             )
 
+        case .teamInbox(let business):
+            coordinator.feature.makeTeamInboxList(business: business, coordinator: coordinator)
+                .toolbar(.hidden, for: .tabBar)
+
         case .archiveChat:
             ArchiveChatList(
                 viewModel: coordinator.feature.makeChannelTabViewModel(),

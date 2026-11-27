@@ -26,7 +26,7 @@ class AudioRecordButton: UIView {
     var micAccessibilityLabel: String? {
         didSet { micButton.accessibilityLabel = micAccessibilityLabel }
     }
-    var buttonColor : UIColor = UIColor(AppColors.primary) {
+    var buttonColor : UIColor = UIColor(ChatColors.primary) {
         didSet {
             micButton.backgroundColor = buttonColor
             sendButton.backgroundColor = buttonColor
@@ -37,7 +37,7 @@ class AudioRecordButton: UIView {
     // MARK: - UI Components
     private let micButton: UIButton = {
         let btn = UIButton(type: .system)
-        btn.backgroundColor = UIColor(AppColors.primary)
+        btn.backgroundColor = UIColor(ChatColors.primary)
         btn.layer.cornerRadius = 18
         btn.tintColor = .white
         let config = UIImage.SymbolConfiguration(pointSize: 16, weight: .medium)
@@ -131,7 +131,7 @@ class AudioRecordButton: UIView {
         let config = UIImage.SymbolConfiguration(pointSize: 22, weight: .semibold)
         btn.setImage(UIImage(systemName: "pause.fill", withConfiguration: config), for: .normal)
         // Pausing is not destructive: red stays for the trash and the recording dot.
-        btn.tintColor = UIColor(AppColors.primary)
+        btn.tintColor = UIColor(ChatColors.primary)
         btn.translatesAutoresizingMaskIntoConstraints = false
         return btn
     }()
@@ -255,7 +255,7 @@ class AudioRecordButton: UIView {
     
     private let sendButton: UIButton = {
         let btn = UIButton(type: .system)
-        btn.backgroundColor = UIColor(AppColors.primary)
+        btn.backgroundColor = UIColor(ChatColors.primary)
         btn.layer.cornerRadius = 18
        
         let config = UIImage.SymbolConfiguration(pointSize: 12, weight: .semibold)
@@ -501,7 +501,7 @@ class AudioRecordButton: UIView {
         // Approximately 60 bars to fill the width
         for i in 0..<60 {
             let bar = UIView()
-            bar.backgroundColor = UIColor(AppColors.primary)
+            bar.backgroundColor = UIColor(ChatColors.primary)
             bar.layer.cornerRadius = 1
             bar.translatesAutoresizingMaskIntoConstraints = false
             bar.alpha = 0.0 // Start hidden - will show as audio is recorded

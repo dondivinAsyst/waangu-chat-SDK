@@ -59,6 +59,29 @@ struct SettingsDestinationView: View {
                 },
                 onBack: { coordinator.pop() }
             )
+
+        case .starredMessages:
+            let feature = coordinator.feature
+            let t: (String) -> String = { key in
+                feature.translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE).value ?? key
+            }
+            StarredMessagesView(
+                viewModel: StarredMessagesViewModel(loadStarred: feature.loadStarredMessages, t: t),
+                title: t(ChatTranslationKeys.SETTINGS_STARRED_MESSAGES),
+                t: t,
+                onOpen: { coordinator.openChat(.chatRoom(type: $0, isArchived: false)) }
+            )
+
+        case .business(let businessRoute):
+            BusinessDestinationView(
+                route: businessRoute,
+                feature: coordinator.feature,
+                onNavigate: { coordinator.navigate(to: .business($0)) },
+                onBack: { coordinator.pop() },
+                // On this stack, like WhatsApp: Back from the conversation returns to the business.
+                onOpenConversation: { coordinator.openChat(.chatRoom(type: $0, isArchived: false)) },
+                onOpenTeamInbox: { coordinator.openChat(.teamInbox($0)) }
+            )
         }
     }
 }

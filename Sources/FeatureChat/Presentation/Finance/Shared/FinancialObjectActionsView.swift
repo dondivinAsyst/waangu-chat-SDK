@@ -118,7 +118,7 @@ struct FinancialObjectActionsView: View {
 
             Text(title)
                 .font(.system(size: 20, weight: .semibold))
-                .foregroundStyle(AppColors.textPrimary)
+                .foregroundStyle(ChatColors.primaryText)
                 .multilineTextAlignment(.center)
                 .padding(.top, 16)
                 .accessibilityAddTraits(.isHeader)
@@ -126,7 +126,7 @@ struct FinancialObjectActionsView: View {
             if let explanation {
                 Text(explanation)
                     .font(.system(size: 15))
-                    .foregroundStyle(AppColors.subtitleGray)
+                    .foregroundStyle(ChatColors.secondaryText)
                     .multilineTextAlignment(.center)
                     .lineSpacing(2)
                     .fixedSize(horizontal: false, vertical: true)
@@ -164,7 +164,7 @@ struct FinancialObjectActionsView: View {
             if payload.isRepudiated {
                 Text(FinanceStrings.cardUnauthenticated)
                     .font(.system(size: 15))
-                    .foregroundStyle(AppColors.subtitleGray)
+                    .foregroundStyle(ChatColors.secondaryText)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.vertical, 12)
                 FinanceHairline()
@@ -191,7 +191,7 @@ struct FinancialObjectActionsView: View {
             if let freshness = payload.freshnessLabel {
                 Text(freshness)
                     .font(.system(size: 13))
-                    .foregroundStyle(AppColors.subtitleGray)
+                    .foregroundStyle(ChatColors.secondaryText)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.top, 8)
             }
@@ -216,7 +216,7 @@ struct FinancialObjectActionsView: View {
                     ProgressView()
                     Text(FinanceStrings.actionsCheckingDelivery)
                         .font(.system(size: 15))
-                        .foregroundStyle(AppColors.subtitleGray)
+                        .foregroundStyle(ChatColors.secondaryText)
                 }
                 .padding(.vertical, 12)
             } else {
@@ -227,7 +227,7 @@ struct FinancialObjectActionsView: View {
             if let message = deliveryMessage {
                 Text(message)
                     .font(.system(size: 13))
-                    .foregroundStyle(AppColors.subtitleGray)
+                    .foregroundStyle(ChatColors.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -278,18 +278,18 @@ struct FinancialObjectActionsView: View {
                     ProgressView()
                     Text(FinanceStrings.noteTranslating)
                         .font(.system(size: 15))
-                        .foregroundStyle(AppColors.subtitleGray)
+                        .foregroundStyle(ChatColors.secondaryText)
                 }
                 .padding(.vertical, 12)
             case .done(let text):
                 VStack(alignment: .leading, spacing: 4) {
                     Text(text)
                         .font(.system(size: 15))
-                        .foregroundStyle(AppColors.textPrimary)
+                        .foregroundStyle(ChatColors.primaryText)
                         .fixedSize(horizontal: false, vertical: true)
                     Text(FinanceStrings.noteMachineTranslation)
                         .font(.system(size: 12))
-                        .foregroundStyle(AppColors.subtitleGray)
+                        .foregroundStyle(ChatColors.secondaryText)
                 }
                 .padding(.vertical, 8)
             case .idle, .failed:
@@ -299,7 +299,7 @@ struct FinancialObjectActionsView: View {
                 if case .failed(let message) = noteTranslation {
                     Text(message)
                         .font(.system(size: 13))
-                        .foregroundStyle(AppColors.subtitleGray)
+                        .foregroundStyle(ChatColors.secondaryText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -343,13 +343,13 @@ struct FinancialObjectActionsView: View {
                     ProgressView()
                     Text(FinanceStrings.actionsCancelling)
                         .font(.system(size: 15))
-                        .foregroundStyle(AppColors.subtitleGray)
+                        .foregroundStyle(ChatColors.secondaryText)
                 }
                 .padding(.vertical, 12)
             case .done(let message):
                 Text(message)
                     .font(.system(size: 13))
-                    .foregroundStyle(AppColors.subtitleGray)
+                    .foregroundStyle(ChatColors.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
             case .idle, .failed:
                 FinanceLinkRow(icon: "xmark.circle", title: FinanceStrings.actionsCancel) {
@@ -358,7 +358,7 @@ struct FinancialObjectActionsView: View {
                 if case .failed(let message) = cancelState {
                     Text(message)
                         .font(.system(size: 13))
-                        .foregroundStyle(AppColors.subtitleGray)
+                        .foregroundStyle(ChatColors.secondaryText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }

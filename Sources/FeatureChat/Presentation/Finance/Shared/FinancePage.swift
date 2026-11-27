@@ -23,7 +23,7 @@ struct FinancePage<Content: View, Actions: View>: View {
         // ceux refaits sur `walletCanvas`, et la surface financière changeait de
         // couleur d'un parcours à l'autre.
         .background(AppColors.walletCanvas)
-        .foregroundStyle(AppColors.textPrimary)
+        .foregroundStyle(ChatColors.primaryText)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: DesignTokens.spacingS, content: actions)
                 .frame(maxWidth: 560)
@@ -34,12 +34,12 @@ struct FinancePage<Content: View, Actions: View>: View {
                 // bouton enfermé dans une carte.
                 .background(alignment: .top) {
                     VStack(spacing: 0) {
-                        AppColors.separator.frame(height: 0.33)
+                        ChatColors.separator.frame(height: 0.33)
                         AppColors.walletCanvas
                     }
                 }
         }
-        .tint(AppColors.primary)
+        .tint(ChatColors.primary)
     }
 }
 
@@ -75,10 +75,10 @@ struct FinanceSubmissionView: View {
                     .frame(width: 112, height: 112)
                     .frame(maxWidth: .infinity).padding(.top, DesignTokens.spacingL)
                 Text(title).font(.title.bold()).frame(maxWidth: .infinity)
-                Text(detail).font(.body).foregroundStyle(AppColors.subtitleGray)
+                Text(detail).font(.body).foregroundStyle(ChatColors.secondaryText)
             }
             VStack(alignment: .leading, spacing: DesignTokens.spacingS) {
-                Text(FinanceStrings.receiptReference).font(.caption).foregroundStyle(AppColors.subtitleGray)
+                Text(FinanceStrings.receiptReference).font(.caption).foregroundStyle(ChatColors.secondaryText)
                 Text(reference.id).font(.body.monospaced()).textSelection(.enabled)
             }.frame(maxWidth: .infinity, alignment: .leading).padding(DesignTokens.spacingM).cardStyle()
             if isPublishing { ProgressView() }
@@ -162,7 +162,7 @@ struct FinanceAmountSummary: View {
             Text(value).font(.largeTitle.weight(.semibold)).monospacedDigit()
                 .minimumScaleFactor(0.75)
         }
-        .foregroundStyle(AppColors.primary)
+        .foregroundStyle(ChatColors.primary)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(DesignTokens.spacingL)
         .background(AppColors.amountWellBackground,
@@ -179,7 +179,7 @@ struct FinanceQuoteSummary: View {
         VStack(spacing: DesignTokens.spacingL) {
             FinanceAmountSummary(title: FinanceStrings.amount,
                                  value: AmountEntry.format(quote.sourceAmount, quote.sourceCurrency))
-            Image(systemName: "arrow.down").foregroundStyle(AppColors.primary)
+            Image(systemName: "arrow.down").foregroundStyle(ChatColors.primary)
             FinanceAmountSummary(title: FinanceStrings.remittanceReceives,
                                  value: AmountEntry.format(quote.targetAmount, quote.targetCurrency))
             VStack(spacing: DesignTokens.spacingM) {

@@ -45,10 +45,14 @@ struct LiveMoneyRequestResponder: MoneyRequestResponding {
         await reads?.invalidate(reference.id)
         let overlay = await overlay(for: reference)
         if case .success(let request) = overlay, request.isSplitBill {
+            // Exposant de la devise, comme `minorUnits` juste à côté : un `0` fixe
+            // donnait un `Money` incohérent dès qu'une devise a des centimes.
+            let code = currency ?? request.currency
             return await sendMoney.paySplitShare(
                 reference.id, conversationID: conversationID,
-                amount: amount.map { Money(minorUnits: LiveSendMoney.minorUnits($0, currency: currency ?? request.currency),
-                                           currency: CurrencyCode(code: currency ?? request.currency, exponent: 0)) })
+                amount: amount.map { Money(minorUnits: LiveSendMoney.minorUnits($0, currency: code),
+                                           currency: CurrencyCode(code: code,
+                                                                  exponent: LiveInvoiceProvider.exponent(of: code))) })
         }
         return await sendMoney.payRequest(reference.id, conversationID: conversationID,
                                    amount: amount, currency: currency)

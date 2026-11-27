@@ -23,6 +23,14 @@ import Foundation
 /// l'appareil du contributeur, jamais de celui de l'organisateur.
 public protocol SplitBillManaging: Sendable {
 
+    // Déclarés ici, et pas seulement dans l'extension : un membre d'extension
+    // seul est lu **statiquement**. Par `any SplitBillManaging` — ce que tiennent
+    // les écrans — il rendait toujours le défaut `true`, quoi que dise
+    // l'implémentation. Défauts dans l'extension plus bas.
+    var listsSplits: Bool { get }
+    var recordsConsent: Bool { get }
+    var closesSplits: Bool { get }
+
     /// Partages où l'utilisateur est organisateur ou participant.
     func splits(cursor: String?) async -> Result<[SplitBill], FinanceError>
 
@@ -105,6 +113,22 @@ public extension SplitBillManaging {
     /// L'écran lit ce drapeau pour dire ce qui est vrai — la liste n'est pas
     /// encore servie — sans rien affirmer sur les droits de la personne.
     var listsSplits: Bool { true }
+
+    /// `false` si **ce client** n'a aucune route pour enregistrer l'accord ou le
+    /// refus d'un participant (``respond``).
+    ///
+    /// Même raison que ``listsSplits`` : sans route, ``respond`` ne peut que
+    /// rendre `capabilityUnavailable`, et l'écran annonçait alors un refus de
+    /// droits que le serveur n'a jamais prononcé. Le participant, bloqué sur
+    /// « Accepter », n'atteignait jamais le paiement de sa part.
+    ///
+    /// Sans cette route, le consentement est le paiement lui-même : devis,
+    /// relecture, confirmation explicite — part par part, jamais d'un tap.
+    var recordsConsent: Bool { true }
+
+    /// `false` si **ce client** n'a aucune route pour clôturer un partage
+    /// (``close``). L'écran ne propose alors pas un bouton voué à l'échec.
+    var closesSplits: Bool { true }
 }
 
 // MARK: - Le partage

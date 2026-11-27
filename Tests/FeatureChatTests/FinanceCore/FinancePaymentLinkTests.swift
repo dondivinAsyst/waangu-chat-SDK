@@ -138,3 +138,55 @@ final class FinancePaymentLinkTests: XCTestCase {
         XCTAssertFalse(overlay(requester: false, actions: ["ISSUE_PAYMENT_LINK"]).canIssueLink)
     }
 }
+
+// MARK: - Entrée « Liens de paiement » du Hub
+
+/// Sans route de liste ni de révocation, le Hub ne propose pas un écran qui ne
+/// pourrait dire que « service indisponible ».
+final class FinancePaymentLinkHubEntryTests: XCTestCase {
+
+    private static func entry(_ kind: FinanceEntryKind) -> FinanceCatalogEntry {
+        FinanceCatalogEntry(id: kind.rawValue.lowercased(), kind: kind,
+                            titleKey: "entry_" + kind.rawValue.lowercased(), iconName: "circle",
+                            isEnabled: true, unavailableReasonKey: nil)
+    }
+
+    /// Lu par `any PaymentLinkResolving`, comme la surface : un drapeau
+    /// d'extension seul y rendrait toujours `true`.
+    func test_closedResolver_listsNoIssuedLinks() {
+        let closed: any PaymentLinkResolving = ClosedPaymentLinkResolver()
+        XCTAssertFalse(closed.listsIssuedLinks)
+    }
+
+    func test_defaultResolver_listsIssuedLinks() {
+        let resolver: any PaymentLinkResolving = ListingResolver()
+        XCTAssertTrue(resolver.listsIssuedLinks)
+    }
+
+    /// L'entrée est retirée, et seulement elle.
+    func test_hubEntries_dropPaymentLinks_whenNoListRoute() {
+        let services = FinanceCoreLiveServices(apiClient: ScriptedChatCoreAPIClient(routes: [:]),
+                                               deviceID: { "d" })
+        let surface = CopilotTestSurface.make(services: services)
+
+        let shown = surface.hubEntries([Self.entry(.sendMoney), Self.entry(.paymentLinks),
+                                        Self.entry(.requestMoney)])
+
+        XCTAssertEqual(shown.map(\.kind), [.sendMoney, .requestMoney])
+    }
+}
+
+/// Une implémentation qui garde les défauts du protocole.
+private struct ListingResolver: PaymentLinkResolving {
+    func resolve(token: String, nonce: String) async -> Result<ResolvedPaymentLink, FinanceError> {
+        .failure(.capabilityUnavailable)
+    }
+    func create(_ request: PaymentLinkRequest,
+                idempotency: IdempotencyContext) async -> Result<IssuedPaymentLink, FinanceError> {
+        .failure(.capabilityUnavailable)
+    }
+    func revoke(linkID: String, idempotency: IdempotencyContext) async -> Result<Void, FinanceError> {
+        .failure(.capabilityUnavailable)
+    }
+    func issuedLinks() async -> Result<[IssuedPaymentLink], FinanceError> { .success([]) }
+}

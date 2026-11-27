@@ -49,6 +49,20 @@ enum DeviceContactWriter {
         try store.execute(request)
     }
 
+    /// Whether a contact with this number is already in the address book.
+    ///
+    /// `nil` without full contacts access: this never asks for it, so opening a
+    /// screen does not raise the permission prompt, and a limited selection
+    /// cannot tell "not saved" from "not shared with the app".
+    static func isSaved(phoneNumber: String) -> Bool? {
+        guard CNContactStore.authorizationStatus(for: .contacts) == .authorized else { return nil }
+        do {
+            return try findContact(matching: phoneNumber, in: CNContactStore()) != nil
+        } catch {
+            return nil
+        }
+    }
+
     /// Finds the device contact holding this number, comparing on digits so
     /// formatting differences ("+257 68 22 51 92" vs "+25768225192") still match.
     private static func findContact(

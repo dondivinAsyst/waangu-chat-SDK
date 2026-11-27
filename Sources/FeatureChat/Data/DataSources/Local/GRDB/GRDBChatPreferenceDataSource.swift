@@ -93,10 +93,24 @@ final class GRDBChatPreferenceDataSource: LocalChatPreferenceDataSourceProtocol 
         conversationId: String
     ) -> ChatPreferenceModel {
         let isMuted    = setting.isMuted    ?? existing?.isMuted    ?? false
-        let muteEnd    = setting.muteEndAt  ?? existing?.mutedUntil
+        // An unmuted conversation keeps no end date: left behind, it made the
+        // next mute without limit look like a dated one.
+        let muteEnd    = isMuted ? (setting.muteEndAt ?? existing?.mutedUntil) : nil
         let isPinned   = setting.isPinned   ?? existing?.isPinned   ?? false
         let ephemeral  = setting.ephemeralMessageDuration ?? existing?.disappearingMessagesSeconds
         let createdAt  = existing?.createdAt ?? Date()
+
+        // The row already held is updated in place: same id, and every field
+        // this setting does not carry (wallpaper, lock, tone…) kept. A fresh
+        // row got a new id on every save, beside the old one.
+        if var updated = existing {
+            updated.isMuted = isMuted
+            updated.mutedUntil = muteEnd
+            updated.disappearingMessagesSeconds = ephemeral
+            updated.isPinned = isPinned
+            updated.updatedAt = Date()
+            return updated
+        }
 
         return ChatPreferenceModel(
             conversationId: conversationId,

@@ -70,6 +70,13 @@ public final class CurrentSessionInfo {
         set { appSettings?.currentUserOrganisationId = newValue.isEmpty ? nil : newValue }
     }
     
+    /// The account type from chat login (`typeUser`, e.g. "Merchant"); empty when the backend
+    /// sent none. Persisted, so a restored session keeps it.
+    public var typeUser: String {
+        get { appSettings?.currentUserType ?? "" }
+        set { appSettings?.currentUserType = newValue.isEmpty ? nil : newValue }
+    }
+
     public var avatar: String {
         get { appSettings?.currentUserAvatar ?? "" }
         set { appSettings?.currentUserAvatar = newValue.isEmpty ? nil : newValue }
@@ -164,6 +171,7 @@ public final class CurrentSessionInfo {
         name = authInfo.name
         tenantId = authInfo.tenantId
         organisationId = authInfo.organisationId
+        typeUser = authInfo.typeUser ?? ""
         country = authInfo.country
         phone = authInfo.phone
         expiresAt = authInfo.expiresAt

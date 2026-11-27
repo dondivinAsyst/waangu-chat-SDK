@@ -81,9 +81,19 @@ public struct SignedReceipt: Sendable, Hashable, Codable {
     /// Décidé par le backend : la politique de partage est réglementaire.
     public let isShareable: Bool
 
+    /// Le texte exact que le fournisseur a haché, à renvoyer tel quel à
+    /// ``ReceiptAccessProviding/verify(receiptID:documentBody:)``.
+    ///
+    /// **Ce n'est pas le fichier derrière `url`** : le serveur ne hache jamais
+    /// ce document, et le renvoyer donnerait `CF_045` sur un reçu authentique.
+    /// `nil` quand le fournisseur ne sait pas le dire : rien n'est alors à
+    /// vérifier, et l'écran ne le propose pas.
+    public let verificationBody: String?
+
     public init(
         receiptID: String, variant: ReceiptVariant, url: URL,
-        expiresAt: Date, documentHash: String, version: Int, isShareable: Bool
+        expiresAt: Date, documentHash: String, version: Int, isShareable: Bool,
+        verificationBody: String? = nil
     ) {
         self.receiptID = receiptID
         self.variant = variant
@@ -92,6 +102,7 @@ public struct SignedReceipt: Sendable, Hashable, Codable {
         self.documentHash = documentHash
         self.version = version
         self.isShareable = isShareable
+        self.verificationBody = verificationBody
     }
 }
 

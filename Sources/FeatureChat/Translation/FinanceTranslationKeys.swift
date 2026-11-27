@@ -2484,6 +2484,11 @@ public enum FinanceStrings {
         t("finance.receipt.not_shareable", "Ce reçu ne peut pas être partagé.")
     }
     public static var receiptRefresh: String { t("finance.receipt.refresh", "Demander un nouveau lien") }
+    public static var receiptVerify: String { t("finance.receipt.verify", "Vérifier le reçu") }
+    public static var receiptVerifying: String { t("finance.receipt.verifying", "Vérification…") }
+    /// Ce que Finance confirme : le reçu enregistré, pas le fichier ouvert par
+    /// le lien — que l'empreinte ne couvre pas (réponse backend du 23/11/2026).
+    public static var receiptVerified: String { t("finance.receipt.verified", "Reçu confirmé par Finance.") }
 
     // MARK: QR (ch. 22)
 
@@ -3027,10 +3032,17 @@ extension FinanceStrings {
         case .highRiskUnavailable:
             return t("finance.error.high_risk_unavailable",
                      "Cette opération est temporairement bloquée par mesure de sécurité.")
+        case .reminderThrottled:
+            return t("finance.error.reminder_throttled",
+                     "Relance impossible pour le moment : 3 relances au plus par demande, à 6 heures d'intervalle au moins.")
         }
     }
 
     static var sendFailedTitle: String { t("finance.send.failed_title", "Paiement non effectué") }
+    /// L'envoi n'a pas pu commencer : bénéficiaire refusé ou service indisponible.
+    static var sendUnavailableTitle: String { t("finance.send.unavailable_title", "Envoi impossible") }
+    /// La demande n'a pas pu être préparée ou envoyée.
+    static var requestUnavailableTitle: String { t("finance.request.unavailable_title", "Demande impossible") }
     static var referenceCopy: String { t("finance.reference.copy", "Copier la référence") }
     static var referenceCopied: String { t("finance.reference.copied", "Référence copiée") }
 }

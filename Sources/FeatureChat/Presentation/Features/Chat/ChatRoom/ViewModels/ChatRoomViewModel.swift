@@ -34,6 +34,8 @@ final class ChatRoomViewModel: ObservableObject, ForwardMessageSource {
 //    public let coordinator: ChatRoomCoordinator
 //    let scrollToMessage = PassthroughSubject<String, Never>()
     @Published var scrollToMessage:String = ""
+    /// The message the report sheet is open for (MESSENGER-22.1); nil when closed.
+    @Published var messageToReport: MessageDataItem?
     /// Set when user taps a status reply preview — ChatRoom presents single-segment viewer.
     @Published var pendingStatusReplyCode: String?
     
@@ -544,6 +546,7 @@ final class ChatRoomViewModel: ObservableObject, ForwardMessageSource {
             .sink { [weak self] newMessages in
                 guard let self else { return }
                 self.republishReadReceiptsForEditedIncomingMessages(newMessages)
+                self.finishMediaCleanupAfterDeleteAck(newMessages)
                 self.messages = newMessages
                 self.persistGroupIntroDismissalIfNeeded(from: newMessages)
                 // Mirrored before the rebuild, so the count the list reads is
@@ -1099,6 +1102,9 @@ final class ChatRoomViewModel: ObservableObject, ForwardMessageSource {
             forEveryone: effectiveForEveryone,
             messagesUseCases: messagesUseCases
         )
+        if effectiveForEveryone {
+            mediaAwaitingDeleteAck[message.codeMessage] = message
+        }
 
         messagesStore.applyLocalDelete(
             codeMessage: message.codeMessage,
@@ -1143,10 +1149,38 @@ final class ChatRoomViewModel: ObservableObject, ForwardMessageSource {
         }
     }
     
+    /// Media of messages deleted for everyone, kept until the server answers.
+    private var mediaAwaitingDeleteAck: [String: MessageDataItem] = [:]
+
+    /// Removes the files of a delete-for-everyone once the server confirmed it.
+    /// A refused delete keeps them: the message still exists for everyone else.
+    private func finishMediaCleanupAfterDeleteAck(_ messages: [MessageDataItem]) {
+        guard !mediaAwaitingDeleteAck.isEmpty else { return }
+        for message in messages {
+            guard let original = mediaAwaitingDeleteAck[message.codeMessage], message.isDeleted else { continue }
+            switch message.status {
+            case .PENDING:
+                continue
+            case .FAILED:
+                mediaAwaitingDeleteAck[message.codeMessage] = nil
+            default:
+                mediaAwaitingDeleteAck[message.codeMessage] = nil
+                ChatRoomMessageMediaCleanup.deleteMediaFiles(for: original)
+            }
+        }
+    }
+
     func notifyMessageDeleted(_ message: MessageDataItem, forEveryone: Bool) async {
         // Pending/failed were never accepted by the server — do not publish delete.
+        // Their queued send is withdrawn instead, or a later flush would still
+        // deliver the message the user just deleted.
         // Received messages: publish only as delete-for-me.
         if message.status == .PENDING || message.status == .FAILED {
+            if message.isSentByMe {
+                await conversationRoomUseCases.publishDeleteMessage.withdrawUnsentMessage(
+                    codeMessage: message.codeMessage
+                )
+            }
             return
         }
         let effectiveForEveryone = forEveryone && message.isSentByMe
@@ -1304,6 +1338,7 @@ final class ChatRoomViewModel: ObservableObject, ForwardMessageSource {
     
     /// Start voice recording
     public func startVoiceRecording() async {
+        if rejectInTeamConversation() { return }
         await voiceRecordingViewModel.startRecording()
     }
     
@@ -1437,6 +1472,7 @@ final class ChatRoomViewModel: ObservableObject, ForwardMessageSource {
     }
 
     func openFinanceHome() {
+        if rejectInTeamConversation() { return }
         ChatKeyboard.hide()
         showsFinanceHome = true
     }
@@ -1574,6 +1610,7 @@ final class ChatRoomViewModel: ObservableObject, ForwardMessageSource {
     }
 
     func onUserOpenChatActionsSheet() {
+        if rejectInTeamConversation() { return }
         debugLog("👀this was called for sheet action")
         ChatKeyboard.hide()
         self.showPhotoPicker.toggle()
@@ -1591,6 +1628,7 @@ final class ChatRoomViewModel: ObservableObject, ForwardMessageSource {
     }
 
     func onUserOpenCamera() {
+        if rejectInTeamConversation() { return }
         ChatKeyboard.hide()
         withAnimation(ChatMediaOpenAnimation.spring) {
             showCameraCapture = true
@@ -1605,6 +1643,7 @@ final class ChatRoomViewModel: ObservableObject, ForwardMessageSource {
 
     /// A long press on the composer's camera button.
     func onUserOpenVideoNote() {
+        if rejectInTeamConversation() { return }
         ChatKeyboard.hide()
         showVideoNoteRecorder = true
     }
@@ -1727,7 +1766,32 @@ final class ChatRoomViewModel: ObservableObject, ForwardMessageSource {
         composeLinkURL = nil
     }
 
+    /// This room is a conversation of a business's team inbox: a reply leaves in the business's name
+    /// (Core `POST /businesses/{id}/conversations/{id}/messages`), never as the signed-in user.
+    var isTeamConversation: Bool { navigationCoordinator?.feature.teamConversations.contains(conversationId) == true }
+
+    private func sendTeamReply(_ text: String, using reply: @escaping (String) async throws -> Void) {
+        Task { @MainActor [weak self] in
+            do { try await reply(text) } catch {
+                self?.showErrorNotification(BusinessStrings.message(for: error))
+            }
+            // The reply is stored locally first (pending, then sent or failed): read it back.
+            self?.reloadMessagesFromStore()
+        }
+    }
+
+    /// The team inbox answers with text only: the contract has no media or payment for it.
+    private func rejectInTeamConversation() -> Bool {
+        guard isTeamConversation else { return false }
+        showErrorNotification(BusinessStrings.teamTextOnly)
+        return true
+    }
+
     func sendTextMessage(_ text: String) {
+        if let reply = navigationCoordinator?.feature.teamReply(forConversation: conversationId) {
+            sendTeamReply(text, using: reply)
+            return
+        }
         if messageBeingEdited != nil {
             commitMessageEdit(with: text)
             return
@@ -2065,6 +2129,10 @@ final class ChatRoomViewModel: ObservableObject, ForwardMessageSource {
             showErrorNotification("A poll needs a question and at least two options")
             return
         }
+        guard !PollContent.hasDuplicateOptions(trimmedOptions) else {
+            showErrorNotification(translate(ChatTranslationKeys.POLL_DUPLICATE_OPTIONS))
+            return
+        }
 
         var content = MessageContent()
         content.poll = PollContent(
@@ -2096,7 +2164,8 @@ final class ChatRoomViewModel: ObservableObject, ForwardMessageSource {
         let merged = PollVoteMerger.toggle(optionId: optionId, voterId: voterId, in: poll)
         guard merged != poll else { return }
 
-        var updated = messages[index]
+        let before = messages[index]
+        var updated = before
         updated.message.poll = merged
 
         // The list renders `groupedMessages`, which is rebuilt only when the
@@ -2106,7 +2175,9 @@ final class ChatRoomViewModel: ObservableObject, ForwardMessageSource {
         messages[index] = updated
         rebuildGroupedMessages()
 
-        let selection = merged.selection(of: voterId)
+        // The server takes each option's exact text (backend, 24 Nov 2026):
+        // an id made on this phone is refused on a poll Core created.
+        let selection = PollVoteMerger.wireSelection(of: voterId, in: merged)
 
         Task { [conversationId] in
             await messagesStore.upsertMessage(updated)
@@ -2116,6 +2187,175 @@ final class ChatRoomViewModel: ObservableObject, ForwardMessageSource {
                 optionIds: selection,
                 conversationId: conversationId
             )
+            awaitAnswer(to: messageId, refusedAs: [MessageCommandOperation.votePoll],
+                        undo: before)
+        }
+    }
+
+    // MARK: - Pin, star (MESSENGER-05.7)
+
+    /// Pinned messages of the loaded thread, the latest first — what the
+    /// pinned bar at the top of the room shows.
+    var pinnedMessages: [MessageDataItem] {
+        messages.filter { $0.isPinned && !$0.isDeleted }.sorted { $0.createdAt > $1.createdAt }
+    }
+
+    /// Applies the change on the tap, then tells the server; a failed publish
+    /// puts the message back as it was.
+    ///
+    /// A fourth pin is refused here as on the server: the server's refusal comes
+    /// back on the MQTT error topic, which the app does not read yet.
+    func setFlag(_ action: MessageMenuAction, on message: MessageDataItem) {
+        let flag: MessageFlag
+        switch action {
+        case .star:   flag = .star
+        case .unstar: flag = .unstar
+        case .pin:    flag = .pin
+        case .unpin:  flag = .unpin
+        default:      return
+        }
+        guard let index = messages.firstIndex(where: { $0.codeMessage == message.codeMessage }) else { return }
+
+        if flag == .pin, pinnedMessages.count >= MessageFlag.maxPinsPerConversation {
+            showErrorNotification(translate(ChatTranslationKeys.PIN_LIMIT_REACHED))
+            return
+        }
+
+        let before = messages[index]
+        var updated = before
+        switch flag {
+        case .pin:    updated.isPinned = true
+        case .unpin:  updated.isPinned = false
+        case .star:   updated.favority = [CurrentSessionInfo.shared.currentUid]
+        case .unstar: updated.favority = []
+        }
+        applyLocally(updated, at: index)
+
+        Task { [conversationId] in
+            do {
+                try await conversationRoomUseCases.flagMessage.execute(
+                    flag, messageId: message.codeMessage, conversationId: conversationId)
+                awaitAnswer(to: message.codeMessage, refusedAs: [Self.refusalName(of: flag)], undo: before)
+            } catch {
+                if let i = messages.firstIndex(where: { $0.codeMessage == message.codeMessage }) {
+                    applyLocally(before, at: i)
+                }
+                showErrorNotification(error.localizedDescription)
+            }
+        }
+    }
+
+    /// Opens the pinned message in the thread.
+    func showPinnedMessage(_ message: MessageDataItem) {
+        scrollToMessage = message.codeMessage
+    }
+
+    // MARK: - Voice note played (MESSENGER-07.4)
+
+    /// Voice notes already reported in this room — reported once per visit.
+    private var reportedVoicePlays = Set<String>()
+    private var voicePlayObservation: AnyCancellable?
+
+    /// Reports each voice note of someone else the moment it starts playing,
+    /// so its author sees it was listened to.
+    func observeVoicePlays(_ manager: GlobalAudioPlaybackManager) {
+        voicePlayObservation = manager.$currentlyPlayingAudio
+            .compactMap { $0?.messageId }
+            .removeDuplicates()
+            .sink { [weak self] messageId in self?.reportVoicePlayed(messageId) }
+    }
+
+    private func reportVoicePlayed(_ messageId: String) {
+        guard !reportedVoicePlays.contains(messageId),
+              let message = messages.first(where: { $0.codeMessage == messageId }),
+              !message.isSentByMe,
+              message.typeMessage == .VOICE || message.typeMessage == .AUDIO,
+              message.status != .PENDING, message.status != .FAILED
+        else { return }
+        reportedVoicePlays.insert(messageId)
+        Task { [conversationId] in
+            do {
+                try await conversationRoomUseCases.markVoicePlayed.execute(messageId: messageId,
+                                                                           conversationId: conversationId)
+            } catch {
+                // Tried again on the next play: the author is told late, not never.
+                reportedVoicePlays.remove(messageId)
+                debugLog("[Voice] played not reported for \(messageId): \(error)")
+            }
+        }
+    }
+
+    // MARK: - Report (MESSENGER-22.1)
+
+    func reportMessage(_ message: MessageDataItem, reason: MessageReportReason, comment: String?) {
+        messageToReport = nil
+        Task { [conversationId] in
+            do {
+                try await conversationRoomUseCases.reportMessage.execute(
+                    messageId: message.codeMessage, conversationId: conversationId,
+                    reason: reason, comment: comment)
+                showSuccess(translate(ChatTranslationKeys.REPORT_SENT))
+                awaitAnswer(to: message.codeMessage, refusedAs: [MessageCommandOperation.report],
+                            undo: nil)
+            } catch {
+                showErrorNotification(error.localizedDescription)
+            }
+        }
+    }
+
+    // MARK: - Core's answer to a command (backend, 24 Nov 2026)
+
+    private lazy var commandTracker = MessageCommandTracker()
+
+    /// Waits for Core's `ACK` about a command. A refusal (`ERROR`) or no answer
+    /// in time puts `undo` back, when given, and tells the user why.
+    private func awaitAnswer(to codeMessage: String, refusedAs operations: Set<String>, undo: MessageDataItem?) {
+        commandTracker.track(codeMessage: codeMessage, refusedAs: operations) { [weak self] result in
+            guard let self else { return }
+            switch result {
+            case .accepted:
+                return
+            case .refused(let reason):
+                self.undoCommand(undo)
+                // The server's reason is English text with no stable code: shown as it is.
+                self.showErrorNotification(reason.map {
+                    self.translate(ChatTranslationKeys.COMMAND_REFUSED, args: [$0])
+                } ?? self.translate(ChatTranslationKeys.COMMAND_REFUSED_GENERIC))
+            case .timedOut:
+                self.undoCommand(undo)
+                self.showErrorNotification(self.translate(ChatTranslationKeys.COMMAND_NOT_CONFIRMED))
+            }
+        }
+    }
+
+    private func undoCommand(_ previous: MessageDataItem?) {
+        guard let previous,
+              let index = messages.firstIndex(where: { $0.codeMessage == previous.codeMessage })
+        else { return }
+        applyLocally(previous, at: index)
+    }
+
+    /// The `operation` a refusal of this flag carries.
+    private static func refusalName(of flag: MessageFlag) -> String {
+        switch flag {
+        case .pin:    return MessageCommandOperation.pin
+        case .unpin:  return MessageCommandOperation.unpin
+        case .star:   return MessageCommandOperation.star
+        case .unstar: return MessageCommandOperation.unstar
+        }
+    }
+
+    /// Same three steps as a vote: the drawn timeline, the store, the database.
+    private func applyLocally(_ message: MessageDataItem, at index: Int) {
+        messages[index] = message
+        rebuildGroupedMessages()
+        Task {
+            await messagesStore.upsertMessage(message)
+            do {
+                try await messagesUseCases.updateMessages.execute(message: message)
+            } catch {
+                showErrorNotification(error.localizedDescription)
+            }
         }
     }
 
@@ -2482,14 +2722,16 @@ final class ChatRoomViewModel: ObservableObject, ForwardMessageSource {
     // MARK: - Message Edit
 
     func beginEditingMessage(_ message: MessageDataItem) {
-        guard message.isSentByMe, message.typeMessage == .TEXT, !message.isDeleted else { return }
+        guard message.isSentByMe, message.typeMessage == .TEXT, !message.isDeleted,
+              message.status != .PENDING, message.status != .FAILED else { return }
         withAnimation(.easeInOut(duration: 0.3)) {
             messageBeingEdited = message
             replyMessage = nil
             dismissLinkPreview()
         }
+        // No scroll to it: the bubble is shown lifted in the long-press overlay,
+        // and the jump highlight a scroll starts would stay on for the whole edit.
         textMessage = message.message.text
-        scrollToMessage = message.id
     }
 
     func cancelMessageEdit() {
@@ -2513,6 +2755,8 @@ final class ChatRoomViewModel: ObservableObject, ForwardMessageSource {
                     newText: trimmed,
                     conversationId: conversationId
                 )
+            } catch is MessageEditError {
+                showErrorNotification(ChatErrorStrings.editMessageFailed)
             } catch {
                 showErrorNotification(error.localizedDescription)
             }
@@ -2525,6 +2769,20 @@ final class ChatRoomViewModel: ObservableObject, ForwardMessageSource {
                 beginEditingMessage(message)
             }
             return
+        }
+        switch action {
+        case .star, .unstar, .pin, .unpin:
+            if case .message(let message) = row {
+                setFlag(action, on: message)
+            }
+            return
+        case .report:
+            if case .message(let message) = row {
+                messageToReport = message
+            }
+            return
+        default:
+            break
         }
 
         let result = ChatRoomMessageActionCoordinator.handle(
@@ -2618,11 +2876,17 @@ final class ChatRoomViewModel: ObservableObject, ForwardMessageSource {
         to target: ForwardTarget,
         caption: String?
     ) async {
-        await forwardingService.forward(messages, to: target, caption: caption)
+        let serverForwards = await forwardingService.forward(messages, to: target, caption: caption,
+                                                             from: conversationId)
+        // Nothing to put back: the copies are the server's. A refusal is told.
+        for code in serverForwards {
+            awaitAnswer(to: code, refusedAs: [MessageCommandOperation.forward], undo: nil)
+        }
     }
 
     private lazy var forwardingService = MessageForwardingService(
-        sendMessage: conversationRoomUseCases.sendMessage
+        sendMessage: conversationRoomUseCases.sendMessage,
+        forwardOnServer: conversationRoomUseCases.forwardMessages
     )
 
     private func postToStatus(

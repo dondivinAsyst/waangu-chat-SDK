@@ -394,7 +394,7 @@ struct ChatMediaEditorView: View {
             } label: {
                 Text("HD")
                     .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(isHDEnabled ? AppColors.primary : .white.opacity(0.55))
+                    .foregroundStyle(isHDEnabled ? ChatColors.primary : .white.opacity(0.55))
                     .lineLimit(1)
                     .fixedSize()
                     .layoutPriority(1)
@@ -402,7 +402,7 @@ struct ChatMediaEditorView: View {
                     .padding(.vertical, 5)
                     .overlay(
                         RoundedRectangle(cornerRadius: 6)
-                            .stroke(isHDEnabled ? AppColors.primary : Color.white.opacity(0.8), lineWidth: 1)
+                            .stroke(isHDEnabled ? ChatColors.primary : Color.white.opacity(0.8), lineWidth: 1)
                     )
             }
 
@@ -448,7 +448,7 @@ struct ChatMediaEditorView: View {
                 } label: {
                     Image(systemName: "camera.filters")
                         .mediaEditorToolbarIcon()
-                        .foregroundStyle(showFilter ? AppColors.primary : .white)
+                        .foregroundStyle(showFilter ? ChatColors.primary : .white)
                 }
             }
         }
@@ -525,7 +525,7 @@ struct ChatMediaEditorView: View {
                         .font(.system(size: 17))
                         .foregroundStyle(.white)
                         .frame(width: 46, height: 46)
-                        .background(Circle().fill(AppColors.primary))
+                        .background(Circle().fill(ChatColors.primary))
                 }
                 .disabled(isExporting)
                 .padding(.trailing, 14)
@@ -545,7 +545,7 @@ struct ChatMediaEditorView: View {
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(.white)
                 .frame(width: 28, height: 28)
-                .background(Circle().fill(isViewOnce ? AppColors.primary : Color.clear))
+                .background(Circle().fill(isViewOnce ? ChatColors.primary : Color.clear))
                 .overlay(Circle().stroke(Color.white.opacity(isViewOnce ? 0 : 0.6), lineWidth: 1.2))
         }
         .accessibilityLabel(t(ChatTranslationKeys.CHAT_A11Y_VIEW_ONCE, fallback: "View once"))
@@ -745,7 +745,7 @@ private struct ChatMediaStickerPickerSheet: View {
                             } label: {
                                 Image(systemName: category.icon)
                                     .font(.system(size: 18))
-                                    .foregroundStyle(selectedCategory == category ? AppColors.primary : .gray)
+                                    .foregroundStyle(selectedCategory == category ? ChatColors.primary : .gray)
                                     .frame(width: 40, height: 40)
                             }
                         }

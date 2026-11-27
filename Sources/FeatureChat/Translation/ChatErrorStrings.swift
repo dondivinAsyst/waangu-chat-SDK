@@ -104,6 +104,9 @@ public enum ChatErrorStrings {
     public static var startLiveLocationFailed: String {
         t("chat.error.start_live_location_failed", "Le partage de position n'a pas pu démarrer.")
     }
+    public static var editMessageFailed: String {
+        t("chat.error.edit_message_failed", "Le message n'a pas pu être modifié.")
+    }
     public static var deleteMessageFailed: String {
         t("chat.error.delete_message_failed", "Le message n'a pas pu être supprimé.")
     }

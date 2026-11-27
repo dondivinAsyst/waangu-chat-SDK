@@ -7,6 +7,16 @@ protocol HTTPStatusDataSourceProtocol {
     func onPostStatus(_ request: CreateStatusRequest) async throws -> APIResponse
     func deleteStatus(_ request: DeleteStatusRequest) async throws -> APIResponse
     func syncStories(since: Date?, limit: Int) async throws -> StoriesSyncResponseDTO
+    /// The same call with the page cursor of the previous answer (`hasMore`), sent with the same
+    /// `since`. A source that has no cursor ignores it.
+    func syncStories(since: Date?, limit: Int, cursor: String?) async throws -> StoriesSyncResponseDTO
+}
+
+extension HTTPStatusDataSourceProtocol {
+    /// Default for a source written before the cursor existed: the cursor is ignored.
+    func syncStories(since: Date?, limit: Int, cursor: String?) async throws -> StoriesSyncResponseDTO {
+        try await syncStories(since: since, limit: limit)
+    }
 }
 
 class HTTPStatusDataSource: HTTPStatusDataSourceProtocol {
@@ -47,7 +57,11 @@ class HTTPStatusDataSource: HTTPStatusDataSourceProtocol {
     }
     
     func syncStories(since: Date?, limit: Int) async throws -> StoriesSyncResponseDTO {
-        let endpoint = StatusEndpoints.syncStories(since: since, limit: limit)
+        try await syncStories(since: since, limit: limit, cursor: nil)
+    }
+
+    func syncStories(since: Date?, limit: Int, cursor: String?) async throws -> StoriesSyncResponseDTO {
+        let endpoint = StatusEndpoints.syncStories(since: since, limit: limit, cursor: cursor)
         return try await apiClient.request(endpoint: endpoint)
     }
 }

@@ -16,6 +16,8 @@ public enum ChatsTabRoute: StackRoute {
     /// La conversation Waangu Copilot — sur l'appareil, ouverte comme une conversation.
     case copilot(conversationId: String)
     case archiveChat
+    /// A business's team inbox: the chat list itself, fed by that business's conversations.
+    case teamInbox(BusinessSummary)
     case profileView(
         contactId: String,
         discussionId: String,

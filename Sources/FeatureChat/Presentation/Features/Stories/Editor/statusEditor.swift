@@ -1005,7 +1005,7 @@ struct StatusEditor: View {
                                                 .scaledToFit()
                                                 .frame(height: 20)
                                                 .padding(8)
-                                                .background(AppColors.primary)
+                                                .background(ChatColors.primary)
                                                 .clipShape(Circle())
                                                 .foregroundColor(.white)
 //                                                .onTapGesture {

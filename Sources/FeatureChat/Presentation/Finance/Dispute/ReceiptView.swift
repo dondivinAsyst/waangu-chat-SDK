@@ -26,11 +26,22 @@ struct ReceiptView: View {
     let onDismiss: () -> Void
 
     @State private var phase: Phase = .loading
+    @State private var verification: Verification = .idle
 
     private enum Phase: Equatable {
         case loading
         case ready(SignedReceipt)
         case unavailable(String)
+    }
+
+    /// `POST /receipts/verify`, à la demande. Un échec dit ce que le serveur
+    /// a répondu (`CF_045` : empreinte différente), jamais « falsifié » de
+    /// notre propre chef.
+    private enum Verification: Equatable {
+        case idle
+        case checking
+        case verified
+        case failed(String)
     }
 
     private var requestedVariant: ReceiptVariant {
@@ -66,8 +77,17 @@ struct ReceiptView: View {
         .financeLoadOnce { await load() }
     }
 
+    private func verify(_ receipt: SignedReceipt, body: String) async {
+        verification = .checking
+        switch await access.verify(receiptID: receipt.receiptID, documentBody: body) {
+        case .success:            verification = .verified
+        case .failure(let error): verification = .failed(FinanceStrings.errorMessage(error))
+        }
+    }
+
     private func load() async {
         phase = .loading
+        verification = .idle
         switch await access.receipt(for: reference, variant: requestedVariant) {
         case .success(let receipt): phase = .ready(receipt)
         case .failure(let error):
@@ -145,6 +165,33 @@ struct ReceiptView: View {
                 // Dire que le lien est temporaire : une URL recopiée reste
                 // ouvrable par quiconque la détient jusqu'à son échéance.
                 Text(FinanceStrings.receiptLinkTemporary).font(.caption)
+            }
+
+            // Proposé seulement quand le fournisseur dit quoi renvoyer : un
+            // corps deviné donnerait `CF_045` sur un reçu authentique.
+            if let body = receipt.verificationBody {
+                Section {
+                    switch verification {
+                    case .idle, .failed:
+                        Button {
+                            Task { await verify(receipt, body: body) }
+                        } label: {
+                            Label(FinanceStrings.receiptVerify, systemImage: "checkmark.shield")
+                        }
+                    case .checking:
+                        HStack(spacing: 8) {
+                            ProgressView()
+                            Text(FinanceStrings.receiptVerifying).foregroundStyle(.secondary)
+                        }
+                    case .verified:
+                        Label(FinanceStrings.receiptVerified, systemImage: "checkmark.seal.fill")
+                            .foregroundStyle(AppColors.statusSuccess)
+                    }
+                } footer: {
+                    if case .failed(let message) = verification {
+                        Text(message).font(.caption).foregroundStyle(AppColors.statusWarning)
+                    }
+                }
             }
         }
     }

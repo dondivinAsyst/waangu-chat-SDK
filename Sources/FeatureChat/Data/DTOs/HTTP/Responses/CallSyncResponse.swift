@@ -24,6 +24,8 @@ public struct CallSyncResponseDTO: Codable {
     let nextCursor: String?
     let prevCursor: String?
     let hasMore: Bool?
+    /// Sync contract: on the last page, the position to resume from. May also come inside `data`.
+    let nextSince: String?
     let count: Int?
     let message: String?
     let timestamp: String?
@@ -33,8 +35,15 @@ public struct CallSyncResponseDTO: Codable {
 
 public struct CallSyncDataDTO: Codable {
     let serverTime: String?
+    /// Kept for compatibility; `nextSince` is the value to resume from.
     let nextSinceCursor: String?
     let changedCalls: [ChangedCallDTO]?
+    /// Sync contract, common rule: paging may come inside `data`. While
+    /// `hasMore`, ask again with the same `since` and `cursor = nextCursor`;
+    /// on the last page, save `nextSince`.
+    let hasMore: Bool?
+    let nextCursor: String?
+    let nextSince: String?
 }
 
 // MARK: - Changed Call

@@ -74,17 +74,17 @@ struct ChannelsSectionView: View {
         HStack {
             Text(t(ChatTranslationKeys.STORIES_CHANNELS))
                 .font(.title2.weight(.bold))
-                .foregroundStyle(AppColors.textPrimary)
+                .foregroundStyle(ChatColors.primaryText)
 
             Spacer()
 
             Button(action: onExplore) {
                 Text(t(ChatTranslationKeys.CHANNELS_EXPLORE))
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(AppColors.primary)
+                    .foregroundStyle(ChatColors.primary)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 8)
-                    .background(AppColors.primary.opacity(0.12))
+                    .background(ChatColors.primary.opacity(0.12))
                     .clipShape(Capsule())
             }
             .buttonStyle(.plain)
@@ -124,7 +124,7 @@ struct ChannelsSectionView: View {
                 Task { await viewModel.load() }
             }
             .font(.subheadline.weight(.semibold))
-            .foregroundStyle(AppColors.primary)
+            .foregroundStyle(ChatColors.primary)
             .buttonStyle(.borderless)
         }
         .padding(.horizontal)
@@ -137,7 +137,7 @@ struct ChannelsSectionView: View {
         VStack(spacing: 10) {
             Image(systemName: "dot.radiowaves.left.and.right")
                 .font(.system(size: 34))
-                .foregroundStyle(AppColors.primary.opacity(0.6))
+                .foregroundStyle(ChatColors.primary.opacity(0.6))
 
             Text(t(ChatTranslationKeys.CHANNELS_NONE_FOLLOWED))
                 .font(.headline)
@@ -161,7 +161,7 @@ struct ChannelsSectionView: View {
             HStack {
                 Text(t(ChatTranslationKeys.CHANNELS_FIND_TO_FOLLOW))
                     .font(.system(size: 16, weight: .medium))
-                    .foregroundStyle(AppColors.textPrimary)
+                    .foregroundStyle(ChatColors.primaryText)
 
                 Spacer()
 

@@ -23,11 +23,11 @@ struct FinanceDetailRow: View {
         HStack(alignment: .firstTextBaseline, spacing: 16) {
             Text(label)
                 .font(.system(size: 15))
-                .foregroundStyle(AppColors.subtitleGray)
+                .foregroundStyle(ChatColors.secondaryText)
             Spacer(minLength: 8)
             Text(value)
                 .font(monospaced ? .system(size: 15, design: .monospaced) : .system(size: 15))
-                .foregroundStyle(AppColors.textPrimary)
+                .foregroundStyle(ChatColors.primaryText)
                 .multilineTextAlignment(.trailing)
         }
         .padding(.vertical, 12)
@@ -51,10 +51,10 @@ struct FinanceReferenceRow: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(FinanceStrings.receiptReference)
                     .font(.system(size: 13))
-                    .foregroundStyle(AppColors.subtitleGray)
+                    .foregroundStyle(ChatColors.secondaryText)
                 Text(reference)
                     .font(.system(size: 15, design: .monospaced))
-                    .foregroundStyle(AppColors.textPrimary)
+                    .foregroundStyle(ChatColors.primaryText)
                     .lineLimit(1)
                     .truncationMode(.middle)
                     .textSelection(.enabled)
@@ -72,7 +72,7 @@ struct FinanceReferenceRow: View {
             } label: {
                 Image(systemName: copied ? "checkmark" : "doc.on.doc")
                     .font(.system(size: 16))
-                    .foregroundStyle(copied ? AppColors.primary : AppColors.subtitleGray)
+                    .foregroundStyle(copied ? ChatColors.primary : ChatColors.secondaryText)
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }
@@ -95,16 +95,16 @@ struct FinanceLinkRow: View {
             HStack(spacing: 14) {
                 Image(systemName: icon)
                     .font(.system(size: 17))
-                    .foregroundStyle(AppColors.subtitleGray)
+                    .foregroundStyle(ChatColors.secondaryText)
                     .frame(width: 24)
                     .accessibilityHidden(true)
                 Text(title)
                     .font(.system(size: 16))
-                    .foregroundStyle(AppColors.textPrimary)
+                    .foregroundStyle(ChatColors.primaryText)
                 Spacer(minLength: 8)
                 Image(systemName: "chevron.right")
                     .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(AppColors.subtitleGray.opacity(0.6))
+                    .foregroundStyle(ChatColors.secondaryText.opacity(0.6))
                     .accessibilityHidden(true)
             }
             .padding(.vertical, 14)
@@ -117,6 +117,6 @@ struct FinanceLinkRow: View {
 /// Filet de séparation entre lignes.
 struct FinanceHairline: View {
     var body: some View {
-        AppColors.separator.frame(height: 0.5)
+        ChatColors.separator.frame(height: 0.5)
     }
 }

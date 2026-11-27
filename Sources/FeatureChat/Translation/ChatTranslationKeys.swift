@@ -166,6 +166,7 @@ public struct ChatTranslationKeys {
     public static let ACTION_MARK_READ          = "action_mark_read"
     /// "Épingler"  args: none
     public static let ACTION_PIN                = "action_pin"
+    public static let ACTION_UNPIN              = "action_unpin"
     /// "Archiver"  args: none
     public static let ACTION_ARCHIVE            = "action_archive"
     /// "Désarchiver"  args: none
@@ -187,6 +188,67 @@ public struct ChatTranslationKeys {
     public static let MENU_EDIT                 = "menu_edit"
     /// "Supprimer"  args: none
     public static let MENU_DELETE               = "menu_delete"
+    /// "Marquer comme important"  args: none
+    public static let MENU_STAR                 = "menu_star"
+    /// "Retirer des messages importants"  args: none
+    public static let MENU_UNSTAR               = "menu_unstar"
+    /// "Épingler"  args: none
+    public static let MENU_PIN                  = "menu_pin"
+    /// "Désépingler"  args: none
+    public static let MENU_UNPIN                = "menu_unpin"
+    /// "Signaler"  args: none
+    public static let MENU_REPORT               = "menu_report"
+
+    // MARK: Core's answer to a message command (backend, 24 Nov 2026)
+
+    /// "Action refusée : %1$s"  args: [server reason, English text]
+    public static let COMMAND_REFUSED           = "command_refused"
+    /// "Le serveur a refusé cette action."  args: none
+    public static let COMMAND_REFUSED_GENERIC   = "command_refused_generic"
+    /// "Le serveur n'a pas répondu. Réessayez."  args: none
+    public static let COMMAND_NOT_CONFIRMED     = "command_not_confirmed"
+
+    // MARK: Pinned and starred messages (MESSENGER-05.7)
+
+    /// "Message épinglé"  args: none
+    public static let PINNED_MESSAGE            = "pinned_message"
+    /// "%1$s messages épinglés"  args: [count]
+    public static let PINNED_MESSAGES_COUNT     = "pinned_messages_count"
+    /// "Vous pouvez épingler jusqu'à 3 messages. Désépinglez-en un d'abord."  args: none
+    public static let PIN_LIMIT_REACHED         = "pin_limit_reached"
+    /// "Aucun message important"  args: none
+    public static let STARRED_EMPTY             = "starred_empty"
+    /// "Appuyez longuement sur un message et choisissez Marquer comme important."  args: none
+    public static let STARRED_EMPTY_HINT        = "starred_empty_hint"
+
+    // MARK: Report a message (MESSENGER-22.1)
+
+    /// "Signaler ce message ?"  args: none
+    public static let REPORT_TITLE              = "report_title"
+    /// "Le message est envoyé à la modération de Waangu. L'auteur n'est pas prévenu."  args: none
+    public static let REPORT_SUBTITLE           = "report_subtitle"
+    /// "Commentaire (facultatif)"  args: none
+    public static let REPORT_COMMENT            = "report_comment"
+    /// "Message signalé"  args: none
+    public static let REPORT_SENT               = "report_sent"
+    /// "Spam"  args: none
+    public static let REPORT_REASON_SPAM            = "report_reason_spam"
+    /// "Abus"  args: none
+    public static let REPORT_REASON_ABUSE           = "report_reason_abuse"
+    /// "Harcèlement"  args: none
+    public static let REPORT_REASON_HARASSMENT      = "report_reason_harassment"
+    /// "Contenu inapproprié"  args: none
+    public static let REPORT_REASON_INAPPROPRIATE   = "report_reason_inappropriate"
+    /// "Violence"  args: none
+    public static let REPORT_REASON_VIOLENCE        = "report_reason_violence"
+    /// "Fausse information"  args: none
+    public static let REPORT_REASON_FALSE_INFO      = "report_reason_false_info"
+    /// "Discours haineux"  args: none
+    public static let REPORT_REASON_HATE_SPEECH     = "report_reason_hate_speech"
+    /// "Arnaque"  args: none
+    public static let REPORT_REASON_SCAM            = "report_reason_scam"
+    /// "Autre"  args: none
+    public static let REPORT_REASON_OTHER           = "report_reason_other"
 
     // MARK: Chat list section / status labels
 
@@ -908,6 +970,8 @@ public struct ChatTranslationKeys {
     public static let POLL_VIEW_VOTES                  = "poll_view_votes"
     public static let POLL_VOTES_TITLE                 = "poll_votes_title"
     public static let POLL_VOTER_YOU                   = "poll_voter_you"
+    /// "Chaque option doit être différente"  args: none
+    public static let POLL_DUPLICATE_OPTIONS           = "poll_duplicate_options"
     /// "%1$s votes" — the tally on one option in the votes list.
     public static let POLL_VOTES_FOR_OPTION            = "poll_votes_for_option"
     public static let GALLERY_CLOSE                    = "gallery_close"
@@ -1151,6 +1215,7 @@ public struct ChatTranslationKeys {
     public static let CHAT_UNKNOWN_USER                = "chat_unknown_user"
     public static let GALLERY_PHOTOS_COUNT             = "gallery_photos_count"
     public static let CHAT_MORE_MUTE                   = "chat_more_mute"
+    public static let CHAT_MORE_UNMUTE                 = "chat_more_unmute"
     public static let CHAT_MORE_CONTACT_INFO           = "chat_more_contact_info"
     public static let CHAT_MORE_LOCK_CHAT              = "chat_more_lock_chat"
     public static let CHAT_MORE_CLEAR_CHAT             = "chat_more_clear_chat"

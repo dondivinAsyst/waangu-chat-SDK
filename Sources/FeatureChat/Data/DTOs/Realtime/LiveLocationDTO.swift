@@ -18,6 +18,7 @@ struct OutboundLiveLocationStartDTO: Codable, Sendable, Equatable {
     let durationMinutes: Int
     /// Epoch millis.
     let expiresAt: Double
+    var sessionId: String = CurrentSessionInfo.shared.sessionId
 }
 
 /// Published to `live-shares/{shareId}/location` every few seconds.
@@ -40,6 +41,7 @@ struct OutboundLiveLocationTickDTO: Codable, Sendable, Equatable {
     /// was lost, rather than dropping every position that follows it.
     let conversationId: String?
     let codeMessage: String?
+    var sessionId: String = CurrentSessionInfo.shared.sessionId
 }
 
 /// Published to `live-shares/{shareId}/stop`, with the final position when one
@@ -50,6 +52,7 @@ struct OutboundLiveLocationStopDTO: Codable, Sendable, Equatable {
     let lat: Double?
     let lng: Double?
     let accuracy: Double?
+    var sessionId: String = CurrentSessionInfo.shared.sessionId
 }
 
 // ─────────────────────────────────────────────────────────────

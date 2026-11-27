@@ -58,6 +58,7 @@ final class DiscussionMapper: DiscussionMapperProtocol {
             count: grdb.unreadCount,
             setting: UserConversationSetting(
                 isPinned: grdb.isPinned,
+                pinnedAt: grdb.pinnedAt,
                 isArchived: grdb.isArchived
             )
         )

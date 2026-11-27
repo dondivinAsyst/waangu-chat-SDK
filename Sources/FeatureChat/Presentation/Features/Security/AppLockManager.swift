@@ -184,7 +184,7 @@
 //                    .font(.headline)
 //                    .padding(.horizontal, 32)
 //                    .padding(.vertical, 14)
-//                    .background(AppColors.primary)
+//                    .background(ChatColors.primary)
 //                    .foregroundStyle(.white)
 //                    .clipShape(Capsule())
 //                }
@@ -222,7 +222,7 @@
 //                                Spacer()
 //                                if lockManager.timeout == timeout {
 //                                    Image(systemName: "checkmark")
-//                                        .foregroundStyle(AppColors.primary)
+//                                        .foregroundStyle(ChatColors.primary)
 //                                }
 //                            }
 //                        }

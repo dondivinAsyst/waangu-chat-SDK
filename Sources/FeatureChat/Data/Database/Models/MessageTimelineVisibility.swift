@@ -15,6 +15,7 @@ enum MessageTimelineVisibility {
     static func isVisible(_ model: MessageModel) -> Bool {
         (!model.isDeleted || model.isDeletedForAll)
             && !ConversationSystemRecord.isStoredRecord(model)
+            && !MessageExpiry.hasExpired(model)
     }
 
     static func filterVisible(_ models: [MessageModel]) -> [MessageModel] {

@@ -51,7 +51,7 @@ struct GroupPendingJoinRequestsView: View {
                 navigationCoord.pop()
             } label: {
                 Image(systemName: "chevron.backward")
-                    .foregroundColor(AppColors.primary)
+                    .foregroundColor(ChatColors.primary)
             }
 
             Spacer()
@@ -140,7 +140,7 @@ struct GroupPendingJoinRequestsView: View {
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
-                .tint(AppColors.primary)
+                .tint(ChatColors.primary)
                 .disabled(isBusy)
             }
         }

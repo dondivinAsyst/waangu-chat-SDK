@@ -148,7 +148,7 @@ class TextInputToolbarAreaView: UIView {
         
         // Camera Button
         cameraButton.setImage(UIImage(systemName: "camera.fill"), for: .normal)
-        cameraButton.tintColor = UIColor(AppColors.primary)
+        cameraButton.tintColor = UIColor(ChatColors.primary)
         cameraButton.addTarget(self, action: #selector(openCamera), for: .touchUpInside)
         // A long press records a video note instead. Recognising it cancels the
         // button's touch, so the tap does not open the camera as well.
@@ -159,14 +159,14 @@ class TextInputToolbarAreaView: UIView {
         addSubview(cameraButton)
 
         paymentButton.setImage(UIImage(systemName: "creditcard"), for: .normal)
-        paymentButton.tintColor = UIColor(AppColors.primary)
+        paymentButton.tintColor = UIColor(ChatColors.primary)
         paymentButton.accessibilityIdentifier = "chat.payments"
         paymentButton.addTarget(self, action: #selector(openPayments), for: .touchUpInside)
         addSubview(paymentButton)
 
         // Plus Button
         plusButton.setImage(UIImage(systemName: "plus"), for: .normal)
-        plusButton.tintColor = UIColor(AppColors.primary)
+        plusButton.tintColor = UIColor(ChatColors.primary)
         plusButton.addTarget(self, action: #selector(showActionSheet), for: .touchUpInside)
         addSubview(plusButton)
         
@@ -379,7 +379,7 @@ class TextInputToolbarAreaView: UIView {
             cameraWidth?.constant = 30
             UIView.animate(withDuration: 0.25) {
                 self.audioRecordButton.alpha = 1
-                self.audioRecordButton.buttonColor = UIColor(AppColors.primary)
+                self.audioRecordButton.buttonColor = UIColor(ChatColors.primary)
                 self.actionButton.alpha = 0
                 self.cameraButton.alpha = 1
                 self.layoutIfNeeded()
@@ -400,7 +400,7 @@ class TextInputToolbarAreaView: UIView {
                 self.actionButton.alpha = 1
                 self.actionButton.setImage(UIImage(systemName: "arrow.up"), for: .normal)
                 self.actionButton.tintColor = .white
-                self.actionButton.backgroundColor = UIColor(AppColors.primary)
+                self.actionButton.backgroundColor = UIColor(ChatColors.primary)
                 self.actionButton.layer.cornerRadius = 18
             }
         }
@@ -413,6 +413,17 @@ class TextInputToolbarAreaView: UIView {
 
     @objc private func openCamera() {
         onOpenCamera?()
+    }
+
+    /// Text set from outside — an edit starting, the composer cleared — rather
+    /// than typed. A programmatic write does not run `textViewDidChange`, so the
+    /// placeholder and the mic/send swap are brought up to date here.
+    /// `onTextChanged` is deliberately not called: it would publish a typing
+    /// indicator and a draft for text the user never typed.
+    func applyExternalText(_ text: String) {
+        textField.text = text
+        placeholderLabel.isHidden = !text.isEmpty
+        updateActionButton()
     }
 
     @objc private func actionButtonTapped() {
@@ -529,11 +540,11 @@ final class ReplyViewContainer: UIView {
         layer.cornerRadius = 10
         clipsToBounds = true
         
-        colorBar.backgroundColor = UIColor(AppColors.primary)
+        colorBar.backgroundColor = UIColor(ChatColors.primary)
         colorBar.layer.cornerRadius = 2
         
         senderLabel.font = .systemFont(ofSize: 14, weight: .semibold)
-        senderLabel.textColor = UIColor(AppColors.primary)
+        senderLabel.textColor = UIColor(ChatColors.primary)
         senderLabel.text = msg.isSentByMe ? "You" : msg.senderName
         
         let replyContent = makeReplyContentView(msg)

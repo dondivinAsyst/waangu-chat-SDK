@@ -28,6 +28,26 @@ public struct ConversationSyncDataDTO: Codable {
     let serverTime: String
     let nextSinceCursor: String?
     let changedConversations: [ChangedConversationDTO]
+    /// Paging (contract V4 §4): the server sends these inside `data`. While
+    /// `hasMore`, ask again with the same `since` and `cursor = nextCursor`.
+    let hasMore: Bool?
+    let nextCursor: String?
+    /// Where the next sync starts, in server time (a few seconds before
+    /// `serverTime`, so changes written at the edge are not skipped).
+    let nextSince: String?
+    /// Conversations this account no longer sees (sync contract): left or
+    /// removed from the group (`NO_LONGER_MEMBER`) or `DELETED`. Sent on the
+    /// first page of a round; the client deletes them locally.
+    let removedConversations: [RemovedConversationDTO]?
+}
+
+// MARK: - Removed Conversation
+
+public struct RemovedConversationDTO: Codable {
+    let conversationId: String
+    /// `NO_LONGER_MEMBER` or `DELETED`. Both mean the same thing here: the
+    /// conversation leaves this device.
+    let reason: String?
 }
 
 // MARK: - Changed Conversation
@@ -42,7 +62,12 @@ public struct ChangedConversationDTO: Codable {
     let peer: PeerInfoDTO?  // Only present for DIRECT conversations
     let lastActivityAt: String
     let messages: InboundMessageDTO?  // ✅ REUSE existing message DTO
-    let userState: UserConversationStateDTO
+    /// Optional by contract: "a missing field must never make the client fail".
+    /// Required here, one conversation without it failed the whole page.
+    let userState: UserConversationStateDTO?
+    /// Disappearing messages: the conversation's timer in seconds, shared by
+    /// every member (not part of `userState`); 0 = off.
+    let disappearingMessagesSeconds: Int?
     let changeType: String  // "CREATED" or "UPDATED"
 }
 
@@ -62,7 +87,8 @@ extension ChangedConversationDTO {
         displayAvatar = try container.decodeIfPresent(String.self, forKey: .displayAvatar)
         peer = try container.decodeIfPresent(PeerInfoDTO.self, forKey: .peer)
         lastActivityAt = try container.decode(String.self, forKey: .lastActivityAt)
-        userState = try container.decode(UserConversationStateDTO.self, forKey: .userState)
+        userState = try container.decodeIfPresent(UserConversationStateDTO.self, forKey: .userState)
+        disappearingMessagesSeconds = try? container.decodeIfPresent(Int.self, forKey: .disappearingMessagesSeconds)
         changeType = try container.decode(String.self, forKey: .changeType)
         do {
             messages = try container.decodeIfPresent(InboundMessageDTO.self, forKey: .messages)
@@ -76,10 +102,17 @@ extension ChangedConversationDTO {
 
 // MARK: - User Conversation State
 
+/// Per-user state of a conversation (sync contract). Every field is optional.
 public struct UserConversationStateDTO: Codable {
     let pinned: Bool?
+    /// UTC time `pinned` last became true; absent when not pinned. Pinned
+    /// conversations sort by it, newest first, the same on every device.
+    let pinnedAt: String?
     let archived: Bool?
+    /// Mute active at the time of the answer. The server decides when a dated
+    /// mute ends: the client never compares `muteUntil` with the phone's clock.
     let muted: Bool?
+    /// End of the mute; absent with `muted: true` = mute without limit.
     let muteUntil: String?
     let lastReadMessageId: String?
     let unreadCount: Int?
@@ -103,11 +136,20 @@ public struct MessageSyncResponseDTO: Codable {
     let success: Bool
     let data: MessageSyncDataDTO?
     let timestamp: String?
+    /// Paging of `feed/sync` (contract v4): while true, ask again with `since = nextSince`. The contract
+    /// does not say whether these sit here or in `data`: both are read.
+    let hasMore: Bool?
+    let nextSince: String?
+    /// Page cursor while `hasMore` (sync contract, common rule): sent back with the same `since`.
+    let nextCursor: String?
 }
 
 public struct MessageSyncDataDTO: Codable {
     let items: [TimelineItemDTO]  // Timeline-based structure
     let count: Int?
+    let hasMore: Bool?
+    let nextSince: String?
+    let nextCursor: String?
 }
 
 // MARK: - Timeline Item
@@ -139,17 +181,28 @@ public struct TimelineMessageDTO: Codable {
     let isMoney: Bool?
     let transactionId: String?
     let isMessageSystem: Bool?
+    /// `PRODUCT` or `STOREFRONT` on a business share (backend A5); absent otherwise.
+    let commerceShare: String?
     let conversationSequence: Int?
     let forwardedMessageId: String?
     let encryptedContent: String?
     let encrypted: Bool?
     let sentAt: String
     let deleted: Bool?
+    /// Disappearing messages: when the message disappears; absent when the timer was off.
+    let expiresAt: WireTimestamp?
     let pinned: Bool?
     let starred: Bool?
     let reported: Bool?
     let deliveries: [MessageDeliveryDTO]?
     let reads: [MessageReadDTO]?
+    /// MESSENGER-16.4 — every member has read / received it. In a group `status`
+    /// is READ after one reader; these say whether everyone did.
+    let readByAll: Bool?
+    let deliveredToAll: Bool?
+    /// MESSENGER-07.5 — a voice note's duration and levels (0–100), returned as sent.
+    let mediaDurationMs: Int64?
+    let waveform: [Int]?
     let reactions: [MessageReactionDTO]?
 }
 
@@ -169,4 +222,23 @@ public struct MessageReactionDTO: Codable {
     let userId: String?
     let reaction: String?
     let reactedAt: String?
+}
+
+// MARK: - Starred messages (MESSENGER-05.7)
+
+/// `GET /api/v1/me/starred-messages`, latest first, paged by cursor.
+///
+/// Each item's `message` is not decoded: its shape is not documented, and the
+/// message itself is read from this phone's store by `codeMessage`.
+public struct StarredMessagesResponseDTO: Codable {
+    let success: Bool?
+    let data: [StarredMessageItemDTO]?
+    let nextCursor: String?
+    let hasMore: Bool?
+}
+
+public struct StarredMessageItemDTO: Codable {
+    let conversationId: String?
+    let codeMessage: String?
+    let starredAt: String?
 }

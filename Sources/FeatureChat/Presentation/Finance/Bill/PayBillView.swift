@@ -299,7 +299,7 @@ struct PayBillView: View {
                 ) {
                     Text(FinanceStrings.sendQuoteLimited)
                         .font(.footnote)
-                        .foregroundStyle(AppColors.subtitleGray)
+                        .foregroundStyle(ChatColors.secondaryText)
                 }
                 CustomButton(title: FinanceStrings.sendConfirm,
                              icon: "arrow.up.right", iconPosition: .trailing) {
@@ -356,7 +356,7 @@ struct PayBillView: View {
             FinanceWarningAnimation()
                 .frame(width: 112, height: 112)
                 .accessibilityHidden(true)
-            Text(text).font(.subheadline).foregroundStyle(AppColors.subtitleGray)
+            Text(text).font(.subheadline).foregroundStyle(ChatColors.secondaryText)
                 .multilineTextAlignment(.center).padding(.horizontal, 40)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -399,7 +399,7 @@ struct PayBillView: View {
         HStack(spacing: 9) {
             Image(systemName: "magnifyingglass")
                 .font(.system(size: 16))
-                .foregroundStyle(AppColors.subtitleGray)
+                .foregroundStyle(ChatColors.secondaryText)
 
             TextField(FinanceStrings.billSearch, text: $search)
                 .font(.system(size: 16))
@@ -409,7 +409,7 @@ struct PayBillView: View {
                 Button { search = "" } label: {
                     Image(systemName: "xmark.circle.fill")
                         .font(.system(size: 15))
-                        .foregroundStyle(AppColors.subtitleGray.opacity(0.7))
+                        .foregroundStyle(ChatColors.secondaryText.opacity(0.7))
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(FinanceStrings.close)
@@ -417,7 +417,7 @@ struct PayBillView: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 11)
-        .background(AppColors.cardBackground, in: Capsule())
+        .background(ChatColors.cardBackground, in: Capsule())
         .padding(.horizontal, 16)
         .padding(.top, 12)
         .padding(.bottom, 4)
@@ -638,7 +638,7 @@ struct PayBillView: View {
     private func singlePageForm(_ biller: BillerForm, _ dynamic: DynamicBiller,
                                 groups: [FieldGroup]) -> some View {
         FinancePage {
-            Text(biller.name).font(.headline).foregroundStyle(AppColors.subtitleGray)
+            Text(biller.name).font(.headline).foregroundStyle(ChatColors.secondaryText)
             // Les champs partagés de l'app (`CustomTextField`) : libellé,
             // erreur en ligne, bordure — pas un `TextField` refait ici.
             //
@@ -651,11 +651,11 @@ struct PayBillView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(section.title)
                             .font(.system(size: 15, weight: .semibold))
-                            .foregroundStyle(AppColors.textPrimary)
+                            .foregroundStyle(ChatColors.primaryText)
                         if !section.detail.isEmpty {
                             Text(section.detail)
                                 .font(.footnote)
-                                .foregroundStyle(AppColors.subtitleGray)
+                                .foregroundStyle(ChatColors.secondaryText)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     }
@@ -730,7 +730,7 @@ struct PayBillView: View {
                 keyboardType: kind.keyboard,
                 autocapitalization: .never,
                 // Finance : une seule couleur — l'erreur se dit par le texte.
-                errorTint: AppColors.primary,
+                errorTint: ChatColors.primary,
                 text: value
             )
             // Une référence ou un numéro ne se corrigent pas : l'autocorrection
@@ -753,7 +753,7 @@ struct PayBillView: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text(field.isRequired ? field.label : "\(field.label) (\(FinanceStrings.optional))")
                     .font(.footnote.weight(.semibold))
-                    .foregroundStyle(AppColors.primary)
+                    .foregroundStyle(ChatColors.primary)
                     .padding(.leading, 10)
                 Menu {
                     ForEach(field.allowedValues, id: \.self) { option in
@@ -766,17 +766,17 @@ struct PayBillView: View {
                     HStack {
                         Text(selected.isEmpty ? FinanceStrings.billFieldChoose
                                               : LiveBillPaying.optionLabel(selected))
-                            .foregroundStyle(selected.isEmpty ? AppColors.subtitleGray : AppColors.textPrimary)
+                            .foregroundStyle(selected.isEmpty ? ChatColors.secondaryText : ChatColors.primaryText)
                         Spacer()
                         Image(systemName: "chevron.up.chevron.down")
                             .font(.footnote)
-                            .foregroundStyle(AppColors.subtitleGray)
+                            .foregroundStyle(ChatColors.secondaryText)
                     }
                     .padding(.horizontal, 12)
                     .frame(height: 48)
                     .background(
                         RoundedRectangle(cornerRadius: 12)
-                            .stroke(AppColors.separator, lineWidth: 1)
+                            .stroke(ChatColors.separator, lineWidth: 1)
                     )
                 }
                 .accessibilityLabel(field.label)
@@ -806,7 +806,7 @@ struct PayBillView: View {
                 VStack(alignment: .leading, spacing: DesignTokens.spacingS) {
                     Text(FinanceStrings.amount)
                         .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(AppColors.subtitleGray)
+                        .foregroundStyle(ChatColors.secondaryText)
                     HStack(spacing: 8) {
                         TextField("0", text: $amountText).keyboardType(.decimalPad)
                             .font(.system(size: 26, weight: .semibold))
@@ -814,17 +814,17 @@ struct PayBillView: View {
                             .accessibilityLabel(FinanceStrings.amount)
                         Text(bill.currency)
                             .font(.system(size: 17, weight: .medium))
-                            .foregroundStyle(AppColors.subtitleGray)
+                            .foregroundStyle(ChatColors.secondaryText)
                     }
                     Text(FinanceStrings.billPartialHint)
-                        .font(.footnote).foregroundStyle(AppColors.subtitleGray)
+                        .font(.footnote).foregroundStyle(ChatColors.secondaryText)
                 }
                 .padding(16)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(AppColors.cardBackground,
+                .background(ChatColors.cardBackground,
                             in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .stroke(AppColors.separator.opacity(0.45), lineWidth: 0.5))
+                    .stroke(ChatColors.separator.opacity(0.45), lineWidth: 0.5))
             }
         } actions: {
             // Le montant sur le bouton : ce qu'on confirme se lit sur ce qu'on
@@ -1015,12 +1015,12 @@ private struct BillerCategoryTile: View {
                         .frame(width: 42, height: 42)
                     Image(systemName: symbol)
                         .font(.system(size: 19, weight: .medium))
-                        .foregroundStyle(isOpen ? tint : AppColors.subtitleGray)
+                        .foregroundStyle(isOpen ? tint : ChatColors.secondaryText)
                 }
 
                 Text(category.name)
                     .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(isOpen ? AppColors.textPrimary : AppColors.subtitleGray)
+                    .foregroundStyle(isOpen ? ChatColors.primaryText : ChatColors.secondaryText)
                     .multilineTextAlignment(.leading)
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
@@ -1029,18 +1029,18 @@ private struct BillerCategoryTile: View {
                      ? FinanceStrings.billerCount(category.billerForms.count)
                      : FinanceStrings.billNoBillerInCategory)
                     .font(.system(size: 12))
-                    .foregroundStyle(AppColors.subtitleGray)
+                    .foregroundStyle(ChatColors.secondaryText)
                     .lineLimit(1)
 
                 Spacer(minLength: 0)
             }
             .padding(14)
             .frame(maxWidth: .infinity, minHeight: 124, alignment: .topLeading)
-            .background(AppColors.cardBackground,
+            .background(ChatColors.cardBackground,
                         in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .stroke(AppColors.separator.opacity(0.45), lineWidth: 0.5)
+                    .stroke(ChatColors.separator.opacity(0.45), lineWidth: 0.5)
             )
             .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
@@ -1082,22 +1082,22 @@ private struct BillReceiptCard: View {
     var body: some View {
         VStack(spacing: 0) {
             header
-            Divider().overlay(AppColors.separator.opacity(0.5))
+            Divider().overlay(ChatColors.separator.opacity(0.5))
                 .padding(.horizontal, 16)
             amount
             if !rows.isEmpty {
-                Divider().overlay(AppColors.separator.opacity(0.5))
+                Divider().overlay(ChatColors.separator.opacity(0.5))
                     .padding(.horizontal, 16)
                 VStack(spacing: 10) {
                     ForEach(rows, id: \.label) { row in
                         HStack {
                             Text(row.label)
                                 .font(.system(size: 14))
-                                .foregroundStyle(AppColors.subtitleGray)
+                                .foregroundStyle(ChatColors.secondaryText)
                             Spacer(minLength: 12)
                             Text(row.value)
                                 .font(.system(size: 14, weight: .medium))
-                                .foregroundStyle(AppColors.textPrimary)
+                                .foregroundStyle(ChatColors.primaryText)
                                 .multilineTextAlignment(.trailing)
                         }
                     }
@@ -1106,10 +1106,10 @@ private struct BillReceiptCard: View {
             }
             if bill.isStale() { staleNotice }
         }
-        .background(AppColors.cardBackground,
+        .background(ChatColors.cardBackground,
                     in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous)
-            .stroke(AppColors.separator.opacity(0.45), lineWidth: 0.5))
+            .stroke(ChatColors.separator.opacity(0.45), lineWidth: 0.5))
     }
 
     private var header: some View {
@@ -1125,14 +1125,14 @@ private struct BillReceiptCard: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(biller.name)
                     .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(AppColors.textPrimary)
+                    .foregroundStyle(ChatColors.primaryText)
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
                 // Le libellé client arrive masqué du serveur — il est rendu
                 // tel quel, jamais complété ni démasqué.
                 Text(bill.customerLabel)
                     .font(.system(size: 13))
-                    .foregroundStyle(AppColors.subtitleGray)
+                    .foregroundStyle(ChatColors.secondaryText)
                     .lineLimit(1)
             }
             Spacer(minLength: 0)
@@ -1144,13 +1144,13 @@ private struct BillReceiptCard: View {
         VStack(spacing: 4) {
             Text(FinanceStrings.billAmountDue)
                 .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(AppColors.subtitleGray)
+                .foregroundStyle(ChatColors.secondaryText)
             Text(AmountEntry.format(bill.amountDue, bill.currency))
                 .font(.system(size: 34, weight: .bold))
                 .monospacedDigit()
                 .minimumScaleFactor(0.6)
                 .lineLimit(1)
-                .foregroundStyle(AppColors.primary)
+                .foregroundStyle(ChatColors.primary)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 20)
@@ -1219,9 +1219,9 @@ enum BillerAppearance {
         case let key where key.contains("tv") || key.contains("media"):
             return ("play.tv.fill", AppColors.shopping)
         case let key where key.contains("tax") || key.contains("gov"):
-            return ("building.columns.fill", AppColors.primary)
+            return ("building.columns.fill", ChatColors.primary)
         default:
-            return ("doc.text.fill", AppColors.primary)
+            return ("doc.text.fill", ChatColors.primary)
         }
     }
 
@@ -1273,7 +1273,7 @@ private struct BillerCategorySheet: View {
                 } label: {
                     HStack(spacing: 12) {
                         Text(biller.name)
-                            .foregroundStyle(AppColors.textPrimary)
+                            .foregroundStyle(ChatColors.primaryText)
                         Spacer(minLength: 8)
                         Image(systemName: "chevron.right")
                             .font(.caption.weight(.semibold))
@@ -1311,22 +1311,22 @@ private struct MandateRow: View {
         HStack(spacing: 12) {
             ZStack {
                 Circle()
-                    .fill(AppColors.primary.opacity(0.12))
+                    .fill(ChatColors.primary.opacity(0.12))
                     .frame(width: 40, height: 40)
                 Image(systemName: "arrow.triangle.2.circlepath")
                     .font(.system(size: 17, weight: .medium))
-                    .foregroundStyle(AppColors.primary)
+                    .foregroundStyle(ChatColors.primary)
             }
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(mandate.creditorDisplayName)
                     .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(AppColors.textPrimary)
+                    .foregroundStyle(ChatColors.primaryText)
                     .lineLimit(1)
 
                 Text(subtitle)
                     .font(.system(size: 13))
-                    .foregroundStyle(AppColors.subtitleGray)
+                    .foregroundStyle(ChatColors.secondaryText)
                     .lineLimit(1)
             }
 
@@ -1335,12 +1335,12 @@ private struct MandateRow: View {
             if let cap = mandate.maxAmount {
                 Text(Self.format(cap))
                     .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(AppColors.textPrimary)
+                    .foregroundStyle(ChatColors.primaryText)
             }
         }
         .padding(14)
         .frame(maxWidth: .infinity)
-        .background(AppColors.cardBackground,
+        .background(ChatColors.cardBackground,
                     in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .accessibilityElement(children: .combine)
     }

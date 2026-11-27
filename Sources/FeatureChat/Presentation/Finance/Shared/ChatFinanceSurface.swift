@@ -236,3 +236,21 @@ public struct ChatFinanceSurface: Sendable {
         self.reversals = reversals
     }
 }
+
+// MARK: - Entrées montrées dans le Hub
+
+extension ChatFinanceSurface {
+
+    /// Les entrées du catalogue que ce client peut réellement servir.
+    ///
+    /// Le serveur peut proposer `PAYMENT_LINKS` alors que ce client n'a aucune
+    /// route pour lister ni révoquer un lien : l'écran n'aurait que « service
+    /// indisponible » à dire. L'entrée est alors retirée — les liens restent
+    /// émis depuis une carte de demande et ouverts au scanner.
+    ///
+    /// Un seul point, appelé par chaque écran qui lit le catalogue.
+    func hubEntries(_ entries: [FinanceCatalogEntry]) -> [FinanceCatalogEntry] {
+        guard !paymentLinks.listsIssuedLinks else { return entries }
+        return entries.filter { $0.kind != .paymentLinks }
+    }
+}

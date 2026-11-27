@@ -274,7 +274,7 @@ struct CashOutView: View {
             ) {
                 Text(FinanceStrings.cashOutSecrecy)
                     .font(.footnote)
-                    .foregroundStyle(AppColors.subtitleGray)
+                    .foregroundStyle(ChatColors.secondaryText)
             }
 
             CustomButton(title: FinanceStrings.sendContinue) {
@@ -386,7 +386,7 @@ struct CashOutView: View {
                 ) {
                     Text(FinanceStrings.cashOutTokenLater)
                         .font(.footnote)
-                        .foregroundStyle(AppColors.subtitleGray)
+                        .foregroundStyle(ChatColors.secondaryText)
                 }
                 CustomButton(title: FinanceStrings.sendConfirm,
                              icon: "arrow.up.right", iconPosition: .trailing) {
@@ -422,7 +422,7 @@ struct CashOutView: View {
                     CustomTextField(
                         label: FinanceStrings.cashOutAgentID, placeholder: "",
                         errorMessage: nil, autocapitalization: .never,
-                        errorTint: AppColors.primary, text: $agentIDText
+                        errorTint: ChatColors.primary, text: $agentIDText
                     )
                     .autocorrectionDisabled()
                 }
@@ -586,25 +586,25 @@ struct CashOutCodeCard: View {
         VStack(spacing: 8) {
             Text(FinanceStrings.cashOutCodeLabel)
                 .font(.caption)
-                .foregroundStyle(AppColors.subtitleGray)
+                .foregroundStyle(ChatColors.secondaryText)
             Text(token.code)
                 .font(.system(size: 32, weight: .bold, design: .monospaced))
                 .textSelection(.enabled)
                 .minimumScaleFactor(0.5)
                 .lineLimit(1)
-                .foregroundStyle(AppColors.primary)
+                .foregroundStyle(ChatColors.primary)
             if let expiry = token.expiresAt {
                 Text(FinanceStrings.cashOutCodeExpires(
                     expiry.formatted(date: .omitted, time: .shortened)))
                     .font(.footnote)
-                    .foregroundStyle(AppColors.subtitleGray)
+                    .foregroundStyle(ChatColors.secondaryText)
             }
             // Le mot du serveur, tel quel : « Shown once — hashed at rest.
             // Token consume ≠ financial finality. »
             if let message = token.message, !message.isEmpty {
                 Text(message)
                     .font(.footnote)
-                    .foregroundStyle(AppColors.subtitleGray)
+                    .foregroundStyle(ChatColors.secondaryText)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 2)
@@ -612,9 +612,9 @@ struct CashOutCodeCard: View {
         }
         .frame(maxWidth: .infinity)
         .padding(18)
-        .background(AppColors.cardBackground,
+        .background(ChatColors.cardBackground,
                     in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
-            .stroke(AppColors.primary.opacity(0.25), lineWidth: 1))
+            .stroke(ChatColors.primary.opacity(0.25), lineWidth: 1))
     }
 }

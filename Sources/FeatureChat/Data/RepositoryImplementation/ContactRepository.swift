@@ -111,16 +111,21 @@ class ContactsRepository: ContactsRepositoryProtocol, ObservableObject {
                 isWaanguUser: true,
                 isTitle: false,
                 onlineStatus: UserOnline(status: .offline, lastSeen: "Never", userId: contact.userId),
-                image: nil,
+                // The server's profile photo: it was dropped here, so no contact
+                // ever had an avatar, and each sync wiped the one stored before.
+                image: contact.image,
                 bio: contact.bio ?? "Hey there! I am using Waangu Chat",
                 name: contact.userName,
                 phone: contact.phone,
-                isBlocked: contact.isBlocked ?? false
+                isBlocked: contact.isBlocked ?? false,
+                typeUser: contact.typeUser
             )
         }
       
         // Replace all local contacts with server response (server is source of truth)
         try await localDataSource.replaceAllContacts(serverContacts)
+        // The inbox reads names and photos from these rows: rebuild it.
+        NotificationCenter.default.post(name: .discussionsShouldRefresh, object: nil)
 
         return try await fetchContacts()
     }
@@ -172,11 +177,13 @@ class ContactsRepository: ContactsRepositoryProtocol, ObservableObject {
                     isWaanguUser: true,
                     isTitle: false,
                     onlineStatus: UserOnline(status: .offline, lastSeen: "Never", userId: contact.userId),
-                    image: nil,
+                    // The server's profile photo, as in the full sync above.
+                    image: contact.image,
                     bio: contact.bio ?? "Hey there! I am using Waangu Chat",
                     name: contact.userName,
                     phone: contact.phone,
-                    isBlocked: contact.isBlocked ?? false
+                    isBlocked: contact.isBlocked ?? false,
+                    typeUser: contact.typeUser
                 )
             }
             
@@ -185,6 +192,8 @@ class ContactsRepository: ContactsRepositoryProtocol, ObservableObject {
                 toAddOrUpdate: serverContacts,
                 toDeleteIds: changes.deleted
             )
+            // The inbox reads names and photos from these rows: rebuild it.
+            NotificationCenter.default.post(name: .discussionsShouldRefresh, object: nil)
             
             // 8. Persist sync state ONLY for contacts that were successfully synced.
             // Failed contacts stay dirty so the next refresh will retry them.

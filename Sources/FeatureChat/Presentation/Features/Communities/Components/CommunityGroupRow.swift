@@ -37,7 +37,7 @@ struct CommunityGroupRow: View {
                     if group.isAnnouncementGroup {
                         Image(systemName: "megaphone.fill")
                             .font(.caption2)
-                            .foregroundStyle(AppColors.primary)
+                            .foregroundStyle(ChatColors.primary)
                     }
                 }
 
@@ -57,7 +57,7 @@ struct CommunityGroupRow: View {
                 VStack(alignment: .trailing, spacing: 6) {
                     Text(preview.time)
                         .font(.caption)
-                        .foregroundStyle(preview.unreadCount > 0 ? AppColors.primary : .secondary)
+                        .foregroundStyle(preview.unreadCount > 0 ? ChatColors.primary : .secondary)
 
                     if preview.unreadCount > 0 {
                         Text("\(preview.unreadCount)")
@@ -65,7 +65,7 @@ struct CommunityGroupRow: View {
                             .foregroundStyle(AppColors.white)
                             .padding(.horizontal, 6)
                             .padding(.vertical, 2)
-                            .background(AppColors.primary)
+                            .background(ChatColors.primary)
                             .clipShape(Capsule())
                     }
                 }

@@ -57,7 +57,8 @@ public final class ChannelRoomViewModel: ObservableObject, ForwardMessageSource 
     private let voiceAttachments = ChatRoomVoiceAttachmentStore()
     /// Built once the conversation is known — it is keyed on that id.
     private var composer: ConversationMessageComposer?
-    private lazy var forwarding = MessageForwardingService(sendMessage: roomUseCases.sendMessage)
+    private lazy var forwarding = MessageForwardingService(sendMessage: roomUseCases.sendMessage,
+                                                           forwardOnServer: roomUseCases.forwardMessages)
 
     public init(
         channelId: String,
@@ -436,7 +437,7 @@ public final class ChannelRoomViewModel: ObservableObject, ForwardMessageSource 
         let trimmed = caption?.trimmingCharacters(in: .whitespacesAndNewlines)
         let note = (trimmed?.isEmpty ?? true) ? nil : trimmed
 
-        await forwarding.forward(messages, to: targets, caption: note)
+        await forwarding.forward(messages, to: targets, caption: note, from: conversationId)
 
         if targets.contains(where: \.isStatus) {
             await postToStatus(messages, caption: note, poster: statusPoster)

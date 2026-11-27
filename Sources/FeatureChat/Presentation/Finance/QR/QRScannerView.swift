@@ -238,9 +238,9 @@ struct QRScannerView: View {
             } label: {
                 Image(systemName: torchIsOn ? "bolt.fill" : "bolt.slash.fill")
                     .font(.system(size: 20, weight: .semibold))
-                    .foregroundStyle(torchIsOn ? AppColors.primary : Color.white)
+                    .foregroundStyle(torchIsOn ? ChatColors.primary : Color.white)
                     .frame(width: 52, height: 52)
-                    .background(torchIsOn ? Color.white : AppColors.primary, in: Circle())
+                    .background(torchIsOn ? Color.white : ChatColors.primary, in: Circle())
                     .overlay(Circle().stroke(Color.white.opacity(0.4), lineWidth: 1))
             }
             .buttonStyle(.plain)
@@ -284,7 +284,7 @@ struct QRScannerView: View {
                             Text(qr.counterparty.displayName).font(.body.weight(.medium))
                             if qr.counterparty.verification.showsTrustBadge {
                                 Image(systemName: "checkmark.seal.fill")
-                                    .font(.caption).foregroundStyle(AppColors.primary)
+                                    .font(.caption).foregroundStyle(ChatColors.primary)
                             }
                         }
                         if qr.counterparty.verification.warrantsWarning {

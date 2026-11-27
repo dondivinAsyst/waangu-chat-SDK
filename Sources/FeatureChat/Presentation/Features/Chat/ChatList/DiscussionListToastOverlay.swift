@@ -14,10 +14,10 @@ struct DiscussionListToastOverlay: ViewModifier {
             if let message, !message.isEmpty {
                 HStack(spacing: 8) {
                     Image(systemName: "checkmark.circle.fill")
-                        .foregroundColor(AppColors.primary)
+                        .foregroundColor(ChatColors.primary)
                     Text(message)
                         .font(.subheadline.weight(.medium))
-                        .foregroundColor(AppColors.textPrimary)
+                        .foregroundColor(ChatColors.primaryText)
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 12)

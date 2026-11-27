@@ -97,7 +97,7 @@ private struct ReactionTapEmojiButton: View {
                             .fill(Color(.systemGray5))
                             .overlay {
                                 Circle()
-                                    .stroke(AppColors.primary.opacity(0.55), lineWidth: 2)
+                                    .stroke(ChatColors.primary.opacity(0.55), lineWidth: 2)
                             }
                     }
                 }

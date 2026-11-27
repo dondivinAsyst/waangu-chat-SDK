@@ -15,10 +15,16 @@ final class ChatModuleTests: XCTestCase {
         XCTAssertFalse(ChatModule.standard.contains(.payments))
     }
 
+    /// Business is opt-in, like payments: a host that asks for the standard set gets none of it.
+    func test_standard_hasNoBusiness() {
+        XCTAssertFalse(ChatModule.standard.contains(.business))
+        XCTAssertTrue(ChatModule.all.contains(.business))
+    }
+
     /// Un appelant qui ne dit rien garde le comportement d'avant : tout.
     func test_all_isEveryModule() {
         XCTAssertEqual(ChatModule.all, Set(ChatModule.allCases))
-        XCTAssertEqual(ChatModule.allCases.count, 4)
+        XCTAssertEqual(ChatModule.allCases.count, 5)
     }
 
     // MARK: Onglets
@@ -53,6 +59,7 @@ final class ChatModuleTests: XCTestCase {
     func test_paymentsAreNotATab() {
         for tab in [Tab.updates, .calls, .communities, .chats, .settings] {
             XCTAssertNotEqual(tab.module, .payments)
+            XCTAssertNotEqual(tab.module, .business)
         }
     }
 }

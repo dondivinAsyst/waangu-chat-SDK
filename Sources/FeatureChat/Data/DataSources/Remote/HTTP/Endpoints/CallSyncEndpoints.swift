@@ -13,14 +13,16 @@ import WaanguNetworkKit
 
 public enum CallSyncEndpoints: APIEndpoint, EndpointPolicyProviding {
 
-    case syncCalls(since: Date?, limit: Int)
+    /// `cursor` is the page cursor of a previous answer with `hasMore`: sent
+    /// back with the same `since` (sync contract, common rule).
+    case syncCalls(since: Date?, limit: Int, cursor: String? = nil)
 
     // MARK: - APIEndpoint
 
     public var path: String {
         switch self {
         case .syncCalls:
-            return "/api/v1/me/calls/sync"
+            return "/chat-core/me/calls/sync"
         }
     }
 
@@ -30,11 +32,14 @@ public enum CallSyncEndpoints: APIEndpoint, EndpointPolicyProviding {
 
     public var parameters: [String: Any]? {
         switch self {
-        case .syncCalls(let since, let limit):
+        case .syncCalls(let since, let limit, let cursor):
             var params: [String: Any] = ["limit": limit]
             // Omitted on the first ever sync — no `since` means "everything".
             if let since {
                 params["since"] = LenientISO8601.string(from: since)
+            }
+            if let cursor, !cursor.isEmpty {
+                params["cursor"] = cursor
             }
             return params
         }

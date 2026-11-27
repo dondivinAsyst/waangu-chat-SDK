@@ -39,7 +39,8 @@ enum ChatRoomMessageActionCoordinator {
             guard let message, !message.isDeleted else { return (nil, nil, nil) }
             return (message.message.text, nil, nil)
 
-        case .edit:
+        case .edit, .star, .unstar, .pin, .unpin, .report:
+            // Handled by the view model: each needs the server, not a selection.
             return (nil, nil, nil)
 
         case .reply:

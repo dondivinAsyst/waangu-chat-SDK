@@ -68,7 +68,7 @@ struct CommunityInfoView: View {
                 Section {
                     Text(description)
                         .font(.subheadline)
-                        .foregroundStyle(AppColors.textPrimary)
+                        .foregroundStyle(ChatColors.primaryText)
                 }
             }
 
@@ -165,7 +165,7 @@ struct CommunityInfoView: View {
 
                 Text(viewModel.community?.name ?? "")
                     .font(.title3.weight(.semibold))
-                    .foregroundStyle(AppColors.textPrimary)
+                    .foregroundStyle(ChatColors.primaryText)
                     .multilineTextAlignment(.center)
 
                 Text(
@@ -186,7 +186,7 @@ struct CommunityInfoView: View {
     private func row(title: String, systemImage: String, detail: String) -> some View {
         HStack {
             Label(title, systemImage: systemImage)
-                .foregroundStyle(AppColors.textPrimary)
+                .foregroundStyle(ChatColors.primaryText)
 
             Spacer()
 

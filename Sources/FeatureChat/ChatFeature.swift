@@ -209,8 +209,29 @@ public final class ChatFeature: FeatureLoadable {
         return MessagesUseCases(repository: messagesRepository)
     }()
     
+    /// One `feed/sync` per conversation after a burst of events that the live
+    /// channel does not settle: a group read receipt (`readByAll`, MESSENGER-16.4)
+    /// and a server-made forward (MESSENGER-05.4).
+    private lazy var conversationSyncCoalescer: ConversationSyncCoalescer = {
+        let repository = discussionRepository
+        let logger = dependencies.logger
+        return ConversationSyncCoalescer { conversationId in
+            do {
+                _ = try await repository.syncConversationMessages(conversationId: conversationId,
+                                                                  since: nil, limit: 50)
+            } catch {
+                await logger.log("⚠️ feed/sync of \(conversationId) failed: \(error)", level: .error)
+            }
+        }
+    }()
+
     public lazy var discussionUseCases: DiscussionUseCasesProtocol = {
         return DiscussionUseCases(repository: discussionRepository)
+    }()
+
+    /// The Starred messages list (MESSENGER-05.7).
+    public lazy var loadStarredMessages: LoadStarredMessagesUseCaseProtocol = {
+        LoadStarredMessagesUseCase(repository: discussionRepository)
     }()
 
     private lazy var presenceRepository: PresenceRepositoryProtocol = {
@@ -226,6 +247,9 @@ public final class ChatFeature: FeatureLoadable {
         let objects = financialObjectUseCases
         let logger = dependencies.logger
         let projection = GRDBFinancialMessageProjection(store: dependencies.database)
+        // MESSENGER-16.4: a group read receipt never says whether everyone has
+        // read the message; the conversation's Projection copy (`readByAll`) does.
+        let groupReadSync = conversationSyncCoalescer
         return ChatSyncDelegate(
             fieldCrypto: dependencies.fieldEncryptionService,
             realtime: dependencies.realtime,
@@ -271,6 +295,9 @@ public final class ChatFeature: FeatureLoadable {
                     await ChatFeature.logCounterpartyReadRefusal(
                         result, reference: reference, trigger: "ISMONEY message received", logger: logger)
                 }
+            },
+            onGroupReadReceipt: { conversationId in
+                await groupReadSync.schedule(conversationId: conversationId)
             },
             metricsSink: dependencies.metricsSink
         )
@@ -549,8 +576,12 @@ public final class ChatFeature: FeatureLoadable {
             presenceRepository: presenceRepository,
             outbox: dependencies.chatOutbox,
             outboxInspector: chatOutboxInspector,
+            outboxMaintenance: dependencies.chatOutboxMaintenance,
             realtime: dependencies.realtime,
-            metricsSink: dependencies.metricsSink
+            metricsSink: dependencies.metricsSink,
+            syncConversation: { [coalescer = conversationSyncCoalescer] conversationId in
+                await coalescer.schedule(conversationId: conversationId)
+            }
         )
     }()
 
@@ -706,6 +737,427 @@ public final class ChatFeature: FeatureLoadable {
         )
     }()
 
+    // MARK: - Business (Identity)
+
+    private lazy var businessRepository: BusinessRepositoryProtocol = {
+        BusinessRepository(
+            remoteDataSource: HTTPBusinessIdentityDataSource(httpClient: dependencies.apiClient),
+            logger: dependencies.logger
+        )
+    }()
+
+    /// Who may see the Business layer. Every Business entry point asks it, together with
+    /// `enabledModules`; see `BusinessAccessPolicy`.
+    lazy var businessAccess: any BusinessAccessUseCaseProtocol = {
+        BusinessAccessUseCase(repository: businessRepository)
+    }()
+
+    /// Spaces, profile, locations and hours: what the Business screens call.
+    lazy var businessSpaces: any BusinessSpacesUseCasesProtocol = {
+        // The screens resolve their texts through TranslationKit; wired with the first use case.
+        BusinessLocalization.configure(dependencies.translationService)
+        return BusinessSpacesUseCases(repository: businessRepository, access: businessAccess)
+    }()
+
+    /// Team invitations, sent and received.
+    lazy var businessTeam: any BusinessTeamUseCasesProtocol = {
+        BusinessTeamUseCases(repository: businessRepository, access: businessAccess)
+    }()
+
+    /// What a buyer sees: the directory, a storefront and its places.
+    lazy var businessDiscovery: any BusinessDiscoveryUseCasesProtocol = {
+        BusinessLocalization.configure(dependencies.translationService)
+        return BusinessDiscoveryUseCases(repository: businessRepository)
+    }()
+
+    @MainActor
+    func makeBusinessDirectoryViewModel() -> BusinessDirectoryViewModel {
+        BusinessDirectoryViewModel(useCases: businessDiscovery)
+    }
+
+    @MainActor
+    func makeStorefrontViewModel(business: BusinessSummary) -> StorefrontViewModel {
+        let conversations = conversationBusiness
+        let messages = messagesRepository
+        return StorefrontViewModel(business: business, useCases: businessDiscovery,
+                            startConversation: { [weak self] id in
+                                guard let self else { throw BusinessError.unavailable }
+                                return try await self.conversationToWrite(to: business)
+                            },
+                            storefrontCart: StorefrontCartUseCase(
+                                conversationId: { [weak self] businessId in
+                                    let id = try await conversations.conversationId(withBusiness: businessId)
+                                    // Brings the conversation and its messages onto this device.
+                                    try? await self?.discussionRepository.performFullSync(limit: 50)
+                                    await self?.businessInbox.markConversation(id, writingTo: business)
+                                    return id
+                                },
+                                messages: { try await messages.fetchMessages($0) },
+                                cart: businessCart))
+    }
+
+    @MainActor
+    func makeStorefrontLocationViewModel(business: BusinessSummary, location: BusinessLocation) -> StorefrontLocationViewModel {
+        StorefrontLocationViewModel(business: business, location: location, useCases: businessDiscovery)
+    }
+
+    private lazy var commerceRepository: CommerceRepositoryProtocol = {
+        CommerceRepository(
+            remoteDataSource: HTTPCommerceIntegrationDataSource(httpClient: dependencies.apiClient),
+            logger: dependencies.logger
+        )
+    }()
+
+    private lazy var conversationCommerceRepository: ConversationCommerceRepositoryProtocol = {
+        ConversationCommerceRepository(
+            remoteDataSource: HTTPConversationCommerceDataSource(httpClient: dependencies.apiClient),
+            logger: dependencies.logger
+        )
+    }()
+
+    /// Sharing in a conversation, and the card of a share.
+    lazy var businessSharing: any BusinessSharingUseCasesProtocol = {
+        BusinessLocalization.configure(dependencies.translationService)
+        return BusinessSharingUseCases(repository: conversationCommerceRepository)
+    }()
+
+    /// The buyer's cart and order request, and the merchant's decision.
+    lazy var businessCart: any BusinessCartUseCasesProtocol = {
+        BusinessLocalization.configure(dependencies.translationService)
+        return BusinessCartUseCases(repository: conversationCommerceRepository)
+    }()
+
+    lazy var commerceStatistics: any CommerceStatisticsUseCasesProtocol = {
+        BusinessLocalization.configure(dependencies.translationService)
+        return CommerceStatisticsUseCases(repository: conversationCommerceRepository)
+    }()
+
+    /// Quick replies, tags, welcome and away messages, service hours, inbox views, my devices.
+    lazy var businessServiceDesk: any BusinessServiceDeskUseCasesProtocol = {
+        BusinessLocalization.configure(dependencies.translationService)
+        return BusinessServiceDeskUseCases(repository: BusinessServiceDeskRepository(
+            remote: HTTPBusinessServiceDeskDataSource(httpClient: dependencies.apiClient)))
+    }()
+
+    // MARK: Design v5 screens
+
+    @MainActor
+    func makeShareToConversationViewModel(business: BusinessSummary) -> ShareToConversationViewModel {
+        ShareToConversationViewModel(business: business, spaces: businessSpaces, inbox: businessInbox, sharing: businessSharing)
+    }
+
+    @MainActor
+    func makeAutoMessagesViewModel(business: BusinessSummary) -> AutoMessagesViewModel {
+        AutoMessagesViewModel(business: business, useCases: businessServiceDesk)
+    }
+
+    @MainActor
+    func makeRepliesViewModel(business: BusinessSummary) -> RepliesViewModel {
+        RepliesViewModel(business: business, useCases: businessServiceDesk)
+    }
+
+    @MainActor
+    func makeInboxViewsViewModel(business: BusinessSummary) -> InboxViewsViewModel {
+        InboxViewsViewModel(business: business, useCases: businessServiceDesk)
+    }
+
+    @MainActor
+    func makeAccessViewModel(business: BusinessSummary) -> AccessDevicesViewModel {
+        AccessDevicesViewModel(business: business, useCases: businessServiceDesk)
+    }
+
+    @MainActor
+    func makeCommerceStatisticsViewModel(business: BusinessSummary) -> CommerceStatisticsViewModel {
+        CommerceStatisticsViewModel(business: business, statistics: commerceStatistics, spaces: businessSpaces)
+    }
+
+    lazy var commerceConnection: any CommerceConnectionUseCasesProtocol = {
+        BusinessLocalization.configure(dependencies.translationService)
+        return CommerceConnectionUseCases(repository: commerceRepository)
+    }()
+
+    @MainActor
+    func makeCommerceConnectionViewModel(business: BusinessSummary) -> CommerceConnectionViewModel {
+        CommerceConnectionViewModel(business: business, useCases: commerceConnection)
+    }
+
+    /// Checkout, payment and tracking.
+    lazy var businessCheckout: any BusinessCheckoutUseCasesProtocol = {
+        BusinessLocalization.configure(dependencies.translationService)
+        return BusinessCheckoutUseCases(repository: conversationCommerceRepository)
+    }()
+
+    @MainActor
+    func makeCheckoutViewModel(conversationId: String, request: OrderRequest) -> CheckoutViewModel {
+        CheckoutViewModel(conversationId: conversationId, request: request, checkout: businessCheckout)
+    }
+
+    @MainActor
+    func makeMerchantTrackingViewModel(conversationId: String, requestId: String) -> MerchantTrackingViewModel {
+        MerchantTrackingViewModel(conversationId: conversationId, requestId: requestId, checkout: businessCheckout)
+    }
+
+    @MainActor
+    func makeOrderRequestViewModel(conversationId: String, sharedMessageId: String,
+                                   storefront: SharedStorefrontRef, addProductRef: String?,
+                                   initialRequest: OrderRequest? = nil) -> OrderRequestViewModel {
+        OrderRequestViewModel(conversationId: conversationId, sharedMessageId: sharedMessageId,
+                              storefront: storefront, addProductRef: addProductRef,
+                              initialRequest: initialRequest, cart: businessCart,
+                              providerLookup: { [catalog] code in await catalog.provider(code: code) })
+    }
+
+    @MainActor
+    func makeOrderEventViewModel(conversationId: String, requestId: String) -> OrderEventViewModel {
+        OrderEventViewModel(conversationId: conversationId, requestId: requestId, cart: businessCart)
+    }
+
+    /// A Business screen shown over a conversation, with its own navigation stack.
+    @MainActor
+    func makeBusinessModal(root: BusinessRoute,
+                           onOpenConversation: ((ConversationType) -> Void)? = nil) -> some View {
+        BusinessModalHost(feature: self, root: root, onOpenConversation: onOpenConversation)
+    }
+
+    /// The conversation to write to a business in. The server creates it once; it is then pulled
+    /// into the local chat list, because the room finds the other side from that list.
+    /// The conversation to write to a business in, on this device and named after the business.
+    func conversationToWrite(to business: BusinessSummary) async throws -> ConversationType {
+        let id = try await conversationBusiness.conversationId(withBusiness: business.id)
+        try? await discussionRepository.performFullSync(limit: 50)
+        await businessInbox.markConversation(id, writingTo: business)
+        return .businessRoom(conversationId: id, business: business)
+    }
+
+    private lazy var businessInboxRepository: BusinessInboxRepositoryProtocol = {
+        BusinessInboxRepository(
+            inbox: HTTPBusinessInboxDataSource(httpClient: dependencies.apiClient),
+            commerce: HTTPConversationCommerceDataSource(httpClient: dependencies.apiClient),
+            database: dependencies.database,
+            fieldCrypto: dependencies.fieldEncryptionService,
+            logger: dependencies.logger,
+            localDiscussions: localDiscussionDataSource)
+    }()
+
+    /// The conversations the room reads through a business's team inbox.
+    let teamConversations = TeamConversationRegistry()
+
+    /// The chats tab's coordinator, for the list row the team inbox draws (set by the chat flow).
+    weak var chatsTabCoordinator: ChatsTabCoordinator?
+
+    /// Opens a team conversation in the chat room: remembers it, then the room answers for the business.
+    func openTeamConversation(_ item: DiscussionChatItem, business: BusinessSummary) -> ConversationType {
+        teamConversations.register(conversationId: item.conversationId, business: business)
+        let peer = DirectChatPeer(userId: "", idContact: "", name: item.contact?.userName ?? "",
+                                  avatar: item.contact?.image ?? "")
+        return .direct(phoneNumber: "", conversationId: item.conversationId, peer: peer)
+    }
+
+    /// The reply of the room, when this conversation belongs to a team inbox; nil otherwise.
+    func teamReply(forConversation id: String) -> ((String) async throws -> Void)? {
+        guard let business = teamConversations.business(forConversation: id) else { return nil }
+        let inbox = businessInbox
+        return { text in try await inbox.reply(business: business, conversationId: id, text: text) }
+    }
+
+    /// Reads a team conversation again (the room calls it on open and every 30 seconds).
+    func refreshTeamConversation(_ id: String) async {
+        guard let business = teamConversations.business(forConversation: id) else { return }
+        do {
+            try await businessInbox.refreshMessages(business: business, conversationId: id)
+        } catch BusinessError.forbidden {
+            teamConversations.removeAll(of: business.id)
+        } catch {}
+    }
+
+    lazy var businessInbox: any BusinessInboxUseCasesProtocol = {
+        BusinessLocalization.configure(dependencies.translationService)
+        return BusinessInboxUseCases(repository: businessInboxRepository)
+    }()
+
+    /// One list view model per business, kept while the session lives, like the personal one.
+    @MainActor private var teamListViewModels: [String: ChannelTabViewModel] = [:]
+
+    /// The team inbox: the chat list screen itself, in team mode, fed by the business's stored
+    /// conversations. The server is read by the screen's refresh loop (`TeamListMode.refresh`).
+    @MainActor
+    func makeTeamInboxList(business: BusinessSummary, coordinator: ChatsTabCoordinator) -> some View {
+        let inbox = businessInbox
+        let viewModel = teamListViewModels[business.id] ?? ChannelTabViewModel(
+            discussionsUseCases: discussionUseCases,
+            groupUseCases: groupUseCases,
+            translationService: dependencies.translationService,
+            fileUploadUseCases: fileUplaodUseCases,
+            discussionsSource: { await inbox.cachedDiscussions(business: business) })
+        teamListViewModels[business.id] = viewModel
+        return ChatListNativeView(
+            viewModel: viewModel,
+            chatPartnerPickerViewModel: makeChatPartnerPickerViewModel(),
+            navigationCoord: coordinator,
+            messageSearchViewModel: makeMessageSearchViewModel(),
+            teamMode: TeamListMode(
+                business: business,
+                refresh: { _ = try await inbox.discussions(business: business) }))
+    }
+
+
+    lazy var conversationBusiness: any ConversationBusinessUseCasesProtocol = {
+        ConversationBusinessUseCases(repository: conversationCommerceRepository, spaces: businessSpaces,
+                                     discovery: businessDiscovery)
+    }()
+
+    @MainActor
+    func makeConversationBusinessesViewModel(conversationId: String) -> ConversationBusinessesViewModel {
+        ConversationBusinessesViewModel(conversationId: conversationId, useCases: conversationBusiness)
+    }
+
+    /// Whether this conversation holds a business card: the header then offers the business sheet.
+    func conversationHasBusinesses(conversationId: String) async -> Bool {
+        guard dependencies.enabledModules.contains(.business) else { return false }
+        return ((try? await conversationBusiness.businessIds(conversationId: conversationId)) ?? []).isEmpty == false
+    }
+
+    lazy var orderRequestList: any OrderRequestListUseCasesProtocol = {
+        OrderRequestListUseCases(repository: conversationCommerceRepository)
+    }()
+
+    @MainActor
+    func makeOrderRequestListViewModel(conversationId: String, scope: OrderRequestScope) -> OrderRequestListViewModel {
+        OrderRequestListViewModel(conversationId: conversationId, scope: scope, useCases: orderRequestList)
+    }
+
+    @MainActor
+    func makeMerchantOrderViewModel(conversationId: String, requestId: String) -> MerchantOrderViewModel {
+        MerchantOrderViewModel(conversationId: conversationId, requestId: requestId, cart: businessCart,
+                               spaces: businessSpaces, checkout: businessCheckout)
+    }
+
+    @MainActor
+    func makeSharedCardViewModel(conversationId: String, codeMessage: String,
+                                 receivedAt: Date? = nil) -> SharedCardViewModel {
+        SharedCardViewModel(conversationId: conversationId, codeMessage: codeMessage, receivedAt: receivedAt,
+                            sharing: businessSharing)
+    }
+
+    /// Whether the composer offers the Business share tab: the host enabled `.business` and the
+    /// account passes `BusinessAccessPolicy`. The share view then keeps only the businesses whose
+    /// role may share.
+    func canShareBusiness() async -> Bool {
+        let modules = dependencies.enabledModules
+        guard modules.contains(.business) else { return false }
+        return BusinessAccessPolicy.canManageBusinesses(await businessAccess.account(refresh: false), hostModules: modules)
+    }
+
+    /// The share flow shown in the composer's attachment sheet.
+    @MainActor
+    func makeBusinessShareView(conversationId: String, onDone: @escaping () -> Void) -> AnyView {
+        AnyView(BusinessShareFlowView(
+            feature: self, conversationId: conversationId,
+            viewModel: BusinessShareViewModel(spaces: businessSpaces),
+            onDone: onDone))
+    }
+
+    @MainActor
+    func makeShareActionsViewModel(conversationId: String, business: BusinessSummary,
+                                   location: BusinessLocation) -> BusinessShareActionsViewModel {
+        BusinessShareActionsViewModel(conversationId: conversationId, business: business, location: location,
+                                      sharing: businessSharing)
+    }
+
+    /// The buyer catalog: provider, products, categories, offers.
+    lazy var catalog: any CatalogUseCasesProtocol = {
+        BusinessLocalization.configure(dependencies.translationService)
+        return CatalogUseCases(repository: commerceRepository)
+    }()
+
+    @MainActor
+    func makeCatalogViewModel(business: BusinessSummary, location: BusinessLocation,
+                              provider: CommerceProvider? = nil) -> CatalogViewModel {
+        let discovery = businessDiscovery
+        return CatalogViewModel(
+            business: business, location: location, useCases: catalog, provider: provider,
+            categoryNames: {
+                // `GET /businesses/categories`: the code is stable, the name is what we show.
+                let all = (try? await discovery.categories()) ?? []
+                return Dictionary(all.map { ($0.code.uppercased(), $0.name) }, uniquingKeysWith: { first, _ in first })
+            })
+    }
+
+    @MainActor
+    func makeProductDetailViewModel(business: BusinessSummary, location: BusinessLocation,
+                                    product: CatalogProduct, providerCode: String) -> ProductDetailViewModel {
+        ProductDetailViewModel(business: business, location: location, product: product,
+                               provider: CommerceProvider(code: providerCode), useCases: catalog)
+    }
+
+    /// Provider choice and the publication review.
+    lazy var publicationReview: any PublicationReviewUseCasesProtocol = {
+        PublicationReviewUseCases(repository: commerceRepository)
+    }()
+
+    @MainActor
+    func makePublicationReviewViewModel(business: BusinessSummary) -> PublicationReviewViewModel {
+        PublicationReviewViewModel(business: business, review: publicationReview, spaces: businessSpaces)
+    }
+
+    /// Storefront, directory listing and contact link.
+    lazy var businessStorefront: any BusinessStorefrontUseCasesProtocol = {
+        BusinessStorefrontUseCases(repository: businessRepository)
+    }()
+
+    @MainActor
+    func makeBusinessVisibilityViewModel(business: BusinessSummary) -> BusinessVisibilityViewModel {
+        BusinessVisibilityViewModel(business: business, useCases: businessStorefront, spaces: businessSpaces)
+    }
+
+    @MainActor
+    func makeContactLinkViewModel(business: BusinessSummary) -> ContactLinkViewModel {
+        ContactLinkViewModel(business: business, useCases: businessStorefront)
+    }
+
+    @MainActor
+    func makeBusinessTeamViewModel(business: BusinessSummary) -> BusinessTeamViewModel {
+        BusinessTeamViewModel(business: business, team: businessTeam, spaces: businessSpaces,
+                              contactUseCases: contactUseCases)
+    }
+
+    @MainActor
+    func makeReceivedInvitationsViewModel() -> ReceivedInvitationsViewModel {
+        ReceivedInvitationsViewModel(team: businessTeam)
+    }
+
+    @MainActor
+    func makeMyBusinessesViewModel() -> MyBusinessesViewModel {
+        let modules = dependencies.enabledModules
+        let access = businessAccess
+        return MyBusinessesViewModel(useCases: businessSpaces, canCreate: {
+            BusinessAccessPolicy.canCreateBusiness(await access.account(refresh: false), hostModules: modules)
+        })
+    }
+
+    @MainActor
+    func makeBusinessFormViewModel(mode: BusinessFormViewModel.Mode) -> BusinessFormViewModel {
+        BusinessFormViewModel(mode: mode, useCases: businessSpaces,
+                              defaultCountryCode: CurrentSessionInfo.shared.country,
+                              uploadFile: fileUplaodUseCases.uploadFileUseCase)
+    }
+
+    @MainActor
+    func makeBusinessToolsViewModel(business: BusinessSummary) -> BusinessToolsViewModel {
+        BusinessToolsViewModel(business: business, useCases: businessSpaces, inbox: businessInbox)
+    }
+
+    @MainActor
+    func makeBusinessLocationsViewModel(business: BusinessSummary) -> BusinessLocationsViewModel {
+        BusinessLocationsViewModel(business: business, useCases: businessSpaces,
+                                   defaultCountryCode: CurrentSessionInfo.shared.country)
+    }
+
+    @MainActor
+    func makeOpeningHoursViewModel(business: BusinessSummary, location: BusinessLocation) -> OpeningHoursViewModel {
+        OpeningHoursViewModel(business: business, location: location, useCases: businessSpaces)
+    }
+
     private lazy var channelRepository: ChannelRepositoryProtocol = {
         ChannelRepository(
             remoteDataSource: HTTPChannelDataSource(httpClient: dependencies.apiClient),
@@ -768,6 +1220,8 @@ public final class ChatFeature: FeatureLoadable {
     
     // MARK: - Init
     private init(dependencies: ChatDependencies) {
+        // Before any view is built: every chat colour reads this.
+        ChatThemeStore.shared.theme = dependencies.theme
         self.dependencies = dependencies
     }
     
@@ -1630,6 +2084,34 @@ public final class ChatFeature: FeatureLoadable {
         )
     }
     
+    /// Which Business rows Settings shows. Nil when the host did not enable `.business`: no
+    /// request is made then. Otherwise the answers are `BusinessAccessPolicy`'s, and an invitation
+    /// row only while one is waiting.
+    private var businessEntryCheck: (() async -> BusinessSettingsEntries)? {
+        let modules = dependencies.enabledModules
+        guard modules.contains(.business) else { return nil }
+        let access = businessAccess
+        let team = businessTeam
+        let spaces = businessSpaces
+        return {
+            var entries = BusinessSettingsEntries()
+            // Any account may look businesses up (user decision, 2026-11-11); only the host switch gates it.
+            entries.showsDirectory = true
+            entries.manage = BusinessAccessPolicy.canManageBusinesses(
+                await access.account(refresh: false), hostModules: modules)
+            if entries.manage, let page = try? await spaces.myBusinesses(limit: 25, offset: 0) {
+                // The same first page "Mes entreprises" reads: the card says how many, and shows 3 logos.
+                entries.businessCount = page.items.count
+                entries.hasMoreBusinesses = page.hasMore
+                entries.businessLogoURLs = page.items.prefix(3).map(\.logoURL)
+            }
+            if BusinessAccessPolicy.canSeeReceivedInvitations(hostModules: modules) {
+                entries.invitationCount = ((try? await team.pendingInvitations()) ?? []).count
+            }
+            return entries
+        }
+    }
+
     @MainActor
     public func makeSettingsView(
         onNavigate: @escaping (SettingsTabRoute) -> Void,
@@ -1647,6 +2129,7 @@ public final class ChatFeature: FeatureLoadable {
             currentUserItem,
             appSettings: dependencies.appSettings,
             translationService: dependencies.translationService,
+            businessEntries: businessEntryCheck,
             onNavigate: onNavigate,
             onExitToMainApp: onExitToMainApp,
             onSignOut: { [weak self] in
@@ -1668,7 +2151,8 @@ public final class ChatFeature: FeatureLoadable {
         await Self.signOut(
             userId: CurrentSessionInfo.shared.currentUid,
             eventBus: dependencies.eventBus,
-            clearSession: { [currentUserUseCase] in try await currentUserUseCase.logout() }
+            clearSession: { [currentUserUseCase] in try await currentUserUseCase.logout() },
+            clearChatTokens: { [chatTokenManager = dependencies.chatTokenManager] in try await chatTokenManager.clearTokens() }
         )
     }
 
@@ -1718,10 +2202,13 @@ public final class ChatFeature: FeatureLoadable {
     /// Tout ce que l'appareil garde des conversations : messages, participants, lignes de
     /// conversation, Waangu Copilot, et tout ce qui s'y rattache — réactions, accusés,
     /// épingles, actions, préférences, groupes, appels, statuts, file d'envoi, médias,
-    /// curseurs de synchro. Les contacts restent : c'est le carnet d'adresses.
+    /// curseurs de synchro, contacts et leur repère de synchro : rien du compte qui part
+    /// ne reste pour le suivant.
     func purgeConversations() async {
         let database = dependencies.database
         try? await localDiscussionDataSource.deleteAllDiscussions()
+        try? await database.deleteAll(ContactModel.self, query: nil)
+        try? await database.deleteAll(ContactSyncStateModel.self, query: nil)
         try? await database.deleteAll(CopilotMessageModel.self, query: nil)
         try? await database.deleteAll(MessageReactionModel.self, query: nil)
         try? await database.deleteAll(ReadReceiptModel.self, query: nil)
@@ -1874,13 +2361,19 @@ public final class ChatFeature: FeatureLoadable {
     /// L'ordre est le contrat : l'événement **avant** l'effacement de session.
     /// La purge financière lit l'identifiant dans l'événement ; l'abonné des
     /// appels a besoin d'une session encore valide pour quitter une salle.
+    ///
+    /// Les jetons de chat partent aussi : sans cela, rouvrir le Chat retrouvait un
+    /// jeton valide, se reconnectait sous le compte qui venait de partir et la
+    /// synchro remplissait de nouveau la base purgée.
     static func signOut(
         userId: String,
         eventBus: any EventBusProtocol,
-        clearSession: () async throws -> Void
+        clearSession: () async throws -> Void,
+        clearChatTokens: () async throws -> Void = {}
     ) async {
         await eventBus.publish(UserDidLogoutEvent(userId: userId, reason: .userInitiated))
         try? await clearSession()
+        try? await clearChatTokens()
     }
 
     /// The signed-in user's own profile screen, reached from the settings header.

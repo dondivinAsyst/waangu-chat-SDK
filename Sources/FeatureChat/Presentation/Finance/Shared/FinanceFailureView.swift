@@ -57,17 +57,17 @@ struct FinanceFailureView: View {
                 VStack(spacing: 10) {
                     Text(title)
                         .font(.title3.weight(.semibold))
-                        .foregroundStyle(AppColors.textPrimary)
+                        .foregroundStyle(ChatColors.primaryText)
 
                     Text(message)
                         .font(.subheadline)
-                        .foregroundStyle(AppColors.subtitleGray)
+                        .foregroundStyle(ChatColors.secondaryText)
                         .fixedSize(horizontal: false, vertical: true)
 
                     if nothingCharged {
                         Label(FinanceStrings.failureNothingCharged, systemImage: "checkmark.shield")
                             .font(.footnote.weight(.medium))
-                            .foregroundStyle(AppColors.primary)
+                            .foregroundStyle(ChatColors.primary)
                             .padding(.top, 4)
                     }
                 }
@@ -132,7 +132,7 @@ struct FinanceWarningAnimation: View {
             Image(systemName: "exclamationmark.circle.fill")
                 .resizable()
                 .scaledToFit()
-                .foregroundStyle(AppColors.primary)
+                .foregroundStyle(ChatColors.primary)
                 .padding(20)
         }
     }
@@ -161,7 +161,7 @@ enum FinanceWarningAsset {
 
     static func recolored(_ view: LottieView<EmptyView>, for scheme: ColorScheme) -> LottieView<EmptyView> {
         let traits = UITraitCollection(userInterfaceStyle: scheme == .dark ? .dark : .light)
-        let primary = UIColor(AppColors.primary).resolvedColor(with: traits)
+        let primary = UIColor(ChatColors.primary).resolvedColor(with: traits)
         let light = FinanceLoaderAsset.lightened(primary, by: 0.45)
 
         var result = view

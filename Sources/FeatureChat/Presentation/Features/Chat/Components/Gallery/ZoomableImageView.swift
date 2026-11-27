@@ -88,7 +88,7 @@ struct ZoomableImageOverlay: View {
                             Button(action: onSelect) {
                                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                                     .font(.title2)
-                                    .foregroundColor(isSelected ? AppColors.primary : .white)
+                                    .foregroundColor(isSelected ? ChatColors.primary : .white)
                                     .padding()
                                     .background(Circle().fill(Color.black.opacity(0.5)))
                             }

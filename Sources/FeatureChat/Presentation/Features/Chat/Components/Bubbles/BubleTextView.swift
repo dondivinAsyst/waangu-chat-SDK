@@ -14,6 +14,8 @@ struct BubbleTextView: View {
     /// subscribing every bubble to it re-rendered the whole timeline on any change.
     let chatVM: ChatRoomViewModel
     let isSelectionMode: Bool
+    /// Opens the card of a business share (Business). Nil: the share shows as the plain text it carries.
+    var onOpenBusinessShare: (() -> Void)? = nil
     @Environment(\.colorScheme) private var colorScheme
 
     private let bubbleHorizontalPadding: CGFloat = 24
@@ -66,6 +68,16 @@ struct BubbleTextView: View {
                         guard !isSelectionMode else { return }
                         chatVM.handleReplyPreviewTap(repliedMessage)
                     }
+                .allowsHitTesting(!isSelectionMode)
+            }
+
+            // A business share: its card sits where a link preview sits, in the same bubble.
+            if let share = message.commerceShare, let onOpenBusinessShare {
+                BusinessShareCard(commerceShare: share, onOpen: {
+                    guard !isSelectionMode else { return }
+                    onOpenBusinessShare()
+                })
+                .padding(.bottom, 4)
                 .allowsHitTesting(!isSelectionMode)
             }
 
@@ -125,7 +137,8 @@ struct BubbleTextView: View {
         let stackedWidth = max(
             textBlockWidth,
             estimatedReplyPreviewWidth(),
-            estimatedForwardedWidth()
+            estimatedForwardedWidth(),
+            (message.commerceShare != nil && onOpenBusinessShare != nil) ? BusinessShareCard.minimumWidth : 0
         )
 
         return max(

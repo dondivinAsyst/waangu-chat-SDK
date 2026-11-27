@@ -8,7 +8,8 @@
 import Foundation
 
 public enum MessageMenuAction: String, CaseIterable, Identifiable {
-    case reply, forward, forwardSelection, copy, edit, delete
+    // Order is the menu's order (WhatsApp's: … Copy, Star, Pin, Report, Delete).
+    case reply, forward, forwardSelection, copy, edit, star, unstar, pin, unpin, report, delete
     
     public var id: String {
         return rawValue
@@ -22,6 +23,11 @@ public enum MessageMenuAction: String, CaseIterable, Identifiable {
         case .forwardSelection: return ChatTranslationKeys.MENU_FORWARD
         case .copy:             return ChatTranslationKeys.MENU_COPY
         case .edit:             return ChatTranslationKeys.MENU_EDIT
+        case .star:             return ChatTranslationKeys.MENU_STAR
+        case .unstar:           return ChatTranslationKeys.MENU_UNSTAR
+        case .pin:              return ChatTranslationKeys.MENU_PIN
+        case .unpin:            return ChatTranslationKeys.MENU_UNPIN
+        case .report:           return ChatTranslationKeys.MENU_REPORT
         case .delete:           return ChatTranslationKeys.MENU_DELETE
         }
     }
@@ -36,9 +42,23 @@ public enum MessageMenuAction: String, CaseIterable, Identifiable {
             return "doc.on.doc"
         case .edit:
             return "pencil"
+        case .star:
+            return "star"
+        case .unstar:
+            return "star.slash"
+        case .pin:
+            return "pin"
+        case .unpin:
+            return "pin.slash"
+        case .report:
+            return "exclamationmark.bubble"
         case .delete:
             return "trash"
         }
+    }
+
+    private static func isOnServer(_ message: MessageDataItem) -> Bool {
+        !message.isDeleted && message.status != .PENDING && message.status != .FAILED
     }
 
     /// Actions shown in the long-press context menu for a message row.
@@ -56,6 +76,23 @@ public enum MessageMenuAction: String, CaseIterable, Identifiable {
                 return message.isSentByMe
                     && message.typeMessage == .TEXT
                     && !message.isDeleted
+                    // Not yet accepted by the server: there is nothing there to edit.
+                    && message.status != .PENDING
+                    && message.status != .FAILED
+            // MESSENGER-05.7 / 22.1: only on a message the server holds —
+            // not one still being sent, not a placeholder of a deleted one.
+            case .star, .unstar, .pin, .unpin:
+                guard let message, isOnServer(message) else { return false }
+                switch action {
+                case .star:   return message.favority.isEmpty
+                case .unstar: return !message.favority.isEmpty
+                case .pin:    return !message.isPinned
+                default:      return message.isPinned
+                }
+            case .report:
+                // Somebody else's message: reporting your own makes no sense.
+                guard let message, isOnServer(message) else { return false }
+                return !message.isSentByMe
             default:
                 return true
             }

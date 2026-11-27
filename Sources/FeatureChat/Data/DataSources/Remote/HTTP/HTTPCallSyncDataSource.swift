@@ -23,8 +23,12 @@ public final class HTTPCallSyncDataSource: RemoteCallSyncDataSourceProtocol {
     // MARK: - RemoteCallSyncDataSourceProtocol
 
     public func syncCalls(since: Date?, limit: Int) async throws -> CallSyncResponseDTO {
+        try await syncCalls(since: since, limit: limit, cursor: nil)
+    }
+
+    public func syncCalls(since: Date?, limit: Int, cursor: String?) async throws -> CallSyncResponseDTO {
         return try await apiClient.request(
-            endpoint: CallSyncEndpoints.syncCalls(since: since, limit: limit)
+            endpoint: CallSyncEndpoints.syncCalls(since: since, limit: limit, cursor: cursor)
         )
     }
 }

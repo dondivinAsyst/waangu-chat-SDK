@@ -244,6 +244,10 @@ public struct ChatDependencies : Sendable {
     /// entry point. Defaults to all, so a caller that says nothing behaves as before.
     public let enabledModules: Set<ChatModule>
 
+    /// Colours the host gives the chat. Every token is optional; one left `nil` keeps the
+    /// chat's own colour, so a caller that says nothing sees the chat as before.
+    public let theme: ChatTheme
+
     /// Carries call audio and video. Supplied by the app target, which is the
     /// only place that knows CallMediaKit. Optional so the feature still builds
     /// and signals without it — calls simply stay silent.
@@ -332,7 +336,8 @@ public struct ChatDependencies : Sendable {
         reversals: any OperationReversing = ClosedOperationReversing(),
         financialTranslator: any FinancialTranslating = ClosedFinancialTranslator(),
         metricsSink: any ChatMetricsSink = NoChatMetrics(),
-        enabledModules: Set<ChatModule> = ChatModule.all
+        enabledModules: Set<ChatModule> = ChatModule.all,
+        theme: ChatTheme = ChatTheme()
     ) {
         self.callMediaEngine = callMediaEngine
         self.apiClient = apiClient
@@ -365,6 +370,7 @@ public struct ChatDependencies : Sendable {
         self.appId = appId
         self.userId = userId
         self.enabledModules = enabledModules
+        self.theme = theme
         self.appSettings = appSettings
         self.translationService = translationService
         self.chatTokenManager = chatTokenManager

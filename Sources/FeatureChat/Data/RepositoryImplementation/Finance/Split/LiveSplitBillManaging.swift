@@ -94,8 +94,12 @@ struct LiveSplitBillManaging: SplitBillManaging {
     /// il ne reste rien : voilà pourquoi le titre d'un partage relu est vide.
     /// À faire échoir au serveur — ce sont ses données, pas les nôtres.
     static func split(from view: RequestViewDTO, draft: SplitBillDraft?) -> SplitBill {
-        let currency = CurrencyCode(code: view.currency ?? draft?.total.currency.code ?? "",
-                                    exponent: draft?.total.currency.exponent ?? 0)
+        // L'exposant suit la devise rendue, pas un `0` par défaut : relu sans
+        // brouillon, un partage en USD s'affichait cent fois trop grand.
+        let code = view.currency ?? draft?.total.currency.code ?? ""
+        let currency = CurrencyCode(code: code,
+                                    exponent: draft?.total.currency.exponent
+                                        ?? LiveInvoiceProvider.exponent(of: code))
         let parties = view.parties ?? []
         let participants = parties.map { party in
             SplitParticipant(
@@ -172,6 +176,13 @@ struct LiveSplitBillManaging: SplitBillManaging {
     /// établir, et il venait justement d'accorder `SPLIT_BILL`. L'écran lisait
     /// donc à l'utilisateur le contraire de ce que la source de vérité disait.
     var listsSplits: Bool { false }
+
+    /// Aucune route d'accord/refus au contrat : payer sa part, après devis et
+    /// confirmation, vaut consentement.
+    var recordsConsent: Bool { false }
+
+    /// Aucune route de clôture au contrat.
+    var closesSplits: Bool { false }
 
     func splits(cursor: String?) async -> Result<[SplitBill], FinanceError> {
         .success([])

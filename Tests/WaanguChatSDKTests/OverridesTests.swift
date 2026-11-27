@@ -7,6 +7,7 @@
 //
 
 import XCTest
+import SwiftUI
 import WaanguCoreKit
 import WaanguStorageKit
 import WaanguFeatureChat
@@ -32,6 +33,26 @@ final class ChatDependencyOverridesTests: XCTestCase {
         let chat = WaanguChat(configuration: configuration(payments: payments), database: database,
                               tokenManager: HostTokens(), overrides: overrides)
         return try await chat.makeChatDependencies()
+    }
+
+    /// The colours the host puts in its configuration reach the chat; none given, none set.
+    func test_theConfigurationTheme_reachesTheChatDependencies() async throws {
+        let base = configuration(payments: false)
+        XCTAssertNil(base.theme.primary, "No theme given: the chat keeps its own colours")
+
+        let themed = WaanguChatConfiguration(
+            appId: base.appId, userId: base.userId,
+            chatBaseURL: base.chatBaseURL, chatUploadBaseURL: base.chatUploadBaseURL,
+            mainAPIBaseURL: base.mainAPIBaseURL, realtime: base.realtime,
+            keychainService: base.keychainService, modules: base.modules,
+            theme: .init(primary: .indigo, primaryText: .black))
+        let chat = WaanguChat(configuration: themed, database: await WaanguChat.makeDatabase(),
+                              tokenManager: HostTokens())
+        let deps = try await chat.makeChatDependencies()
+
+        XCTAssertEqual(deps.theme.primary, .indigo)
+        XCTAssertEqual(deps.theme.primaryText, .black)
+        XCTAssertNil(deps.theme.bubbleSent)
     }
 
     /// A host with no overrides gets exactly the facade's own choices.

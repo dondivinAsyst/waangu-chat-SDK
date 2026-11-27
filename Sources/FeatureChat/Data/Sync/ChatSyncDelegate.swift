@@ -42,6 +42,11 @@ public struct ChatSyncDelegate: SyncDelegate {
     /// contrat que ci-dessus : une référence, jamais un état.
     private let onFinancialMessageReceived: (@Sendable (FinancialReference) async -> Void)?
 
+    /// A member of a group read a message this account sent (MESSENGER-16.4).
+    /// The receipt does not say whether everyone has: the handler re-reads the
+    /// conversation from Projection, whose copy carries `readByAll`.
+    private let onGroupReadReceipt: (@Sendable (_ conversationId: String) async -> Void)?
+
     /// Mesures sans contenu remises à l'hôte (plan SDK, étape 1.13).
     private let metricsSink: any ChatMetricsSink
 
@@ -55,6 +60,7 @@ public struct ChatSyncDelegate: SyncDelegate {
         outboxMaintenance: (any ChatOutboxMaintaining)? = nil,
         onFinancialObjectChanged: (@Sendable (FinancialReference) async -> Void)? = nil,
         onFinancialMessageReceived: (@Sendable (FinancialReference) async -> Void)? = nil,
+        onGroupReadReceipt: (@Sendable (_ conversationId: String) async -> Void)? = nil,
         metricsSink: any ChatMetricsSink = NoChatMetrics()
     ) {
         self.fieldCrypto = fieldCrypto
@@ -64,35 +70,17 @@ public struct ChatSyncDelegate: SyncDelegate {
         self.outboxMaintenance = outboxMaintenance
         self.onFinancialObjectChanged = onFinancialObjectChanged
         self.onFinancialMessageReceived = onFinancialMessageReceived
+        self.onGroupReadReceipt = onGroupReadReceipt
         self.metricsSink = metricsSink
     }
 
+    /// `/api/v1/chat/sync/inbox` does not exist on the backend: no inbox summary
+    /// over HTTP. The conversation snapshot comes from `/api/v1/me/conversations/*`.
     public func pullInboxSummary(
         apiClient: any APIClientProtocol,
         database: any DatabaseRepositoryProtocol
     ) async -> Bool {
-        // Le compte qui a émis la requête : la purge de déconnexion est ponctuelle,
-        // une réponse tardive repeuplerait la base d'un compte déjà parti (F-04).
-        let requester = currentUserId()
-        do {
-            let response: ChatInboxSummaryResponseDTO = try await apiClient.request(
-                endpoint: HTTPChatSyncEndpoints.inboxSummary
-            )
-            for summary in response.conversations {
-                guard currentUserId() == requester else { return false }
-                if let lastMessage = summary.lastMessage,
-                   ConversationSystemRecord.kind(of: lastMessage) == nil,
-                   let incoming = MessageModelMapper.toModel(from: lastMessage, fieldCrypto: fieldCrypto) {
-                    // Même fusion que le flux temps réel : le résumé ne doit pas
-                    // défaire une suppression ni rendre une citation vidée (B44).
-                    let (_, model) = await mergedForSave(incoming, database: database)
-                    try? await database.save(model)
-                }
-            }
-            return !response.conversations.isEmpty
-        } catch {
-            return false
-        }
+        false
     }
 
     public func fetchPage(
@@ -101,19 +89,9 @@ public struct ChatSyncDelegate: SyncDelegate {
         limit: Int,
         apiClient: any APIClientProtocol
     ) async throws -> SyncPage<ChatSyncEventDTO> {
-        let sinceDate = since ?? Date(timeIntervalSince1970: 0)
-        let response: ChatPullEventsResponseDTO = try await apiClient.request(
-            endpoint: HTTPChatSyncEndpoints.pullEvents(
-                since: sinceDate,
-                cursor: cursor,
-                limit: limit
-            )
-        )
-        return SyncPage(
-            events: response.events,
-            nextCursor: response.nextCursor,
-            hasMore: response.hasMore
-        )
+        // `/api/v1/chat/sync/events` does not exist on the backend: no missed-event
+        // pull over HTTP. Live events still arrive through the MQTT inbox.
+        SyncPage(events: [], nextCursor: nil, hasMore: false)
     }
 
     /// N-02 : applique l'événement et dit si une écriture a été refusée.
@@ -266,7 +244,7 @@ public struct ChatSyncDelegate: SyncDelegate {
                 }
                 try? await database.save(existing)
                 if forEveryone {
-                    await redactQuotes(ofDeletedMessage: existing.id,
+                    await Self.redactQuotes(ofDeletedMessage: existing.id,
                                        conversationId: existing.conversationId,
                                        database: database)
                 }
@@ -292,6 +270,9 @@ public struct ChatSyncDelegate: SyncDelegate {
 
         case "sent_receipt":
             await settleOutbox(.sendMessage, event: event, acknowledged: true)
+            // A server-made forward's copy is acknowledged as a send: the
+            // forward waiting on this code is done.
+            await postCommandAccepted(codeMessage: event.referenceId, operation: ChatMqttEvents.AckOperation.messageSent)
             await applyDeliveryStatus(
                 event: event,
                 status: .sent,
@@ -331,9 +312,25 @@ public struct ChatSyncDelegate: SyncDelegate {
         case "read_receipt":
             await applyDeliveryStatus(
                 event: event,
-                status: .read,
+                status: await readReceiptStatus(event: event, database: database),
                 database: database
             )
+            notifyDiscussionsShouldRefresh()
+
+        case ChatSyncEventDTO.commandSettledType:
+            await applyCommandSettled(event: event, database: database)
+
+        case ChatSyncEventDTO.readElsewhereType:
+            // Sync contract — read on another device of this account: the
+            // badge goes, as when this device reads (`read_ack`). The event
+            // may not name the conversation; the message it names does.
+            var conversationId = event.conversationId
+            if conversationId?.isEmpty ?? true,
+               let messageId = event.referenceId,
+               let message = try? await database.fetchOne(MessageModel.self, id: messageId) {
+                conversationId = message.conversationId
+            }
+            await clearUnreadLocallyForReadAck(conversationId: conversationId, database: database)
             notifyDiscussionsShouldRefresh()
 
         case "read_ack":
@@ -501,7 +498,19 @@ public struct ChatSyncDelegate: SyncDelegate {
         let (stream, continuation) = AsyncStream<ChatSyncEventDTO>.makeStream()
         let topic = inboxTopic.path
         Task {
+            // Sync contract: realtime events are deduplicated by `eventId`.
+            // The transport only drops broker-level redeliveries; the same
+            // event can also come twice under two broker ids. Local to this
+            // loop, so no lock: one task reads the stream.
+            var recentEventIds = RecentEventIds(capacity: 512)
             for await box in topicStream {
+                if let eventId = ChatMqttEventParser.peekEventId(data: box.data),
+                   !recentEventIds.insert(eventId) {
+                    chatInboundLog.debug(
+                        "\u{1F4EC} CHAT drop=duplicate topic=\(topic, privacy: .public) eventId=\(eventId, privacy: .public)"
+                    )
+                    continue
+                }
                 guard let event = ChatMqttEventParser.parse(data: box.data) else {
                     // The parser's `default:` branch returns nil for any
                     // eventType it does not handle, and that drop was total —
@@ -1252,6 +1261,111 @@ extension ChatSyncDelegate {
         }
     }
 
+    /// Core's answer to a message command (backend, 24 Nov 2026).
+    ///
+    /// A refused pin or star never happened: the stored flag goes back, so the
+    /// thread is right even when no room is open. The outcome is then posted
+    /// for the room that is waiting on it (reason shown, vote put back).
+    func applyCommandSettled(event: ChatSyncEventDTO, database: any DatabaseRepositoryProtocol) async {
+        guard let payload = event.payload
+                .flatMap({ try? JSONSerialization.jsonObject(with: $0.rawData) as? [String: Any] }),
+              let codeMessage = (payload["codeMessage"] as? String).flatMap({ $0.isEmpty ? nil : $0 })
+        else { return }
+        let operation = (payload["operation"] as? String ?? "").uppercased()
+        let status = (payload["status"] as? String ?? "").uppercased()
+        let refused = ChatMqttEvents.AckStatus.failures.contains(status)
+
+        if refused, var message = try? await database.fetchOne(MessageModel.self, id: codeMessage) {
+            let ops = MessageCommandOperation.self
+            switch operation {
+            case ops.pin:    message.isPinned = false
+            case ops.unpin:  message.isPinned = true
+            case ops.star:   message.isStarred = false
+            case ops.unstar: message.isStarred = true
+            default:         break
+            }
+            if [ops.pin, ops.unpin, ops.star, ops.unstar].contains(operation) {
+                message.updatedAt = Date()
+                try? await database.save(message)
+                notifyDiscussionsShouldRefresh()
+            }
+        }
+
+        await post(MessageCommandOutcome(codeMessage: codeMessage, operation: operation,
+                                          refused: refused, reason: payload["error"] as? String))
+    }
+
+    private func postCommandAccepted(codeMessage: String?, operation: String) async {
+        guard let codeMessage, !codeMessage.isEmpty else { return }
+        await post(MessageCommandOutcome(codeMessage: codeMessage, operation: operation,
+                                          refused: false, reason: nil))
+    }
+
+    private func post(_ outcome: MessageCommandOutcome) async {
+        await MainActor.run {
+            NotificationCenter.default.post(name: .messageCommandSettled, object: outcome)
+        }
+    }
+
+    /// What a read receipt does to a message this account sent (MESSENGER-16.4).
+    ///
+    /// Direct: the one recipient read it. Group: the receipt names the reader
+    /// but never says whether everyone has read the message — `readByAll` only
+    /// comes from Projection. The reader is recorded, the message shows two
+    /// grey ticks, and the conversation is re-read; that sync turns it blue.
+    func readReceiptStatus(
+        event: ChatSyncEventDTO,
+        database: any DatabaseRepositoryProtocol
+    ) async -> MessageDeliveryStatusModel {
+        guard let messageId = event.referenceId?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !messageId.isEmpty,
+              let message = try? await database.fetchOne(MessageModel.self, id: messageId),
+              let conversation = try? await database.fetchOne(ConversationModel.self, id: message.conversationId),
+              conversation.type == .group
+        else { return .read }
+
+        let payload = event.payload
+            .flatMap { try? JSONSerialization.jsonObject(with: $0.rawData) as? [String: Any] } ?? [:]
+        if let readerId = GroupReadAggregate.readerId(in: payload), readerId != message.senderId {
+            await recordRead(of: message, by: readerId, at: event.date, database: database)
+        }
+
+        // The server's id for the conversation, as `feed/sync` is asked with it.
+        let wireConversationId = event.conversationId.flatMap { $0.isEmpty ? nil : $0 }
+            ?? message.conversationId
+        await onGroupReadReceipt?(wireConversationId)
+        return .delivered
+    }
+
+    /// One row per member and message — the same row the delivery receipt
+    /// writes, so a read also counts as delivered.
+    private func recordRead(
+        of message: MessageModel,
+        by readerId: String,
+        at readAt: Date,
+        database: any DatabaseRepositoryProtocol
+    ) async {
+        let query = QuerySpec(
+            filter: FilterSpec("message_id == %@ AND user_id == %@", .string(message.id), .string(readerId)),
+            limit: 1
+        )
+        if var existing = try? await database.fetch(ReadReceiptModel.self, query: query).first {
+            if existing.readAt == nil { existing.readAt = readAt }
+            if existing.deliveredAt == nil { existing.deliveredAt = readAt }
+            existing.updatedAt = Date()
+            try? await database.save(existing)
+            return
+        }
+        try? await database.save(ReadReceiptModel(
+            id: ackDeterministicId(from: "\(message.id)_\(readerId)_delivered"),
+            messageId: message.id,
+            conversationId: message.conversationId,
+            userId: readerId,
+            deliveredAt: readAt,
+            readAt: readAt
+        ))
+    }
+
     func applyDeliveryStatus(
         event: ChatSyncEventDTO,
         status: MessageDeliveryStatusModel,
@@ -1327,7 +1441,7 @@ extension ChatSyncDelegate {
 
         try? await database.save(existing)
         if forEveryone, success {
-            await redactQuotes(ofDeletedMessage: existing.id,
+            await Self.redactQuotes(ofDeletedMessage: existing.id,
                                conversationId: existing.conversationId,
                                database: database)
         }
@@ -1369,6 +1483,19 @@ extension ChatSyncDelegate {
     func refreshConversationLastMessageAfterDelete(
         conversationId: String,
         database: any DatabaseRepositoryProtocol
+    ) async {
+        await Self.refreshConversationLastMessageAfterDelete(
+            conversationId: conversationId,
+            database: database,
+            fieldCrypto: fieldCrypto
+        )
+    }
+
+    /// The same, for a caller that is not the delegate (the expiry sweep).
+    static func refreshConversationLastMessageAfterDelete(
+        conversationId: String,
+        database: any DatabaseRepositoryProtocol,
+        fieldCrypto: any FieldEncryptionServiceProtocol
     ) async {
         guard var conversation = try? await database.fetchOne(ConversationModel.self, id: conversationId) else {
             return
@@ -1818,6 +1945,10 @@ extension ChatSyncDelegate {
         } catch {
             debugLog("system record checkpoint not saved: \(error)", category: "chat-sync")
         }
+        // A commerce event only says "read this order again": open screens do, from tracking.
+        if case .commerceOrder(let event) = kind {
+            BusinessOrderEvents.post(orderRequestId: event.orderRequestId)
+        }
     }
 
     func mergeIncomingMessage(existing: MessageModel?, incoming: MessageModel) -> MessageModel {
@@ -1832,6 +1963,15 @@ extension ChatSyncDelegate {
         merged.deliveryStatus = moreAdvancedStatus(existing.deliveryStatus, merged.deliveryStatus)
         merged.createdAt = existing.createdAt
         merged.updatedAt = Date()
+        // Set by the server once, at sending: an echo that does not carry it
+        // (an ACK-shaped copy, an older path) must not make the message permanent.
+        if merged.expiresAt == nil {
+            merged.expiresAt = existing.expiresAt
+        }
+        // A live echo says nothing about pin or star (MESSENGER-05.7): what this
+        // phone knows is kept until a sync brings the server's copy.
+        merged.isStarred = existing.isStarred
+        merged.isPinned = existing.isPinned
 
         if merged.content.localPath == nil {
             merged.content.localPath = existing.content.localPath
@@ -1928,7 +2068,7 @@ extension ChatSyncDelegate {
     /// Les réponses qui citent `messageId` perdent leur copie du texte cité.
     /// Une réponse cite un message de sa propre conversation ; `replyToMessageId`
     /// n'étant pas une colonne, le filtre se fait en mémoire.
-    func redactQuotes(ofDeletedMessage messageId: String,
+    static func redactQuotes(ofDeletedMessage messageId: String,
                       conversationId: String,
                       database: any DatabaseRepositoryProtocol) async {
         let query = QuerySpec(filter: FilterSpec("conversation_id == %@", .string(conversationId)))
@@ -2335,12 +2475,30 @@ extension ChatSyncDelegate {
     }
 
     func statusRank(_ status: MessageDeliveryStatusModel) -> Int {
-        switch status {
-        case .failed: return 0
-        case .pending: return 1
-        case .sent: return 2
-        case .delivered: return 3
-        case .read: return 4
+        status.progressRank
+    }
+}
+
+/// The last `eventId`s seen on the inbox, oldest dropped first.
+///
+/// Bounded: a redelivery comes within seconds or minutes, not after hundreds
+/// of other events, and the inbox stream lives as long as the session.
+struct RecentEventIds {
+    private var order: [String] = []
+    private var members: Set<String> = []
+    private let capacity: Int
+
+    init(capacity: Int) {
+        self.capacity = max(capacity, 1)
+    }
+
+    /// - Returns: false when the id was already there (a duplicate).
+    mutating func insert(_ id: String) -> Bool {
+        guard members.insert(id).inserted else { return false }
+        order.append(id)
+        if order.count > capacity {
+            members.remove(order.removeFirst())
         }
+        return true
     }
 }

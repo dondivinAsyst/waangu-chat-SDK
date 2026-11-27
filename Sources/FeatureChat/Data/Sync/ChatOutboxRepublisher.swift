@@ -30,11 +30,11 @@ enum ChatOutboxRepublisher {
         switch item.actionType {
 
         case .sendMessage:
-            // Same message, same `codeMessage` — a new nonce for this attempt.
+            // Same message, same `codeMessage` — RealtimeClient adds a new nonce for this attempt.
             guard let dto = try? JSONDecoder().decode(OutboundMessageDTO.self, from: item.payload) else {
                 throw ChatOutboxRepublishError.undecodablePayload(actionType: item.actionTypeString)
             }
-            try await realtime.publish(dto.withFreshNonce(), to: ChatMQTTTopics.In.sendMessage,
+            try await realtime.publish(dto.withoutNonce(), to: ChatMQTTTopics.In.sendMessage,
                                        qos: .atLeastOnce, priority: .high)
 
         case .modifyMessage:

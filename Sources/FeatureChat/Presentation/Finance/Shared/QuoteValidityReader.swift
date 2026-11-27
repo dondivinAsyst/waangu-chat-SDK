@@ -55,7 +55,7 @@ struct QuoteValidityBanner: View {
                 .accessibilityHidden(true)
             Text(text)
                 .font(.subheadline)
-                .foregroundStyle(AppColors.textPrimary)
+                .foregroundStyle(ChatColors.primaryText)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
             if let action {

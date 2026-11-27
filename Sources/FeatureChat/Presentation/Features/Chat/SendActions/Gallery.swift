@@ -140,7 +140,7 @@ struct GalleryContentView: View {
                 }
                 .padding(.horizontal, 10)
                 .padding(.vertical, 4)
-                .background(AppColors.primary)
+                .background(ChatColors.primary)
                 .clipShape(Capsule())
                 .scaleEffect(viewModel.selectedImages.count > 0 ? 1 : 0.8)
                 .opacity(viewModel.selectedImages.count > 0 ? 1 : 0)
@@ -204,7 +204,7 @@ struct GalleryImageCell: View {
                     ZStack {
                         Circle()
                             .strokeBorder(Color.white, lineWidth: 2)
-                            .background(Circle().fill(isSelected ? AppColors.primary : Color.black.opacity(0.5)))
+                            .background(Circle().fill(isSelected ? ChatColors.primary : Color.black.opacity(0.5)))
                             .frame(width: 24, height: 24)
 
                         if isSelected {

@@ -20,6 +20,10 @@ import Foundation
 /// l'écran ne lit jamais le lien, il le fait résoudre.
 public protocol PaymentLinkResolving: Sendable {
 
+    /// Requis ici pour être lu par `any PaymentLinkResolving` : un membre
+    /// d'extension seul serait lu statiquement, toujours `true`. Défaut plus bas.
+    var listsIssuedLinks: Bool { get }
+
     /// Résout un lien reçu. **Seul point d'entrée.**
     ///
     /// Le `nonce` est produit par le client et lié à cette résolution : il
@@ -248,4 +252,20 @@ public struct ClosedPaymentLinkResolver: PaymentLinkResolving {
     public func issuedLinks() async -> Result<[IssuedPaymentLink], FinanceError> {
         .failure(.capabilityUnavailable)
     }
+
+    /// Aucune route de liste ni de révocation : l'entrée « Liens de paiement »
+    /// du Hub n'a rien à montrer.
+    public var listsIssuedLinks: Bool { false }
+}
+
+public extension PaymentLinkResolving {
+    /// `false` si **ce client** n'a aucune route pour lister et révoquer les
+    /// liens émis (``issuedLinks()``, ``revoke(linkID:idempotency:)``).
+    ///
+    /// Même raison que `SplitBillManaging.listsSplits` : sans route, l'écran
+    /// répondait `capabilityUnavailable` — « votre compte n'y a pas droit » —
+    /// alors que le serveur venait de proposer l'action. Le Hub masque alors
+    /// l'entrée. Les liens restent émis depuis une carte de demande et ouverts
+    /// au scanner, par `MoneyRequestResponding`.
+    var listsIssuedLinks: Bool { true }
 }

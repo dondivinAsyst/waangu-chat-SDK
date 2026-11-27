@@ -58,6 +58,11 @@ extension ChatRoute {
         case .paymentLink:     return "paymentLink"
         case .channelInvite:   return "channelInvite"
         case .channel:         return "channel"
+        // Kinds only: the log line never carries a business, conversation or order id.
+        case .businessStorefront:  return "businessStorefront"
+        case .businessInvitations: return "businessInvitations"
+        case .businessOrder:       return "businessOrder"
+        case .businessSharedCard:  return "businessSharedCard"
         }
     }
 }

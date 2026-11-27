@@ -95,8 +95,13 @@ struct RequestMoneyView: View {
             Group {
                 switch phase {
                 case .resolving:      resolvingState
-                case .unresolved(let key): messageState(icon: "person.crop.circle.badge.questionmark", key: key)
-                case .refused(let key):    messageState(icon: "hand.raised", key: key)
+                // Bénéficiaire introuvable ou politique illisible : souvent une
+                // panne passagère, d'où « Réessayer ». Un refus de politique
+                // tranché, lui, ne se retente pas.
+                case .unresolved(let key): failureState(localized(key), onRetry: retryPreparation)
+                case .refused(let key):
+                    failureState(localized(key),
+                                 onRetry: key == Self.policyUnavailableKey ? retryPreparation : nil)
                 case .composing(let r):    composer(for: r)
                 case .reviewing(let r): review(r)
                 case .submitted(let reference):
@@ -106,7 +111,7 @@ struct RequestMoneyView: View {
                                           title: FinanceStrings.flowRequestSent,
                                           detail: FinanceStrings.requestNoDebitNotice, onDismiss: onDismiss)
                 case .submitting:     submittingState
-                case .failed(let m):  messageState(icon: "exclamationmark.triangle", literal: m)
+                case .failed(let m):  failureState(m, onRetry: nil)
                 }
             }
             .financePhase(phase)
@@ -154,7 +159,7 @@ struct RequestMoneyView: View {
 
         let policyResult = await requests.policy(towards: recipient.recipientID)
         guard case .success(let policy) = policyResult else {
-            phase = .refused(reasonKey: "finance.request.refused.policy_unavailable")
+            phase = .refused(reasonKey: Self.policyUnavailableKey)
             return
         }
 
@@ -203,8 +208,20 @@ struct RequestMoneyView: View {
 
     private var resolvingState: some View { FinanceProgress(label: FinanceStrings.checkingRecipient, animation: .searching) }
     private var submittingState: some View { FinanceProgress(label: FinanceStrings.requestSending) }
-    private func messageState(icon: String, key: String? = nil, literal: String? = nil) -> some View {
-        FinanceMessage(icon: icon, text: literal ?? localized(key ?? ""))
+    private static let policyUnavailableKey = "finance.request.refused.policy_unavailable"
+
+    /// L'écran d'échec des parcours. Une demande ne débite jamais rien : pas de
+    /// mention « rien n'a été débité », qui laisserait croire le contraire.
+    private func failureState(_ message: String, onRetry: (() -> Void)?) -> some View {
+        FinanceFailureView(title: FinanceStrings.requestUnavailableTitle,
+                           message: message,
+                           nothingCharged: false,
+                           onRetry: onRetry,
+                           onDismiss: onDismiss)
+    }
+
+    private func retryPreparation() {
+        Task { await prepare() }
     }
 
     private func prepareReview(_ recipient: ResolvedRecipient) {
@@ -276,7 +293,7 @@ struct RequestMoneyView: View {
 
                         FinanceRecipientRow(recipient: recipient)
                             .padding(14)
-                            .background(AppColors.cardBackground,
+                            .background(ChatColors.cardBackground,
                                         in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                             .padding(.horizontal, 16)
 
@@ -286,7 +303,7 @@ struct RequestMoneyView: View {
 
                         Text(FinanceStrings.requestNoDebitNotice)
                             .font(.footnote)
-                            .foregroundStyle(AppColors.subtitleGray)
+                            .foregroundStyle(ChatColors.secondaryText)
                             .multilineTextAlignment(.center)
                             .padding(.horizontal, 24)
                             .padding(.top, 2)
@@ -379,7 +396,7 @@ struct RequestMoneyView: View {
             .focused($noteFocused)
             .financeKeyboardDoneButton { noteFocused = false }
             .padding(14)
-            .background(AppColors.cardBackground,
+            .background(ChatColors.cardBackground,
                         in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             .padding(.horizontal, 16)
             .accessibilityLabel(FinanceStrings.reason)
@@ -402,7 +419,7 @@ struct RequestMoneyView: View {
             ) {
                 Text(FinanceStrings.requestNoDebitNotice)
                     .font(.footnote)
-                    .foregroundStyle(AppColors.subtitleGray)
+                    .foregroundStyle(ChatColors.secondaryText)
             }
 
             CustomButton(title: FinanceStrings.requestSubmit) {

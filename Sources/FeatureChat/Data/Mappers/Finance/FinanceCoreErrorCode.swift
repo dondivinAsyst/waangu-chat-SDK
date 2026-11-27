@@ -57,8 +57,26 @@ struct FinanceCoreErrorCode: RawRepresentable, Hashable, Sendable, CustomStringC
     ///
     /// Le code reste disponible à côté : un parcours qui a besoin d'une nuance
     /// que `FinanceError` n'exprime pas — CF_046, CF_066 — lit `clientAction`.
+    /// Codes que l'app explique elle-même, dans sa langue, plutôt qu'avec le
+    /// texte du serveur. `CF_068` : le service de risque est absent, toute
+    /// action à haut risque est fermée — le serveur l'écrit en anglais.
+    var appRefusal: FinanceWriteRefusal? {
+        switch rawValue {
+        case "CF_068": return .highRiskUnavailable
+        case Self.reminderThrottled.rawValue: return .reminderThrottled
+        default:       return nil
+        }
+    }
+
+    /// Relance refusée : trop de relances, ou trop tôt après la précédente.
+    /// Hors de la série `CF_xxx` — un code du domaine des demandes d'argent.
+    static let reminderThrottled = FinanceCoreErrorCode(rawValue: "CHAT_FINANCIAL_REMINDER_THROTTLED")
+
     var financeError: FinanceError {
         switch rawValue {
+        // Refus établi sur l'état de la demande, pas une panne : rien à relancer
+        // tout de suite, et surtout pas « service indisponible ».
+        case Self.reminderThrottled.rawValue:            return .conflict
         case "CF_017", "CF_024":                         return .timeoutUnknown
         case "CF_029", "CF_030", "CF_031",
              "CF_022", "CF_025", "CF_032", "CF_036",
@@ -119,6 +137,8 @@ struct FinanceCoreErrorCode: RawRepresentable, Hashable, Sendable, CustomStringC
             "CF_019", "CF_033", "CF_034", "CF_035", "CF_038", "CF_043", "CF_045",
             "CF_047", "CF_049", "CF_050", "CF_054", "CF_058", "CF_060", "CF_061",
             "CF_062", "CF_064", "CF_073")
+        // Refus établi : le dire, pas de bannière « indisponible » (le défaut).
+        set(.none, reminderThrottled.rawValue)
         return table
     }()
 

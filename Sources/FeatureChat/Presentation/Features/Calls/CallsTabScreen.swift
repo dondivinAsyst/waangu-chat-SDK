@@ -171,11 +171,11 @@ private struct CreateCallLinkSection: View {
                 .padding(8)
                 .background(Color(.systemGray6))
                 .clipShape(Circle())
-                .foregroundStyle(AppColors.primary)
+                .foregroundStyle(ChatColors.primary)
             
             VStack(alignment: .leading) {
                 Text(t(ChatTranslationKeys.CALLS_CREATE_LINK))
-                    .foregroundStyle(AppColors.primary)
+                    .foregroundStyle(ChatColors.primary)
                 
                 Text(t(ChatTranslationKeys.CALLS_CREATE_LINK_DESC))
                     .foregroundStyle(.gray)
@@ -233,7 +233,7 @@ struct GroupedCallRowView: View {
                 onCallTapped?()
             } label: {
                 Image(systemName: group.isVideo ? "video" : "phone")
-                    .foregroundStyle(AppColors.primary)
+                    .foregroundStyle(ChatColors.primary)
                     .font(.system(size: 16))
             }
         }

@@ -85,6 +85,21 @@ public struct ConversationModel: Storable {
     /// on every row written before it existed.
     public var mergedIntoId: String?
 
+    /// The business of a `.business` row (the business this user writes to) or of a `.businessTeam`
+    /// row (the business whose team inbox it belongs to). The type says which; this says which
+    /// business. Not in `indexedFields`, like `mergedIntoId`: no migration, and every row written
+    /// before it reads nil.
+    public var businessScopeId: String?
+    /// The buyer's user id on a `.businessTeam` row. A message from anyone else is sent for the
+    /// business (by the merchant account or a member).
+    public var businessPeerId: String?
+
+    /// True for a conversation of the user's own inbox: every row but a team-inbox one. A row of the
+    /// first team-inbox version was stored `.direct` with a scope; it is read as a team row too.
+    public var isPersonal: Bool {
+        type != .businessTeam && !(type == .direct && businessScopeId != nil)
+    }
+
     // ── Métadonnées ───────────────────────────────────────────
     public var assignedAgentName:  String?
     public var lastReadMessageId:  String?
@@ -125,6 +140,8 @@ public struct ConversationModel: Storable {
         draft:                 String?                 = nil,
         isShowingDraft:        Bool?                   = false,
         mergedIntoId:          String?                 = nil,
+        businessScopeId:       String?                 = nil,
+        businessPeerId:        String?                 = nil,
         assignedAgentName:     String?                 = nil,
         lastReadMessageId:     String?                 = nil,
 //        syncStatus:            SyncStatusModel         = .pending,
@@ -147,6 +164,8 @@ public struct ConversationModel: Storable {
         self.draft                 = draft
         self.isShowingDraft        = isShowingDraft
         self.mergedIntoId          = mergedIntoId
+        self.businessScopeId       = businessScopeId
+        self.businessPeerId        = businessPeerId
         self.assignedAgentName     = assignedAgentName
         self.lastReadMessageId     = lastReadMessageId
 //        self.syncStatus            = syncStatus

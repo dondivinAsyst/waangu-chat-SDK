@@ -51,6 +51,9 @@ public actor FeatureSyncEngine<D: SyncDelegate>: FeatureSyncProtocol {
     /// Par défaut le propriétaire est constant : le garde de changement de compte ne se
     /// déclenche jamais. Toute feature qui a des comptes doit fournir le sien.
     private let currentOwner: @Sendable () -> String
+    /// L'heure qui sert de repère de synchro. L'hôte passe l'heure du serveur
+    /// (`ServerClock`) : l'horloge du téléphone peut être en avance ou en retard.
+    private let now: @Sendable () -> Date
     /// Phase 4 (abonnement live). Faux quand la feature tient déjà son propre flux live :
     /// le Chat garde le sien (`ChatFeature`), un second appliquerait chaque événement deux fois.
     private let liveUpdates: Bool
@@ -78,7 +81,8 @@ public actor FeatureSyncEngine<D: SyncDelegate>: FeatureSyncProtocol {
         syncPriority: SyncPriority,
         pullConfig: SyncEngineConfiguration = .default,
         currentOwner: @escaping @Sendable () -> String = { "" },
-        liveUpdates: Bool = true
+        liveUpdates: Bool = true,
+        now: @escaping @Sendable () -> Date = { Date() }
     ) {
         self.delegate = delegate
         self.outbox = outbox
@@ -89,6 +93,7 @@ public actor FeatureSyncEngine<D: SyncDelegate>: FeatureSyncProtocol {
         self.pullConfig = pullConfig
         self.currentOwner = currentOwner
         self.liveUpdates = liveUpdates
+        self.now = now
     }
 
     // MARK: - FeatureSyncProtocol
@@ -189,6 +194,10 @@ public actor FeatureSyncEngine<D: SyncDelegate>: FeatureSyncProtocol {
 
     private func runPaginatedPull(_ syncState: inout SyncState, owner: String) async {
         var cursor = syncState.currentCursor
+        // Le repère est l'heure du DÉBUT du pull : un événement enregistré pendant
+        // la lecture des pages sera relu au prochain passage (écritures idempotentes)
+        // au lieu de tomber avant le repère et d'être perdu.
+        let pullStartedAt = now()
         // Sans curseur enregistré, `cursor == nil` vaut aussi pour une première page qui a
         // échoué ou une tâche annulée : seule une page reçue jusqu'au bout clôt la synchro (F-11).
         var interrupted = false
@@ -267,7 +276,7 @@ public actor FeatureSyncEngine<D: SyncDelegate>: FeatureSyncProtocol {
 
         // Synchro complète — mettre à jour le timestamp
         if cursor == nil && !interrupted {
-            syncState.lastSyncTimestamp = Date()
+            syncState.lastSyncTimestamp = pullStartedAt
             syncState.currentCursor = nil
             syncState.isSyncing = false
             await saveSyncState(syncState)
@@ -327,8 +336,9 @@ public actor FeatureSyncEngine<D: SyncDelegate>: FeatureSyncProtocol {
         if pullInFlight {
             repullRequested = true
             if repullFloor == nil {
-                // Sans repère enregistré (première synchro), on repart de l'origine.
-                repullFloor = (await loadSyncState()).lastSyncTimestamp ?? Date(timeIntervalSince1970: 0)
+                // Sans repère enregistré (première synchro), on repart de trois jours en arrière.
+                repullFloor = (await loadSyncState()).lastSyncTimestamp
+                    ?? now().addingTimeInterval(-3 * 24 * 60 * 60)
             }
             return
         }

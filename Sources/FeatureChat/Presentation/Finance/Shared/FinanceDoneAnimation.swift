@@ -25,7 +25,7 @@ struct FinanceDoneAnimation: View {
     var body: some View {
         if let animation = FinanceDoneAsset.animation {
             let traits = UITraitCollection(userInterfaceStyle: colorScheme == .dark ? .dark : .light)
-            let primary = UIColor(AppColors.primary).resolvedColor(with: traits)
+            let primary = UIColor(ChatColors.primary).resolvedColor(with: traits)
             let view = LottieView(animation: animation)
                 .resizable()
                 .valueProvider(ColorValueProvider(primary.lottieColorValue),
@@ -40,7 +40,7 @@ struct FinanceDoneAnimation: View {
             Image(systemName: "checkmark.circle.fill")
                 .resizable()
                 .scaledToFit()
-                .foregroundStyle(AppColors.primary)
+                .foregroundStyle(ChatColors.primary)
         }
     }
 }

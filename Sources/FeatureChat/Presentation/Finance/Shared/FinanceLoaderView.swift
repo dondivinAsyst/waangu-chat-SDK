@@ -35,7 +35,7 @@ struct FinanceLoaderView: View {
 
 //            Text(FinanceStrings.walletLoading)
 //                .font(.system(size: 14))
-//                .foregroundStyle(AppColors.subtitleGray)
+//                .foregroundStyle(ChatColors.secondaryText)
 //                .multilineTextAlignment(.center)
         }
         .padding(.horizontal, 24)
@@ -68,7 +68,7 @@ struct FinanceLoaderView: View {
             // Ressource absente du bundle : jamais un vide, l'indicateur système.
             ProgressView()
                 .progressViewStyle(.circular)
-                .tint(AppColors.primary)
+                .tint(ChatColors.primary)
         }
     }
 }
@@ -104,8 +104,8 @@ enum FinanceLoaderAsset {
 
     static func recolored(_ view: LottieView<EmptyView>, for scheme: ColorScheme) -> LottieView<EmptyView> {
         let traits = UITraitCollection(userInterfaceStyle: scheme == .dark ? .dark : .light)
-        let primary = UIColor(AppColors.primary).resolvedColor(with: traits)
-        let clasp = UIColor(AppColors.textPrimary).resolvedColor(with: traits)
+        let primary = UIColor(ChatColors.primary).resolvedColor(with: traits)
+        let clasp = UIColor(ChatColors.primaryText).resolvedColor(with: traits)
 
         let providers: [(ColorValueProvider, [String])] = [
             (ColorValueProvider(primary.lottieColorValue), bodyKeypaths),

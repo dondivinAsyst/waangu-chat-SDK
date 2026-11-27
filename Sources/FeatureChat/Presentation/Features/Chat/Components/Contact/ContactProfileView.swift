@@ -120,12 +120,11 @@ struct ContactProfileView: View {
                             name: viewModel.displayTitle
                         )
                         .overlay(Circle().strokeBorder(Color.white.opacity(0.9), lineWidth: 3))
-                        .shadow(color: AppColors.primary.opacity(0.22), radius: 14, y: 6)
                         .staggeredAppear(0)
 
                         Text(viewModel.displayTitle)
-                            .font(.title2.weight(.bold))
-                            .foregroundStyle(AppColors.textPrimary)
+                            .font(.title2.weight(.semibold))
+                            .foregroundStyle(ChatColors.primaryText)
                             .multilineTextAlignment(.center)
                             .background(
                                 GeometryReader { geo in
@@ -184,7 +183,7 @@ struct ContactProfileView: View {
                             Text(viewModel.user?.phone ?? "")
                                 .font(.body.weight(.medium))
                                 .monospacedDigit()
-                                .foregroundStyle(AppColors.primary)
+                                .foregroundStyle(ChatColors.primaryText)
                                 .textSelection(.enabled)
                         }
                     }
@@ -214,7 +213,7 @@ struct ContactProfileView: View {
                                 }
                             }
                         ))
-                        .tint(AppColors.primary)
+                        .tint(ChatColors.primary)
                     }
                     IconTitleRow(
                         icon: "paintpalette",
@@ -346,7 +345,7 @@ struct ContactProfileView: View {
                                 Spacer()
                                 if viewModel.disappearingDuration == option {
                                     Image(systemName: "checkmark")
-                                        .foregroundStyle(AppColors.primary)
+                                        .foregroundStyle(ChatColors.primary)
                                 }
                             }
                         }
@@ -462,7 +461,7 @@ struct ContactProfileView: View {
             } label: {
                 Image(systemName: "chevron.backward")
                     .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(AppColors.primary)
+                    .foregroundStyle(ChatColors.primary)
                     .frame(width: 32, height: 36)
                     .contentShape(Rectangle())
             }
@@ -502,7 +501,7 @@ struct ContactProfileView: View {
                     showEditContact = true
                 }
                 .font(.body.weight(.semibold))
-                .tint(AppColors.primary)
+                .tint(ChatColors.primary)
                 .chatAppearanceSheet(isPresented: $showEditContact) {
                     NewContactView(
                         draft: viewModel.user.map(ContactDraft.init(user:)),
@@ -518,7 +517,7 @@ struct ContactProfileView: View {
         .background {
             ZStack {
                 Color(.systemGroupedBackground)
-                AppColors.primary.opacity(0.14)
+                ChatColors.primary.opacity(0.14)
             }
             .ignoresSafeArea(edges: .top)
         }
@@ -592,7 +591,7 @@ struct ContactProfileView: View {
                 ChatSymbolBadge(symbol: icon, size: 40)
                 Text(title)
                     .font(.footnote.weight(.semibold))
-                    .foregroundStyle(AppColors.textPrimary)
+                    .foregroundStyle(ChatColors.primaryText)
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 14)
@@ -600,7 +599,7 @@ struct ContactProfileView: View {
                         in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .strokeBorder(AppColors.primary.opacity(0.08), lineWidth: 1)
+                    .strokeBorder(ChatColors.primary.opacity(0.08), lineWidth: 1)
             )
         }
         .buttonStyle(.plain)
@@ -642,23 +641,13 @@ struct IconTitleRow: View {
     var mediaCount : Int = 0
     var body: some View {
         HStack(spacing: 14) {
-            if isDestructive {
-                Image(systemName: icon)
-                    .font(.system(size: 14, weight: .semibold))
-                    .symbolVariant(.fill)
-                    .foregroundStyle(Color.red)
-                    .frame(width: 30, height: 30)
-                    .background(Color.red.opacity(0.12),
-                                in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-                    .accessibilityHidden(true)
-            } else {
-                ChatSymbolBadge(symbol: icon, size: 30)
-            }
+            // Bare glyph, no tile (reference-grade-mobile-ui §0.9); red when destructive.
+            ChatSymbolBadge(symbol: icon, size: 30, tint: isDestructive ? Color.red : ChatColors.primary)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .foregroundStyle(isDestructive ? Color.red : AppColors.textPrimary)
+                    .foregroundStyle(isDestructive ? Color.red : ChatColors.primaryText)
                 if let descr = subtitle {
                     Text(descr)
                         .font(.footnote)

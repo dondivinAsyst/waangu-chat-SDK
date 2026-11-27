@@ -43,6 +43,9 @@ struct IntroSheetView: View {
     let confirmTitle: String
     let onConfirm: () -> Void
     let onDismiss: () -> Void
+    /// The subject's own picture — a signature element shaped like its content
+    /// (reference-grade-mobile-ui §1.6). Without one, the badge band is shown.
+    let hero: AnyView?
 
     init(
         symbol: String,
@@ -50,6 +53,7 @@ struct IntroSheetView: View {
         body: String? = nil,
         points: [IntroSheetPoint] = [],
         confirmTitle: String,
+        hero: AnyView? = nil,
         onConfirm: @escaping () -> Void,
         onDismiss: @escaping () -> Void
     ) {
@@ -58,6 +62,7 @@ struct IntroSheetView: View {
         self.body_ = body
         self.points = points
         self.confirmTitle = confirmTitle
+        self.hero = hero
         self.onConfirm = onConfirm
         self.onDismiss = onDismiss
     }
@@ -66,13 +71,32 @@ struct IntroSheetView: View {
         VStack(spacing: 0) {
             ScrollView {
                 VStack(spacing: 0) {
-                    ChatHeroBand(symbol: symbol, height: 200)
+                    if let hero {
+                        // Colour in the atmosphere (§1.2): a pale brand tint at
+                        // the top fading to the sheet's ground, the picture on it.
+                        hero
+                            .frame(maxWidth: 300)
+                            .padding(.horizontal, 40)
+                            .padding(.top, 56)
+                            .frame(maxWidth: .infinity)
+                            .background(alignment: .top) {
+                                LinearGradient(
+                                    colors: [ChatColors.primary.opacity(0.10), ChatColors.primary.opacity(0)],
+                                    startPoint: .top,
+                                    endPoint: .bottom
+                                )
+                                .frame(height: 280)
+                            }
+                            .staggeredAppear(0)
+                    } else {
+                        ChatHeroBand(symbol: symbol, height: 200)
+                    }
 
                     VStack(spacing: 14) {
                         Text(title)
-                            .font(.title2.weight(.bold))
+                            .font(.title2.weight(.semibold))
                             .multilineTextAlignment(.center)
-                            .foregroundStyle(AppColors.textPrimary)
+                            .foregroundStyle(ChatColors.primaryText)
                             .fixedSize(horizontal: false, vertical: true)
                             .staggeredAppear(1)
 
@@ -97,9 +121,10 @@ struct IntroSheetView: View {
                         }
                         .padding(20)
                         .frame(maxWidth: .infinity, alignment: .leading)
+                        // A neutral surface: the brand blue stays on the icons (§1.1).
                         .background(
                             RoundedRectangle(cornerRadius: 22, style: .continuous)
-                                .fill(AppColors.primary.opacity(0.05))
+                                .fill(Color(UIColor.secondarySystemBackground))
                         )
                         .padding(.horizontal, 20)
                         .padding(.top, 24)
@@ -122,14 +147,18 @@ struct IntroSheetView: View {
     private func closeButton() -> some View {
         Button(action: onDismiss) {
             Image(systemName: "xmark")
-                .font(.system(size: 14, weight: .bold))
-                .foregroundStyle(AppColors.primary)
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(ChatColors.primary)
                 .frame(width: 34, height: 34)
                 .background(.ultraThinMaterial, in: Circle())
+                // The circle stays 34 pt; the target is the 44 pt minimum (§4).
+                .frame(width: 44, height: 44)
+                .contentShape(Circle())
         }
+        .buttonStyle(ScaleButtonStyle())
         .accessibilityLabel(Text(verbatim: "Close"))
-        .padding(.horizontal, 16)
-        .padding(.top, 14)
+        .padding(.horizontal, 11)
+        .padding(.top, 9)
     }
 
     @ViewBuilder
@@ -140,7 +169,7 @@ struct IntroSheetView: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(point.title)
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(AppColors.textPrimary)
+                    .foregroundStyle(ChatColors.primaryText)
 
                 Text(point.detail)
                     .font(.footnote)
@@ -154,15 +183,15 @@ struct IntroSheetView: View {
     @ViewBuilder
     private func confirmButton() -> some View {
         Button(action: onConfirm) {
+            // Brand fill, no coloured glow (§7), press feedback (§5).
             Text(confirmTitle)
-                .font(.headline)
+                .font(.body.weight(.semibold))
                 .foregroundStyle(Color.white)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 16)
-                .background(AppColors.primary, in: Capsule())
-                .shadow(color: AppColors.primary.opacity(0.30), radius: 12, y: 6)
+                .frame(maxWidth: .infinity, minHeight: 52)
+                .background(ChatColors.primary, in: Capsule())
+                .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(ScaleButtonStyle())
         .padding(.horizontal, 20)
         .padding(.top, 8)
         .padding(.bottom, 24)

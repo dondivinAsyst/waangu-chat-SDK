@@ -391,7 +391,7 @@ enum OutgoingMessagePublisher {
         print("[OutgoingMessagePublisher] dto senderPhone=\(dto.senderPhone) type=\(dto.typeMessage)")
         #endif
         try? await realtime.publish(
-            dto.withFreshNonce(),
+            dto,   // nonce UUID neuf ajouté par RealtimeClient à chaque envoi
             to: ChatMQTTTopics.In.sendMessage,
             qos: .atLeastOnce,
             priority: .high
@@ -455,7 +455,102 @@ enum OutboundMessageDTOBuilder {
             transactionId: normalized.transactionId,
             isMessageSystem: false,
             tenantId: session.tenantId.isEmpty ? nil : session.tenantId,
-            country: session.country.isEmpty ? nil : session.country
+            country: session.country.isEmpty ? nil : session.country,
+            mediaDurationMs: mediaDurationMs(of: normalized),
+            waveform: waveform(of: normalized),
+            reply: MessageReplyWireCodec.wireReplyId(from: normalized.reply)
         )
+    }
+
+    /// The duration the server keeps for a voice note (MESSENGER-07.5), only on
+    /// the two types it accepts it on — anywhere else it refuses the message.
+    static func mediaDurationMs(of message: MessageDataItem) -> Int64? {
+        guard VoiceNoteWireMetadata.carriesMetadata(message.typeMessage) else { return nil }
+        return VoiceNoteWireMetadata.durationMs(seconds: message.message.audioDuration)
+    }
+
+    /// The waveform the server keeps for a voice note, same rule.
+    static func waveform(of message: MessageDataItem) -> [Int]? {
+        guard VoiceNoteWireMetadata.carriesMetadata(message.typeMessage) else { return nil }
+        return VoiceNoteWireMetadata.waveform(levels: message.message.waveform)
+    }
+}
+
+/// Pin, unpin, star, unstar (MESSENGER-05.7) on the topics Core reads.
+///
+/// Not written to the outbox: these are toggles the user can repeat, and the
+/// outbox has no kind for them yet. A refusal (a fourth pin, a message outside
+/// the conversation) comes back on the MQTT error topic, which the app does not
+/// read yet.
+enum MessageFlagPublisher {
+
+    static func topic(for flag: MessageFlag) -> RealtimeTopic {
+        switch flag {
+        case .pin:    return ChatMQTTTopics.In.pinMessage
+        case .unpin:  return ChatMQTTTopics.In.unpinMessage
+        case .star:   return ChatMQTTTopics.In.starMessage
+        case .unstar: return ChatMQTTTopics.In.unstarMessage
+        }
+    }
+
+    static func publish(
+        _ flag: MessageFlag,
+        codeMessage: String,
+        conversationId: String,
+        userId: String,
+        realtime: any RealtimeClientProtocol
+    ) async throws {
+        guard !codeMessage.isEmpty, !conversationId.isEmpty, !userId.isEmpty else { return }
+        let dto = OutboundMessageFlagDTO(codeMessage: codeMessage,
+                                         conversationId: conversationId,
+                                         userId: userId)
+        try await realtime.publish(dto, to: topic(for: flag), qos: .atLeastOnce, priority: .high)
+    }
+}
+
+/// Report a message (MESSENGER-22.1) on `report-message`.
+enum ReportMessagePublisher {
+
+    static func publish(
+        codeMessage: String,
+        conversationId: String,
+        userId: String,
+        reason: MessageReportReason,
+        comment: String?,
+        realtime: any RealtimeClientProtocol
+    ) async throws {
+        guard !codeMessage.isEmpty, !conversationId.isEmpty, !userId.isEmpty else { return }
+        let trimmed = comment?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let dto = OutboundReportMessageDTO(codeMessage: codeMessage,
+                                           conversationId: conversationId,
+                                           userId: userId,
+                                           reason: reason.rawValue,
+                                           comment: (trimmed?.isEmpty ?? true) ? nil : trimmed)
+        try await realtime.publish(dto, to: ChatMQTTTopics.In.reportMessage, qos: .atLeastOnce, priority: .high)
+    }
+}
+
+/// Forward a message the server holds (MESSENGER-05.4) on `forward-message`.
+enum ForwardMessagePublisher {
+
+    static func publish(
+        originalCodeMessage: String,
+        sourceConversationId: String,
+        targetConversationIds: [String],
+        senderId: String,
+        senderName: String,
+        codeMessage: String,
+        realtime: any RealtimeClientProtocol
+    ) async throws {
+        let targets = targetConversationIds.filter { !$0.isEmpty }
+        guard !originalCodeMessage.isEmpty, !sourceConversationId.isEmpty,
+              !senderId.isEmpty, !targets.isEmpty else { return }
+        let dto = OutboundForwardMessageDTO(originalCodeMessage: originalCodeMessage,
+                                            conversationId: sourceConversationId,
+                                            targetConversationIds: targets,
+                                            senderId: senderId,
+                                            senderName: senderName,
+                                            codeMessage: codeMessage)
+        try await realtime.publish(dto, to: ChatMQTTTopics.In.forwardMessage, qos: .atLeastOnce, priority: .high)
     }
 }

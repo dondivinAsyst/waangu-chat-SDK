@@ -6,7 +6,7 @@ struct CircularProgressBar: View {
     
     var lineWidth: CGFloat = 20
     var backgroundColor: Color = Color(.systemGray5)
-    var foregroundColor: Color = AppColors.primary
+    var foregroundColor: Color = ChatColors.primary
     var showPercentage: Bool = true
     var animation: Animation = .easeInOut(duration: 1.0)
     

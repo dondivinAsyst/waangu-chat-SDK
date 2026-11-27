@@ -66,7 +66,7 @@ struct GroupPermissionsView: View {
         HStack {
             Button { navigationCoord.pop() } label: {
                 Image(systemName: "chevron.backward")
-                    .foregroundColor(AppColors.primary)
+                    .foregroundColor(ChatColors.primary)
             }
             Spacer()
             Text(t(ChatTranslationKeys.GROUP_PERMS_SECTION_TITLE))

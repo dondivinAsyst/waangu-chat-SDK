@@ -13,7 +13,7 @@ import WaanguFeatureChat
 
 final class LazyAPIClientTests: XCTestCase {
 
-    private let endpoint = HTTPChatSyncEndpoints.flushOutbox(ChatOutboxBatchRequestDTO(actions: []))
+    private let endpoint = ConversationSyncEndpoints.syncConversations(since: nil, limit: 1)
 
     private final class Counter: @unchecked Sendable {
         private let lock = NSLock()

@@ -18,6 +18,10 @@ struct SettingsTabView: View {
                 .navigationDestination(for: SettingsTabRoute.self) { route in
                     destination(for: route)
                 }
+                // Chat screens opened from a Settings screen, on this same stack.
+                .navigationDestination(for: ChatsTabRoute.self) { route in
+                    ChatsDestinationView(route: route, coordinator: coordinator.chats)
+                }
                 .onAppear {
                     coordinator.consumePendingAction()
                 }

@@ -122,7 +122,7 @@ struct MoneyRequestCardView: View {
         case .paid:
             Label(FinanceStrings.requestCardPaid, systemImage: "checkmark.circle.fill")
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(AppColors.primary)
+                .foregroundStyle(ChatColors.primary)
         case .declined:
             Label(FinanceStrings.requestCardDeclined, systemImage: "xmark.circle")
                 .font(.subheadline.weight(.medium))

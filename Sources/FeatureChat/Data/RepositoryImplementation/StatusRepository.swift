@@ -260,8 +260,10 @@ class StatusRepository: StatusRepositoryProtocol, ObservableObject {
         
         // ✅ Load cursor from storage
         var since: Date? = nil
+        // The saved position is `nextSince`, with fractions: the plain
+        // formatter refused it and fell through to the date saved beside it.
         if let lastCursor = syncCursorStore.getStoriesCursor(),
-           let cursorDate = ISO8601DateFormatter().date(from: lastCursor) {
+           let cursorDate = ISO8601Timestamp.date(from: lastCursor) {
             since = cursorDate
             debugLog("[StoriesSync] Resuming from cursor: \(lastCursor)")
         } else if let lastSyncDate = syncCursorStore.getStoriesLastSyncDate() {
@@ -274,11 +276,19 @@ class StatusRepository: StatusRepositoryProtocol, ObservableObject {
         var totalStoriesSynced = 0
         var hasMore = true
         var currentSince = since
-        
+        // Sync contract — `fullSnapshot`: every story the server listed in this
+        // round, and whether every page said it was a snapshot. Stories absent
+        // from a complete snapshot are removed at the end of the round.
+        var snapshotStoryIds = Set<String>()
+        var everyPageIsSnapshot = true
+        var reachedLastPage = false
+        // The page cursor of a `hasMore` answer: sent back with the same `since`.
+        var pageCursor: String?
+
         do {
             // Keep fetching while hasMore is true (pagination)
             while hasMore {
-                let response = try await httpDataSource.syncStories(since: currentSince, limit: limit)
+                let response = try await httpDataSource.syncStories(since: currentSince, limit: limit, cursor: pageCursor)
                 
                 guard let data = response.data else {
                     debugLog("[StoriesSync] No data in response")
@@ -317,12 +327,32 @@ class StatusRepository: StatusRepositoryProtocol, ObservableObject {
                 }
                 // Compté après le commit : une page annulée n'a rien synchronisé.
                 totalStoriesSynced += pageStories
+                everyPageIsSnapshot = everyPageIsSnapshot && data.fullSnapshot == true
+                for storyGroup in data.changedStories {
+                    snapshotStoryIds.formUnion(storyGroup.stories.map(\.storyId))
+                }
 
                 // Check if there are more pages
-                hasMore = data.hasMore ?? false
-                
-                // Update cursor for next iteration
-                if let nextCursor = data.nextSinceCursor, hasMore {
+                hasMore = data.hasMore ?? response.hasMore ?? false
+                let nextPageCursor = data.nextCursor ?? response.nextCursor
+
+                if hasMore, let next = nextPageCursor, !next.isEmpty {
+                    // Sync contract: the next page is asked with the same
+                    // `since` and `cursor = nextCursor`. Nothing is saved until
+                    // the last page, so a failure later in the round replays
+                    // from the old position. A cursor that does not change stops.
+                    if next == pageCursor {
+                        debugLog("stories page cursor did not change — paging stops", category: "sync")
+                        hasMore = false
+                    } else {
+                        pageCursor = next
+                    }
+                } else if hasMore, pageCursor != nil {
+                    // Cursor paging is not mixed with moving `since`.
+                    debugLog("stories page without a cursor after cursor paging — paging stops", category: "sync")
+                    hasMore = false
+                } else if let nextCursor = data.nextSinceCursor, hasMore {
+                    // A server without page cursors: move `since`, as before.
                     syncCursorStore.saveStoriesCursor(nextCursor)
                     // B53 — même jeton opaque que pour les conversations : une
                     // position illisible arrête la pagination au lieu de la
@@ -333,17 +363,34 @@ class StatusRepository: StatusRepositoryProtocol, ObservableObject {
                         debugLog("next stories page cursor is not a date — paging stops (B53)", category: "sync")
                         hasMore = false
                     }
+                } else if hasMore {
+                    // `hasMore` with no way to the next page: stop, and save
+                    // nothing — this is not the end of the round.
+                    debugLog("stories hasMore without a page position — paging stops", category: "sync")
+                    hasMore = false
                 } else {
-                    // No more pages, save final cursor
-                    if let nextCursor = data.nextSinceCursor {
+                    // No more pages, save final position: `nextSince` first
+                    // (sync contract), the older fields only for a server that
+                    // does not send it yet.
+                    if let position = data.nextSince ?? response.nextSince, !position.isEmpty {
+                        syncCursorStore.saveStoriesCursor(position)
+                    } else if let nextCursor = data.nextSinceCursor {
                         syncCursorStore.saveStoriesCursor(nextCursor)
                     } else if let serverTime = data.serverTime {
                         syncCursorStore.saveStoriesCursor(serverTime)
                     }
                     hasMore = false
+                    reachedLastPage = true
                 }
             }
-            
+
+            // Only after the server's last page: a round cut short (no data,
+            // unreadable page position) is not the full list, and pruning from
+            // it would delete stories that are still visible.
+            if reachedLastPage, everyPageIsSnapshot {
+                try await pruneStoriesAbsent(from: snapshotStoryIds)
+            }
+
             // ✅ Record successful sync
             SyncHealthMonitor.shared.recordSyncSuccess(topic: .stories, itemsSynced: totalStoriesSynced)
             
@@ -357,6 +404,34 @@ class StatusRepository: StatusRepositoryProtocol, ObservableObject {
         }
     }
     
+    /// Sync contract — `fullSnapshot: true`: a story held here but absent from
+    /// the snapshot was deleted, has expired or is no longer visible.
+    ///
+    /// Contacts' stories only, and only rows that came from the server
+    /// (`synced`). This account's own stories keep their local lifecycle
+    /// (upload, retry, `deleteStatusItemSmart`): a story posted from this
+    /// device is stored under a local id, which a snapshot keyed by `storyId`
+    /// would not contain.
+    private func pruneStoriesAbsent(from snapshotStoryIds: Set<String>) async throws {
+        let query = QuerySpec(
+            filter: FilterSpec(
+                "user_id != %@ AND sync_status == %@",
+                .string(CurrentSessionInfo.shared.currentUid),
+                .string(SyncStatusModel.synced.rawValue)
+            )
+        )
+        let stale = try await database.fetch(StatusModel.self, query: query)
+            .filter { !snapshotStoryIds.contains($0.id) }
+        guard !stale.isEmpty else { return }
+
+        try await database.withTransaction {
+            for story in stale {
+                try await database.delete(StatusModel.self, id: story.id)
+            }
+        }
+        debugLog("[StoriesSync] snapshot removed \(stale.count) stories no longer visible", category: "sync")
+    }
+
     private func processStory(_ story: StoryDTO, from group: ChangedStoryGroupDTO) async throws {
         // Parse dates
         let formatter = ISO8601DateFormatter()

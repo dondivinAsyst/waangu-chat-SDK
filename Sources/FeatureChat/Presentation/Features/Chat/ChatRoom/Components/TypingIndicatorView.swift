@@ -19,7 +19,7 @@ struct TypingIndicatorView: View {
                 TypingDots()
                 Text(text)
                     .font(.caption)
-                    .foregroundColor(AppColors.primary)
+                    .foregroundColor(ChatColors.primary)
                     .lineLimit(1)
                 Spacer()
             }
@@ -39,7 +39,7 @@ struct TypingDots: View {
         HStack(spacing: 3) {
             ForEach(0..<3, id: \.self) { index in
                 Circle()
-                    .fill(AppColors.primary)
+                    .fill(ChatColors.primary)
                     .frame(width: 5, height: 5)
                     .offset(y: animating ? -3 : 0)
                     .opacity(animating ? 1 : 0.4)

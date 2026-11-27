@@ -396,21 +396,18 @@ actor RealtimeClient: RealtimeClientProtocol {
             )
         }
 
-        // 3. Compresser si activé
-        let finalData = config.compressionEnabled
-            ? (try? compressor.compress(data)) ?? data
-            : data
-
-        // 4. Générer le message ID
+        // 3. Générer le message ID
         let messageId = MessageID()
 
-        // 5. Envoyer ou mettre en file selon l'état
+        // 4. Envoyer ou mettre en file selon l'état.
+        //    Nonce et compression sont appliqués dans `publishToTransport`,
+        //    au moment de l'envoi : jamais stockés.
         if stateMachine.isConnected {
             try await publishToTransport(
-                data: finalData, topic: topic, qos: qos, messageId: messageId
+                data: data, topic: topic, qos: qos, messageId: messageId
             )
         } else if stateMachine.canAcceptOutgoing {
-            // En reconnexion → offline queue (données non compressées pour re-compression au flush).
+            // En reconnexion → offline queue (JSON brut, sans nonce ; nonce + compression au flush).
             try await enqueueOffline(
                 data: data, topic: topic, qos: qos,
                 priority: priority, messageId: messageId
@@ -854,16 +851,25 @@ actor RealtimeClient: RealtimeClientProtocol {
     }
 
     /// Publie directement sur le transport.
+    ///
+    /// `data` est le JSON brut, sans nonce. Chaque appel (premier envoi,
+    /// flush de la offline queue) ajoute un `nonce` UUID neuf puis compresse.
+    /// Le nonce n'existe que dans les octets envoyés : jamais stocké.
     private func publishToTransport(
         data: Data,
         topic: RealtimeTopic,
         qos: RealtimeQoS,
         messageId: MessageID
     ) async throws {
+        let withNonce = Self.addingFreshNonce(to: data)
+        let wireData = config.compressionEnabled
+            ? (try? compressor.compress(withNonce)) ?? withNonce
+            : withNonce
+
         let startTime = Date()
         do {
             try await transport.publish(
-                data: data, to: topic.path, qos: qos, messageId: messageId
+                data: wireData, to: topic.path, qos: qos, messageId: messageId
             )
             let latency = Date().timeIntervalSince(startTime)
             Task { [metricsDelegate] in
@@ -877,6 +883,40 @@ actor RealtimeClient: RealtimeClientProtocol {
                 reason: error.localizedDescription
             )
         }
+    }
+
+    /// Le payload avec un `nonce` neuf (UUID minuscule) au premier niveau.
+    ///
+    /// Insère `"nonce":"<uuid>",` juste après la `{` d'ouverture : les autres
+    /// octets restent identiques (pas de ré-encodage, pas de perte de précision
+    /// sur les doubles). Un `nonce` déjà présent est remplacé. Un payload qui
+    /// n'est pas un objet JSON est renvoyé tel quel.
+    static func addingFreshNonce(to data: Data) -> Data {
+        let nonce = UUID().uuidString.lowercased()
+
+        guard var object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else {
+            return data
+        }
+
+        if object["nonce"] != nil {
+            object["nonce"] = nonce
+            return (try? JSONSerialization.data(
+                withJSONObject: object, options: [.withoutEscapingSlashes]
+            )) ?? data
+        }
+
+        let bytes = [UInt8](data)
+        let isSpace: (UInt8) -> Bool = { $0 == 0x20 || $0 == 0x09 || $0 == 0x0A || $0 == 0x0D }
+        guard let open = bytes.firstIndex(where: { !isSpace($0) }), bytes[open] == UInt8(ascii: "{") else {
+            return data
+        }
+        let isEmpty = bytes[(open + 1)...].first(where: { !isSpace($0) }) == UInt8(ascii: "}")
+        let field = "\"nonce\":\"\(nonce)\"" + (isEmpty ? "" : ",")
+
+        var out = Data(bytes[...open])
+        out.append(Data(field.utf8))
+        out.append(Data(bytes[(open + 1)...]))
+        return out
     }
 
     /// Enqueue un message dans la offline queue.

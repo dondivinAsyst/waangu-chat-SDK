@@ -134,7 +134,7 @@ struct ChannelDetailView: View {
 
                 Text(viewModel.channel?.name ?? "")
                     .font(.title3.weight(.semibold))
-                    .foregroundStyle(AppColors.textPrimary)
+                    .foregroundStyle(ChatColors.primaryText)
                     .multilineTextAlignment(.center)
 
                 // The full figure here, unlike the header's 120K: this is the
@@ -198,7 +198,7 @@ struct ChannelDetailView: View {
             Section {
                 Text(description)
                     .font(.subheadline)
-                    .foregroundStyle(AppColors.textPrimary)
+                    .foregroundStyle(ChatColors.primaryText)
             }
         }
     }
@@ -219,13 +219,13 @@ struct ChannelDetailView: View {
                     HStack {
                         Image(systemName: "link.badge.plus")
                             .font(.system(size: 18))
-                            .foregroundStyle(AppColors.primary)
+                            .foregroundStyle(ChatColors.primary)
                             .frame(width: 28)
                         
                         VStack(alignment: .leading, spacing: 3) {
                             Text(t(ChatTranslationKeys.CHANNELS_INVITE_LINK))
                                 .font(.body)
-                                .foregroundStyle(AppColors.textPrimary)
+                                .foregroundStyle(ChatColors.primaryText)
                             
                             Text(t(ChatTranslationKeys.CHANNELS_INVITE_LINK_DESC))
                                 .font(.caption)
@@ -264,7 +264,7 @@ struct ChannelDetailView: View {
                     ForEach(viewModel.admins) { admin in
                         HStack {
                             Text(admin.userName.isEmpty ? admin.userId : admin.userName)
-                                .foregroundStyle(AppColors.textPrimary)
+                                .foregroundStyle(ChatColors.primaryText)
 
                             Spacer()
 
@@ -285,7 +285,7 @@ struct ChannelDetailView: View {
                         t(ChatTranslationKeys.CHANNELS_INVITE_ADMINS),
                         systemImage: "person.badge.plus"
                     )
-                    .foregroundStyle(AppColors.primary)
+                    .foregroundStyle(ChatColors.primary)
                 }
                 .buttonStyle(.plain)
             } header: {
@@ -303,7 +303,7 @@ struct ChannelDetailView: View {
             )) {
                 Label(t(ChatTranslationKeys.CHANNELS_MUTED), systemImage: "bell.slash")
             }
-            .tint(AppColors.primary)
+            .tint(ChatColors.primary)
         }
     }
 
@@ -337,12 +337,12 @@ struct ChannelDetailView: View {
                 Text(title)
                     .font(.caption)
             }
-            .foregroundStyle(AppColors.primary)
+            .foregroundStyle(ChatColors.primary)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 14)
             .background(
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .fill(AppColors.primary.opacity(0.10))
+                    .fill(ChatColors.primary.opacity(0.10))
             )
         }
         .buttonStyle(.plain)
@@ -359,7 +359,7 @@ struct ChannelDetailView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
                     .font(.subheadline.weight(.medium))
-                    .foregroundStyle(AppColors.textPrimary)
+                    .foregroundStyle(ChatColors.primaryText)
 
                 Text(detail)
                     .font(.footnote)

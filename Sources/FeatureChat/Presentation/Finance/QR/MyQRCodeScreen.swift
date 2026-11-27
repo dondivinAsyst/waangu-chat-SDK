@@ -65,7 +65,7 @@ struct MyQRCodeScreen: View {
                     card
                     Text(FinanceStrings.myQRPrivacy)
                         .font(.footnote)
-                        .foregroundStyle(AppColors.subtitleGray)
+                        .foregroundStyle(ChatColors.secondaryText)
                         .multilineTextAlignment(.center)
                         .padding(.horizontal, DesignTokens.spacingL)
                 }
@@ -128,10 +128,10 @@ struct MyQRCodeScreen: View {
             VStack(spacing: 2) {
                 Text(userName)
                     .font(.headline)
-                    .foregroundStyle(AppColors.textPrimary)
+                    .foregroundStyle(ChatColors.primaryText)
                 Text(FinanceStrings.myQRSubtitle)
                     .font(.subheadline)
-                    .foregroundStyle(AppColors.subtitleGray)
+                    .foregroundStyle(ChatColors.secondaryText)
             }
 
             code
@@ -139,13 +139,13 @@ struct MyQRCodeScreen: View {
         }
         .padding(DesignTokens.spacingL)
         .frame(maxWidth: .infinity)
-        .background(AppColors.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .background(ChatColors.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
         .padding(.top, 44)
     }
 
     private var avatar: some View {
         ZStack {
-            Circle().fill(AppColors.primary.opacity(0.12))
+            Circle().fill(ChatColors.primary.opacity(0.12))
             if let avatarURL, let url = URL(string: avatarURL), !avatarURL.isEmpty {
                 AsyncImage(url: url) { image in
                     image.resizable().scaledToFill()
@@ -164,7 +164,7 @@ struct MyQRCodeScreen: View {
     private var initial: some View {
         Text(String(userName.prefix(1)).uppercased())
             .font(.system(size: 28, weight: .semibold))
-            .foregroundStyle(AppColors.primary)
+            .foregroundStyle(ChatColors.primary)
     }
 
     @ViewBuilder
@@ -190,7 +190,7 @@ struct MyQRCodeScreen: View {
             VStack(spacing: DesignTokens.spacingS) {
                 FinanceMessage(icon: "clock.badge.xmark", text: FinanceStrings.qrPresentExpired)
                 Button(FinanceStrings.qrPresentRenew) { Task { await model.issue() } }
-                    .tint(AppColors.primary)
+                    .tint(ChatColors.primary)
             }
         case .failed(let message):
             // Tant que le backend n'émet pas de QR d'identité, c'est ici qu'on
@@ -210,7 +210,7 @@ struct MyQRCodeScreen: View {
                 Task { await model.reset() }
             }
             .font(.subheadline.weight(.semibold))
-            .foregroundStyle(AppColors.primary)
+            .foregroundStyle(ChatColors.primary)
             .disabled(model.isWorking)
         }
         .padding(DesignTokens.spacingL)
@@ -257,7 +257,7 @@ struct ScannedQRActionsView: View {
                     VStack(spacing: DesignTokens.spacingS) {
                         Image(systemName: "person.crop.circle.badge.checkmark")
                             .font(.system(size: 44))
-                            .foregroundStyle(AppColors.primary)
+                            .foregroundStyle(ChatColors.primary)
                         Text(resolved.messagingIdentity?.displayName ?? resolved.counterparty.displayName)
                             .font(.title3.weight(.semibold))
                     }
@@ -266,7 +266,7 @@ struct ScannedQRActionsView: View {
                     if resolved.messagingIdentity == nil {
                         Text(FinanceStrings.myQRMessageUnavailable)
                             .font(.footnote)
-                            .foregroundStyle(AppColors.subtitleGray)
+                            .foregroundStyle(ChatColors.secondaryText)
                             .frame(maxWidth: .infinity)
                             .multilineTextAlignment(.center)
                     }

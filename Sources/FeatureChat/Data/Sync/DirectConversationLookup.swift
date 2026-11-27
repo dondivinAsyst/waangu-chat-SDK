@@ -47,7 +47,8 @@ enum DirectConversationLookup {
             guard let conversation = try? await database.fetchOne(ConversationModel.self, id: id),
                   conversation.type == .direct,
                   conversation.serverId == nil,
-                  conversation.mergedIntoId == nil
+                  conversation.mergedIntoId == nil,
+                  conversation.isPersonal
             else { continue }
             return conversation
         }

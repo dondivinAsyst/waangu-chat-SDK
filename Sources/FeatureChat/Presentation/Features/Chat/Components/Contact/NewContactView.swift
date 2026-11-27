@@ -21,17 +21,21 @@ struct ContactDraft: Equatable {
     /// says "not on Waangu" only for `false`: unknown says nothing, rather than
     /// telling someone their chat partner is not on the app.
     var isOnWaangu: Bool?
+    /// The contact's profile photo, when known. Without it the sheet drew
+    /// initials for someone whose photo the rest of the app shows.
+    var avatar: String?
 
-    init(name: String, phone: String, isExisting: Bool, isOnWaangu: Bool? = nil) {
+    init(name: String, phone: String, isExisting: Bool, isOnWaangu: Bool? = nil, avatar: String? = nil) {
         self.name = name
         self.phone = phone
         self.isExisting = isExisting
         self.isOnWaangu = isOnWaangu
+        self.avatar = avatar
     }
 
     /// A Waangu user the person is already chatting with.
     init(user: UserContactProps) {
-        self.init(name: user.name, phone: user.phone, isExisting: true, isOnWaangu: true)
+        self.init(name: user.name, phone: user.phone, isExisting: true, isOnWaangu: true, avatar: user.avatar)
     }
 }
 
@@ -49,6 +53,9 @@ struct NewContactView: View {
     @State private var phone: String = ""
     @State private var isSaving = false
     @State private var phoneSyncError: String?
+    /// Whether the contact being edited is in the phone's address book.
+    /// `nil` until known — and it stays unknown without contacts access.
+    @State private var isOnPhone: Bool?
     let translationService: (any TranslationServiceProtocol)?
 
     init(
@@ -121,7 +128,7 @@ struct NewContactView: View {
                                 HStack(spacing: 12) {
                                     Image(systemName: "globe")
                                         .font(.system(size: 15, weight: .semibold))
-                                        .foregroundStyle(AppColors.primary)
+                                        .foregroundStyle(ChatColors.primary)
                                         .frame(width: 22)
                                     Text(selectedCountry.name)
                                         .foregroundStyle(.primary)
@@ -130,10 +137,10 @@ struct NewContactView: View {
                                     Text(selectedCountry.dialCode)
                                         .font(.subheadline.weight(.semibold))
                                         .monospacedDigit()
-                                        .foregroundStyle(AppColors.primary)
+                                        .foregroundStyle(ChatColors.primary)
                                         .padding(.horizontal, 10)
                                         .padding(.vertical, 4)
-                                        .background(AppColors.primary.opacity(0.12), in: Capsule())
+                                        .background(ChatColors.primary.opacity(0.12), in: Capsule())
                                     Image(systemName: "chevron.right")
                                         .font(.footnote.weight(.semibold))
                                         .foregroundStyle(.tertiary)
@@ -150,7 +157,7 @@ struct NewContactView: View {
                             HStack(spacing: 12) {
                                 Image(systemName: "phone.fill")
                                     .font(.system(size: 15, weight: .semibold))
-                                    .foregroundStyle(AppColors.primary)
+                                    .foregroundStyle(ChatColors.primary)
                                     .frame(width: 22)
                                     .accessibilityHidden(true)
                                 Text(selectedCountry.dialCode)
@@ -189,7 +196,7 @@ struct NewContactView: View {
                                     .foregroundStyle(Color.white)
                                     .padding(.horizontal, 16)
                                     .padding(.vertical, 8)
-                                    .background(AppColors.primary, in: Capsule())
+                                    .background(ChatColors.primary, in: Capsule())
                             }
                             .buttonStyle(.plain)
                         }
@@ -201,16 +208,53 @@ struct NewContactView: View {
                     }
 
                     // Contacts live in the device address book — the Waangu list is
-                    // a synced mirror of it — so saving here writes there.
-                    Label {
-                        Text(t(ChatTranslationKeys.NEW_CONTACT_SAVED_TO_PHONE_NOTE))
-                    } icon: {
-                        Image(systemName: "iphone")
+                    // a synced mirror of it — so saving here writes there. A chat
+                    // contact that is not in the phone yet gets the action instead.
+                    Group {
+                        if isEditing, isOnPhone != true {
+                            // A row in the form's own style — the card, icon slot and
+                            // height of the Country and Number rows — with its label in
+                            // the brand blue, the colour of everything tappable here.
+                            // A secondary action: "Done" stays the one filled control.
+                            Button {
+                                saveToPhone()
+                            } label: {
+                                HStack(spacing: 12) {
+                                    Image(systemName: "iphone")
+                                        .font(.system(size: 15, weight: .semibold))
+                                        .foregroundStyle(ChatColors.primary)
+                                        .frame(width: 22)
+                                        .accessibilityHidden(true)
+                                    Text(t(ChatTranslationKeys.NEW_CONTACT_SYNC_TO_PHONE))
+                                        .foregroundStyle(ChatColors.primary)
+                                        .lineLimit(2)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                    Spacer(minLength: 8)
+                                    if isSaving {
+                                        ProgressView()
+                                    }
+                                }
+                                .padding(.horizontal, 16)
+                                .frame(minHeight: 52)
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(ContactFormRowButtonStyle())
+                            .contactCard()
+                            .disabled(isSaving || !isDoneEnabled)
+                            .opacity(isDoneEnabled ? 1 : 0.5)
+                        } else {
+                            Label {
+                                Text(t(ChatTranslationKeys.NEW_CONTACT_SAVED_TO_PHONE_NOTE))
+                            } icon: {
+                                Image(systemName: "iphone")
+                            }
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            // Lines up with the section labels; the card above spans the full width.
+                            .padding(.horizontal, 4)
+                        }
                     }
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 4)
                     .staggeredAppear(4)
 
                     Spacer(minLength: 20)
@@ -221,7 +265,7 @@ struct NewContactView: View {
             // The same soft wash of the app blue behind the top as the create forms.
             .background(alignment: .top) {
                 LinearGradient(
-                    colors: [AppColors.primary.opacity(0.12), AppColors.primary.opacity(0)],
+                    colors: [ChatColors.primary.opacity(0.12), ChatColors.primary.opacity(0)],
                     startPoint: .top,
                     endPoint: .bottom
                 )
@@ -260,17 +304,60 @@ struct NewContactView: View {
                 Text(phoneSyncError ?? "")
             }
             .background(Color(UIColor.systemGroupedBackground).ignoresSafeArea())
+            .task {
+                guard isEditing, let number = draft?.phone else { return }
+                // Off the main thread: the lookup walks the whole address book.
+                isOnPhone = await Task.detached { DeviceContactWriter.isSaved(phoneNumber: number) }.value
+            }
         }
     }
 
-    /// The contact's initials on the app blue, following the name as it is typed.
+    /// Adds the contact being edited to the phone's address book, as a new
+    /// entry: it is not there yet, so there is nothing to rename. The sheet
+    /// stays open — the person may still change the name.
+    private func saveToPhone() {
+        isSaving = true
+        Task {
+            defer { Task { @MainActor in isSaving = false } }
+            do {
+                try await DeviceContactWriter.saveContact(
+                    givenName: firstName,
+                    familyName: lastName,
+                    nationalNumber: phone.filter(\.isNumber),
+                    countryDialCode: selectedCountry.dialCode,
+                    replacingExistingNumber: false
+                )
+            } catch {
+                await MainActor.run { phoneSyncError = error.localizedDescription }
+                return
+            }
+            await MainActor.run {
+                isOnPhone = true
+                NotificationCenter.default.post(name: .contactsShouldRefresh, object: nil)
+            }
+        }
+    }
+
+    /// The contact's photo when there is one; otherwise the initials on the app
+    /// blue, following the name as it is typed.
+    @ViewBuilder
     private func avatar() -> some View {
+        if let photo = draft?.avatar, !photo.isEmpty {
+            CircularProfileImageView(photo, size: .custom(96), name: "\(firstName) \(lastName)")
+                .overlay(Circle().strokeBorder(Color.white.opacity(0.9), lineWidth: 3))
+                .accessibilityHidden(true)
+        } else {
+            initialsAvatar()
+        }
+    }
+
+    private func initialsAvatar() -> some View {
         let size: CGFloat = 96
         let name = "\(firstName) \(lastName)"
         return Circle()
             .fill(
                 LinearGradient(
-                    colors: [AppColors.centerGradientStart, AppColors.primary],
+                    colors: [AppColors.centerGradientStart, ChatColors.primary],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
                 )
@@ -288,7 +375,7 @@ struct NewContactView: View {
                         .foregroundStyle(Color.white.opacity(0.9))
                 }
             }
-            .shadow(color: AppColors.primary.opacity(0.22), radius: 14, y: 6)
+            .shadow(color: ChatColors.primary.opacity(0.22), radius: 14, y: 6)
             .animation(.easeOut(duration: 0.2), value: ProfileEditView.initials(of: name))
             .accessibilityHidden(true)
     }
@@ -345,7 +432,7 @@ private struct ClearableField: View {
                 if let symbol {
                     Image(systemName: symbol)
                         .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(AppColors.primary)
+                        .foregroundStyle(ChatColors.primary)
                 } else {
                     Color.clear
                 }
@@ -381,8 +468,21 @@ private extension View {
         )
         .overlay(
             RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .strokeBorder(AppColors.primary.opacity(0.08), lineWidth: 1)
+                .strokeBorder(ChatColors.primary.opacity(0.08), lineWidth: 1)
         )
+    }
+}
+
+/// Press feedback for a tappable row inside a `contactCard`: the row highlights
+/// in the system grey, as a native list row does, within the card's own shape.
+struct ContactFormRowButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .background(
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .fill(Color(UIColor.systemFill).opacity(configuration.isPressed ? 1 : 0))
+            )
+            .animation(.easeOut(duration: 0.18), value: configuration.isPressed)
     }
 }
 

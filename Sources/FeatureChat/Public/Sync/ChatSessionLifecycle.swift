@@ -69,9 +69,15 @@ public actor ChatSessionLifecycle {
     }
 
     /// La session se termine.
+    ///
+    /// La file hors ligne du temps réel est vidée, pas envoyée : elle vit en mémoire
+    /// au-delà de la session et partirait sinon sur la connexion du compte suivant.
+    /// Les messages du compte restent dans l'outbox du Chat tant qu'elle n'est pas
+    /// purgée (session expirée ou révoquée) et repartent de là.
     public func userDidSignOut() async {
         await sync.stop()
-        try? await realtime.disconnect(reason: .userInitiated, flushQueue: true)
+        try? await realtime.disconnect(reason: .userInitiated, flushQueue: false)
+        await realtime.offlineQueue.clear()
     }
 
     // MARK: - Private

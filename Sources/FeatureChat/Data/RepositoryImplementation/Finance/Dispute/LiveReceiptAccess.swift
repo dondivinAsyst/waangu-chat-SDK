@@ -91,6 +91,21 @@ struct LiveReceiptAccess: ReceiptAccessProviding {
             receiptID: record.receiptRef, variant: variant, url: url, expiresAt: expiresAt,
             documentHash: record.sha256 ?? "", version: record.version ?? 1,
             // `/receipts/share` existe pour partager : l'URL rendue l'est.
-            isShareable: true))
+            isShareable: true,
+            verificationBody: verificationBody(of: record)))
+    }
+
+    /// Ce que `/receipts/verify` attend comme `documentBody` (réponse backend
+    /// du 23/11/2026) : le serveur hache le corps fourni à l'émission ou, sans
+    /// corps, la chaîne `financialIntentRef` elle-même — jamais le fichier de
+    /// `signedUrl`. D'où, dans l'ordre :
+    /// 1. `documentBody` rendu par le serveur, le texte exact haché ;
+    /// 2. sinon (reçu émis avant le correctif) `financialIntentRef` — ce
+    ///    client n'envoie jamais de corps à l'émission.
+    /// Aucun des deux : `nil`, rien à vérifier.
+    static func verificationBody(of record: ReceiptRecordDTO) -> String? {
+        if let body = record.documentBody, !body.isEmpty { return body }
+        if let ref = record.financialIntentRef, !ref.isEmpty { return ref }
+        return nil
     }
 }

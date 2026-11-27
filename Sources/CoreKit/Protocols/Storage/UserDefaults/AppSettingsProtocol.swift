@@ -35,6 +35,12 @@ public protocol AppSettingsProtocol: AnyObject {
     var currentUserFullName: String? { get set }
     var currentUserTenantId: String? { get set }
     var currentUserOrganisationId: String? { get set }
+    /// The country the chat login returned. Kept so a restored session, which skips the login,
+    /// still sends it (presence, messages) and can create a business.
+    var currentUserCountry: String? { get set }
+    /// The account type the chat login returned (`typeUser`, e.g. "Merchant"). Kept so a
+    /// restored session, which skips the login, still knows whether Business is allowed.
+    var currentUserType: String? { get set }
 
     var debugOverlayEnabled: Bool { get set }
     var forceUpdateOverride: Bool { get set }

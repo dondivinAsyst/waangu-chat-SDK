@@ -36,7 +36,7 @@ private struct MiniAudioPlayerContent: View {
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundColor(.white)
                     .frame(width: 32, height: 32)
-                    .background(AppColors.primary)
+                    .background(ChatColors.primary)
                     .clipShape(Circle())
             }
             
@@ -54,11 +54,11 @@ private struct MiniAudioPlayerContent: View {
                             .frame(height: 2)
                         
                         Rectangle()
-                            .fill(AppColors.primary)
+                            .fill(ChatColors.primary)
                             .frame(width: geo.size.width * coordinator.progress, height: 2)
 
                         Circle()
-                            .fill(AppColors.primary)
+                            .fill(ChatColors.primary)
                             .frame(width: 10, height: 10)
                             .offset(x: max(0, min(geo.size.width * coordinator.progress - 5, geo.size.width - 10)))
                     }
@@ -82,7 +82,7 @@ private struct MiniAudioPlayerContent: View {
                             .foregroundColor(.white)
                             .padding(.horizontal, 6)
                             .padding(.vertical, 2)
-                            .background(AppColors.primary)
+                            .background(ChatColors.primary)
                             .clipShape(Capsule())
                     }
                     

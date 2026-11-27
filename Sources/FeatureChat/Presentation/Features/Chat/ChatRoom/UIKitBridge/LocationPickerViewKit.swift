@@ -154,7 +154,7 @@ class ParallaxMapContainerViewController: UIViewController, UIScrollViewDelegate
     // MARK: - Setup Map
     
     private func mapPinView(in parent: UIView) {
-        centerPin.tintColor = UIColor(AppColors.primary)
+        centerPin.tintColor = UIColor(ChatColors.primary)
         centerPin.translatesAutoresizingMaskIntoConstraints = false
         parent.addSubview(centerPin)
         
@@ -238,7 +238,7 @@ class ParallaxMapContainerViewController: UIViewController, UIScrollViewDelegate
                 icon: action.icon,
                 name: action.name,
                 location: action.location,
-                color: action.action == .sendCurrentLocation ? UIColor(AppColors.primary) : .systemGreen
+                color: action.action == .sendCurrentLocation ? UIColor(ChatColors.primary) : .systemGreen
             )
             
             row.onTap = {
@@ -297,7 +297,7 @@ class ParallaxMapContainerViewController: UIViewController, UIScrollViewDelegate
             icon: data.icon,
             name: data.name,
             location: data.location,
-            color: UIColor(AppColors.primary),
+            color: UIColor(ChatColors.primary),
             isBordered: false
         )
         

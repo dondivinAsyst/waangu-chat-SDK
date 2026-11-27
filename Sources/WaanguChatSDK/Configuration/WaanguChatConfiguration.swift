@@ -46,6 +46,9 @@ public struct WaanguChatConfiguration: Sendable {
     /// is off shows no entry point. Payments are off unless asked for, and the server's own
     /// capability answer still applies on top of them.
     public let modules: Set<ChatModule>
+    /// Colours the chat uses instead of its own. Every token is optional: one left `nil` keeps
+    /// the chat's colour, and passing nothing leaves the chat as it always looked.
+    public let theme: ChatTheme
 
     public init(
         appId: String,
@@ -56,7 +59,8 @@ public struct WaanguChatConfiguration: Sendable {
         realtime: Realtime,
         basicAuthToken: String? = nil,
         keychainService: String? = nil,
-        modules: Set<ChatModule> = ChatModule.standard
+        modules: Set<ChatModule> = ChatModule.standard,
+        theme: ChatTheme = ChatTheme()
     ) {
         self.appId = appId
         self.userId = userId
@@ -67,5 +71,6 @@ public struct WaanguChatConfiguration: Sendable {
         self.basicAuthToken = basicAuthToken
         self.keychainService = keychainService ?? Bundle.main.bundleIdentifier ?? "waangu.chat"
         self.modules = modules
+        self.theme = theme
     }
 }

@@ -318,7 +318,9 @@ actor PresenceRepository: PresenceRepositoryProtocol {
             lastSeen: lastSeen,
             country: country,
             tenantId: tenantId,
-            currentRideId: currentRideId
+            currentRideId: currentRideId,
+            // The peer's session, never ours: the init's default is for outbound payloads.
+            sessionId: payload["sessionId"] as? String ?? ""
         )
     }
 

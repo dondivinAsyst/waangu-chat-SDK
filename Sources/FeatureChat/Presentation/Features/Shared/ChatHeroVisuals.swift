@@ -9,46 +9,26 @@
 import SwiftUI
 import WaanguSharedUI
 
-/// A solid rounded badge in the app blue with a white glyph.
+/// An SF Symbol in the app blue, with nothing behind it.
 ///
-/// Solid and lit rather than a pale disc with an outline icon: the gradient runs
-/// from a lighter blue at the top to `AppColors.primary` at the bottom, a thin
-/// highlight catches the top edge, and a soft blue shadow sits under it. One
-/// hue only — the app's own.
+/// It used to sit in a gradient tile with a shadow. reference-grade-mobile-ui
+/// §0.9 and §7: no icon inside a coloured tile or square, no tinted fill, no
+/// coloured glow — the outline glyph in the brand colour, aligned with its
+/// text. `size` is the slot the glyph sits in, so callers keep their layout.
 @available(iOS 16.0, *)
 struct ChatSymbolBadge: View {
 
     let symbol: String
     var size: CGFloat = 40
+    /// The brand blue, or red for a destructive row.
+    var tint: Color = ChatColors.primary
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: size * 0.3, style: .continuous)
         Image(systemName: symbol)
-            .font(.system(size: size * 0.44, weight: .semibold))
-            .symbolVariant(.fill)
+            .font(.system(size: size * 0.66, weight: .regular))
             .symbolRenderingMode(.monochrome)
-            .foregroundStyle(Color.white)
+            .foregroundStyle(tint)
             .frame(width: size, height: size)
-            .background(
-                shape.fill(
-                    LinearGradient(
-                        colors: [AppColors.centerGradientStart, AppColors.primary],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                )
-            )
-            .overlay(
-                shape.strokeBorder(
-                    LinearGradient(
-                        colors: [Color.white.opacity(0.35), Color.white.opacity(0)],
-                        startPoint: .top,
-                        endPoint: .center
-                    ),
-                    lineWidth: 1
-                )
-            )
-            .shadow(color: AppColors.primary.opacity(0.28), radius: size * 0.18, y: size * 0.1)
             .accessibilityHidden(true)
     }
 }
@@ -63,24 +43,28 @@ struct ChatHeroBand: View {
     let symbol: String
     var height: CGFloat = 190
     var cornerRadius: CGFloat = 0
+    /// `false` draws only the wash, glows and dots — for a screen background
+    /// that the icon sits on top of from elsewhere in the layout.
+    var showsBadge: Bool = true
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var settled = false
 
     var body: some View {
         ZStack {
-            // Full-width (no corners): fades out completely, so the band melts into
-            // the page instead of ending on a line. As a card it keeps a tint,
-            // so its rounded shape still reads.
+            // Fades out completely, so the band melts into the page instead of
+            // ending on a line or a rounded edge.
+            // Inline, the oval mask already does the fading, so the tint stays
+            // even: fading it as well left the glow almost invisible.
             LinearGradient(
-                colors: [AppColors.primary.opacity(0.16),
-                         AppColors.primary.opacity(cornerRadius == 0 ? 0 : 0.04)],
+                colors: [ChatColors.primary.opacity(cornerRadius > 0 ? 0.14 : 0.16),
+                         ChatColors.primary.opacity(cornerRadius > 0 ? 0.10 : 0)],
                 startPoint: .top,
                 endPoint: .bottom
             )
 
             Circle()
-                .fill(AppColors.primary.opacity(0.22))
+                .fill(ChatColors.primary.opacity(0.22))
                 .frame(width: 150, height: 150)
                 .blur(radius: 40)
                 .offset(x: settled ? -90 : -60, y: settled ? -30 : -10)
@@ -94,15 +78,17 @@ struct ChatHeroBand: View {
             ForEach(Self.dots.indices, id: \.self) { index in
                 let dot = Self.dots[index]
                 Circle()
-                    .fill(AppColors.primary.opacity(dot.opacity))
+                    .fill(ChatColors.primary.opacity(dot.opacity))
                     .frame(width: dot.size, height: dot.size)
                     .offset(x: dot.x, y: settled ? dot.y : dot.y + 10)
                     .opacity(settled ? 1 : 0)
             }
 
-            ChatSymbolBadge(symbol: symbol, size: 84)
-                .rotationEffect(.degrees(settled ? -6 : 0))
-                .scaleEffect(settled ? 1 : 0.85)
+            if showsBadge {
+                ChatSymbolBadge(symbol: symbol, size: 84)
+                    .rotationEffect(.degrees(settled ? -6 : 0))
+                    .scaleEffect(settled ? 1 : 0.85)
+            }
         }
         .frame(maxWidth: .infinity)
         .frame(height: height)
@@ -116,12 +102,34 @@ struct ChatHeroBand: View {
         }
     }
 
-    /// As a card: its rounded shape. Full width: a soft fade at the bottom, so
-    /// the blurred blobs do not end on a cut line.
+    /// Inline (`cornerRadius > 0`, e.g. an empty state): fades out on every
+    /// side, so no edge or rounded shape shows — only the glow around the icon.
+    /// Full width: a soft fade at the bottom, so the blurred blobs do not end
+    /// on a cut line.
     @ViewBuilder
     private var bandMask: some View {
         if cornerRadius > 0 {
-            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+            // The card's area with feathered edges: the tint fills it like the
+            // card did, then fades out over the last stretch on each side, so
+            // no outline or rounded corner is ever drawn.
+            LinearGradient(
+                stops: [.init(color: .clear, location: 0),
+                        .init(color: .black, location: 0.06),
+                        .init(color: .black, location: 0.94),
+                        .init(color: .clear, location: 1)],
+                startPoint: .leading,
+                endPoint: .trailing
+            )
+            .mask {
+                LinearGradient(
+                    stops: [.init(color: .clear, location: 0),
+                            .init(color: .black, location: 0.12),
+                            .init(color: .black, location: 0.88),
+                            .init(color: .clear, location: 1)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            }
         } else {
             LinearGradient(
                 stops: [.init(color: .black, location: 0),

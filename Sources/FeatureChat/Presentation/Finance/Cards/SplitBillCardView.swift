@@ -148,7 +148,7 @@ struct SplitBillCardView: View {
     /// système pour le refus, secondaire pour tout ce qui attend.
     private func tint(for progress: SplitParticipantProgress) -> Color {
         switch progress {
-        case .paid:     return AppColors.primary
+        case .paid:     return ChatColors.primary
         case .declined: return AppColors.statusDanger
         default:        return .secondary
         }

@@ -35,7 +35,7 @@ struct ChannelPostCard: View {
             if !post.message.text.isEmpty {
                 Text(post.message.text)
                     .font(.body)
-                    .foregroundStyle(AppColors.textPrimary)
+                    .foregroundStyle(ChatColors.primaryText)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -111,7 +111,7 @@ struct ChannelPostCard: View {
                     }
                     .padding(.horizontal, 7)
                     .padding(.vertical, 3)
-                    .background(Capsule().fill(AppColors.primary.opacity(0.10)))
+                    .background(Capsule().fill(ChatColors.primary.opacity(0.10)))
                 }
             }
         }

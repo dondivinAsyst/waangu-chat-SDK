@@ -40,6 +40,8 @@ enum UserDefaultsKeys {
         static let currentUserFullName   = "session.currentUserFullName"
         static let currentUserTenantId   = "session.currentUserTenantId"
         static let currentUserOrganisationId = "session.currentUserOrganisationId"
+        static let currentUserCountry    = "session.currentUserCountry"
+        static let currentUserType       = "session.currentUserType"
     }
 
     enum FeatureFlags {

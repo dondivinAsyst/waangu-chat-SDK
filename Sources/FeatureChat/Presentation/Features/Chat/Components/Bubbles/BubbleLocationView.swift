@@ -166,7 +166,7 @@ struct BubbleLocationView: View {
                 } else {
                     Image(systemName: "mappin.circle.fill")
                         .font(.system(size: 30))
-                        .foregroundColor(AppColors.primary)
+                        .foregroundColor(ChatColors.primary)
                 }
             }
             .frame(
@@ -194,7 +194,7 @@ struct BubbleLocationView: View {
                     Text(title)
                         .foregroundColor(ChatBubbleStyle.foreground(for: colorScheme))
                     Text(message.message.location?.address ?? "")
-                        .foregroundColor(AppColors.primary)
+                        .foregroundColor(ChatColors.primary)
                         .font(.caption)
                         .lineLimit(1)
                 }

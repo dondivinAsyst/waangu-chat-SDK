@@ -391,7 +391,7 @@ struct StatusViewer: View {
                         .font(.body.weight(.semibold))
                         .foregroundStyle(.white)
                         .frame(width: 36, height: 36)
-                        .background(AppColors.primary)
+                        .background(ChatColors.primary)
                         .clipShape(Circle())
                 }
                 .buttonStyle(.plain)
@@ -679,7 +679,7 @@ struct StatusViewer: View {
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(.white)
                     .frame(width: 42, height: 42)
-                    .background(AppColors.primary)
+                    .background(ChatColors.primary)
                     .clipShape(Circle())
             }
             .buttonStyle(.plain)
@@ -703,7 +703,7 @@ struct StatusViewer: View {
                             .foregroundStyle(.white)
                             .padding(.horizontal, 16)
                             .frame(height: 44)
-                            .background(AppColors.primary)
+                            .background(ChatColors.primary)
                             .clipShape(Capsule())
                         }
                         .buttonStyle(.plain)
@@ -1212,7 +1212,7 @@ struct StatusViewer: View {
                         autoPlay: true,
                         fromServer: !(playbackURL?.isFileURL ?? false),
                         contentMode: .fit,
-                        loaderColor: AppColors.primary,
+                        loaderColor: ChatColors.primary,
                         OnStartPlaying: { duration in
                             markCurrentSegmentViewedIfNeeded(at: currentIndex)
                             // Stream now; cache full file + poster in background for strip preview.
@@ -1355,7 +1355,7 @@ struct StatusViewer: View {
                 .padding(.horizontal, 16)
                 .padding(.vertical, 12)
                 .background(
-                    (replySendFeedback == .sent ? AppColors.primary : Color.red.opacity(0.88))
+                    (replySendFeedback == .sent ? ChatColors.primary : Color.red.opacity(0.88))
                         .clipShape(Capsule())
                 )
                 .padding(.bottom, max(safeAreaBottom + 24, 40))

@@ -63,7 +63,7 @@ struct CashAmountComposer<Channel: Hashable & Identifiable>: View {
                         if let footnote {
                             Text(footnote)
                                 .font(.footnote)
-                                .foregroundStyle(AppColors.subtitleGray)
+                                .foregroundStyle(ChatColors.secondaryText)
                                 .multilineTextAlignment(.center)
                                 .padding(.horizontal, 24)
                                 .padding(.top, 2)

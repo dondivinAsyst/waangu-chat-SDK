@@ -47,6 +47,8 @@ enum ConversationTypeMapper {
     static func wire(from model: ConversationTypeModel) -> String {
         switch model {
         case .direct:   return "DIRECT"
+        // Local types: on the server both are the direct conversation with the merchant account.
+        case .business, .businessTeam: return "DIRECT"
         case .group:    return "GROUP"
         case .channel:  return "BROADCAST"
         case .support:  return "SUPPORT"

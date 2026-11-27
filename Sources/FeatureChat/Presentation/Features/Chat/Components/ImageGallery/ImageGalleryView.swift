@@ -225,7 +225,7 @@ struct ImageGallery: View {
                     HStack(spacing: 12) {
                         Image(systemName: docIcon(for: msg.message.mimeType))
                             .font(.title2)
-                            .foregroundStyle(AppColors.primary)
+                            .foregroundStyle(ChatColors.primary)
                             .frame(width: 40, height: 40)
                             .background(Color(.systemGray6))
                             .clipShape(RoundedRectangle(cornerRadius: 8))
@@ -400,7 +400,7 @@ private struct LinkRowView: View {
 
                 Text(url.absoluteString)
                     .font(.caption)
-                    .foregroundStyle(AppColors.primary)
+                    .foregroundStyle(ChatColors.primary)
                     .lineLimit(1)
 
                 Text(displayTime)

@@ -357,7 +357,14 @@ public struct MessageDataItem: Identifiable, Equatable  {
     var isEdited: Bool = false
     var editedAt: Date?
     var favority: [String] = []
+    /// Pinned in the conversation (MESSENGER-05.7), for every member.
+    var isPinned: Bool = false
     var transactionId: String?
+    /// `PRODUCT` or `STOREFRONT` for a business share message: its `codeMessage` is the card id.
+    var commerceShare: String?
+    /// Sent for the business in a team-inbox conversation: drawn on the business side (`direction`)
+    /// though `senderId` is the real sender. `isSentByMe` stays strict: a colleague's reply is not mine.
+    var sentForBusiness: Bool = false
     var createdAt: Date
     
     
@@ -392,14 +399,14 @@ public struct MessageDataItem: Identifiable, Equatable  {
     /// asked whether `groupId` was set — an empty string counted as a group.
     var isGroupChat: Bool { !(groupId?.isEmpty ?? true) }
     
-    public var direction: MessageDirection { senderId == CurrentSessionInfo.shared.currentUid ? .sent : .received }
+    public var direction: MessageDirection {
+        sentForBusiness || senderId == CurrentSessionInfo.shared.currentUid ? .sent : .received
+    }
     
     var alignment: Alignment { direction == .received ? .leading : .trailing }
     var horizontalAlignment: HorizontalAlignment { direction == .received ? .leading : .trailing }
     var backgroundColor: Color {
-        direction == .sent
-            ? Color("bubbleSent", bundle: .module)
-            : Color("bubbleReceived", bundle: .module)
+        ChatBubbleStyle.background(for: direction)
     }
     var showGroupPartnerInfo: Bool { isGroupChat && direction == .received }
 

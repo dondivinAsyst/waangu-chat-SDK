@@ -91,7 +91,7 @@ struct TransactionHistoryView: View {
                     ProgressView().padding(.vertical, 16)
                 }
             }
-            .background(AppColors.cardBackground, in: RoundedRectangle(cornerRadius: 16))
+            .background(ChatColors.cardBackground, in: RoundedRectangle(cornerRadius: 16))
             .padding(.horizontal, 15)
             .padding(.vertical, 12)
         }
@@ -187,7 +187,7 @@ struct TransactionHistoryRow: View {
                     Text(entry.label)
                         .font(.system(size: 17))
                         .tracking(-0.43)
-                        .foregroundStyle(AppColors.textPrimary)
+                        .foregroundStyle(ChatColors.primaryText)
                         .lineLimit(1)
 
                     Text(subtitle)
@@ -206,7 +206,7 @@ struct TransactionHistoryRow: View {
                     // du relevé une alternance sans hiérarchie.
                     .foregroundStyle(entry.direction == .credit
                                      ? AppColors.walletCurrency
-                                     : AppColors.textPrimary)
+                                     : ChatColors.primaryText)
                     // Une opération qui n'a pas abouti garde son montant lisible
                     // mais barré : l'effacer ferait disparaître ce qui a été
                     // tenté, et le laisser plein le ferait passer pour débité.
@@ -217,7 +217,7 @@ struct TransactionHistoryRow: View {
             .padding(.vertical, 12)
 
             if showsSeparator {
-                AppColors.separator
+                ChatColors.separator
                     .frame(height: 0.33)
                     .padding(.leading, 60)
             }
@@ -229,11 +229,11 @@ struct TransactionHistoryRow: View {
     private var icon: some View {
         ZStack {
             Circle()
-                .fill(AppColors.primary.opacity(0.12))
+                .fill(ChatColors.primary.opacity(0.12))
                 .frame(width: 40, height: 40)
             Image(systemName: entry.direction == .credit ? "arrow.down" : "arrow.up")
                 .font(.system(size: 17, weight: .semibold))
-                .foregroundStyle(AppColors.primary)
+                .foregroundStyle(ChatColors.primary)
         }
     }
 
@@ -245,8 +245,8 @@ struct TransactionHistoryRow: View {
     }
 
     private var statusColor: Color {
-        if hasFailed { return AppColors.subtitleGray }
-        return entry.status.isInFlight ? AppColors.primary : AppColors.subtitleGray
+        if hasFailed { return ChatColors.secondaryText }
+        return entry.status.isInFlight ? ChatColors.primary : ChatColors.secondaryText
     }
 
     /// Date, et statut **seulement quand il n'est pas l'aboutissement normal**.

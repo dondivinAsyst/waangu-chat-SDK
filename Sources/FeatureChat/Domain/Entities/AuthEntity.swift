@@ -20,6 +20,8 @@ public struct AuthSessionInfo: Equatable, Sendable {
     public let country: String
     public let phone: String
     public let expiresAt: Date
+    /// The account type the login returned, e.g. "Merchant". Nil when the backend sent none.
+    public let typeUser: String?
 
     public init(
         redirectUrl: String,
@@ -32,7 +34,8 @@ public struct AuthSessionInfo: Equatable, Sendable {
         organisationId: String,
         country: String,
         phone: String,
-        expiresAt: Date
+        expiresAt: Date,
+        typeUser: String? = nil
     ) {
         self.redirectUrl = redirectUrl
         self.sessionId = sessionId
@@ -45,6 +48,7 @@ public struct AuthSessionInfo: Equatable, Sendable {
         self.country = country
         self.phone = phone
         self.expiresAt = expiresAt
+        self.typeUser = typeUser
     }
 }
 //

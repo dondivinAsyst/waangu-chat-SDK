@@ -44,6 +44,9 @@ public protocol PublishDeleteMessageUseCaseProtocol: Sendable {
         conversationId: String,
         forEveryone: Bool
     ) async
+    /// A message deleted before the server accepted it: its queued send is
+    /// withdrawn so it is not delivered later anyway.
+    func withdrawUnsentMessage(codeMessage: String) async
 }
 
 public protocol ModifyMessageUseCaseProtocol: Sendable {
@@ -80,6 +83,32 @@ public protocol ReactToMessageUseCaseProtocol: Sendable {
 /// empty array is a retraction, and several are a multiple-choice answer.
 public protocol VotePollUseCaseProtocol: Sendable {
     func execute(messageId: String, optionIds: [String], conversationId: String) async
+}
+
+/// Pin, unpin, star, unstar a message (MESSENGER-05.7).
+public protocol FlagMessageUseCaseProtocol: Sendable {
+    func execute(_ flag: MessageFlag, messageId: String, conversationId: String) async throws
+}
+
+/// Forward messages the server holds (MESSENGER-05.4): the server checks the
+/// sender can read them and creates the copies in the target conversations.
+public protocol ForwardMessagesUseCaseProtocol: Sendable {
+    /// - Returns: the `codeMessage` of each forward sent, in the order of
+    ///   `messageIds` — what Core's answer about it carries.
+    @discardableResult
+    func execute(messageIds: [String], from sourceConversationId: String,
+                 to targetConversationIds: [String]) async throws -> [String]
+}
+
+/// This account listened to someone else's voice note (MESSENGER-07.4).
+public protocol MarkVoicePlayedUseCaseProtocol: Sendable {
+    func execute(messageId: String, conversationId: String) async throws
+}
+
+/// Report a message to the platform's moderation (MESSENGER-22.1).
+public protocol ReportMessageUseCaseProtocol: Sendable {
+    func execute(messageId: String, conversationId: String,
+                 reason: MessageReportReason, comment: String?) async throws
 }
 
 /// Carries a live location share: the Redis mapping, the GPS ticks, the stop.
@@ -134,6 +163,10 @@ public protocol ConversationRoomUseCasesProtocol {
     var modifyMessage: ModifyMessageUseCaseProtocol { get }
     var reactToMessage: ReactToMessageUseCaseProtocol { get }
     var votePoll: VotePollUseCaseProtocol { get }
+    var flagMessage: FlagMessageUseCaseProtocol { get }
+    var reportMessage: ReportMessageUseCaseProtocol { get }
+    var forwardMessages: ForwardMessagesUseCaseProtocol { get }
+    var markVoicePlayed: MarkVoicePlayedUseCaseProtocol { get }
     var publishLiveLocation: PublishLiveLocationUseCaseProtocol { get }
     var session: ChatRoomSessionUseCaseProtocol { get }
 

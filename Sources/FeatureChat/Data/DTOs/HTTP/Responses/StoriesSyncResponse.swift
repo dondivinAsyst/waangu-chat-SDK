@@ -14,6 +14,10 @@ public struct StoriesSyncResponseDTO: Codable {
     let success: Bool
     let data: StoriesSyncDataDTO?
     let timestamp: String?
+    /// Paging may sit here or in `data`: both are read.
+    let hasMore: Bool?
+    let nextCursor: String?
+    let nextSince: String?
 }
 
 // MARK: - Data Container
@@ -23,6 +27,13 @@ public struct StoriesSyncDataDTO: Codable {
     let nextSinceCursor: String?
     let changedStories: [ChangedStoryGroupDTO]
     let hasMore: Bool? // Pagination flag
+    /// Page cursor while `hasMore`: sent back with the same `since`.
+    let nextCursor: String?
+    /// Where the next round starts (server time). Saved on the last page.
+    let nextSince: String?
+    /// Sync contract: the answer is the full list of visible stories. A story
+    /// held locally but absent here was deleted, expired or is no longer visible.
+    let fullSnapshot: Bool?
 }
 
 // MARK: - Changed Story Group (per creator)

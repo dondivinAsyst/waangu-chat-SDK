@@ -429,3 +429,49 @@ final class FinanceRefreshReceiptDisputeTests: XCTestCase {
     }
 }
 
+
+// MARK: - Vérification d'un reçu (réponse backend du 23/11/2026)
+
+/// Le serveur hache le `documentBody` rendu, ou à défaut `financialIntentRef` —
+/// jamais le fichier derrière `signedUrl`.
+final class FinanceReceiptVerificationBodyTests: XCTestCase {
+
+    private func record(_ json: String) throws -> ReceiptRecordDTO {
+        try JSONDecoder().decode(ReceiptRecordDTO.self, from: Data(json.utf8))
+    }
+
+    func test_serverDocumentBody_isSentBackUnchanged() throws {
+        let dto = try record("""
+        {"receiptRef":"rcp_1","financialIntentRef":"fi_1","documentBody":"RECU fi_1 1000 BIF"}
+        """)
+        XCTAssertEqual(LiveReceiptAccess.verificationBody(of: dto), "RECU fi_1 1000 BIF")
+    }
+
+    /// Reçu émis avant le correctif : le champ manque, on renvoie la référence.
+    func test_missingDocumentBody_fallsBackToIntentRef() throws {
+        let dto = try record("""
+        {"receiptRef":"rcp_1","financialIntentRef":"fi_1"}
+        """)
+        XCTAssertEqual(LiveReceiptAccess.verificationBody(of: dto), "fi_1")
+    }
+
+    /// Rien à renvoyer : rien à vérifier, l'écran ne le propose pas.
+    func test_noBodyNorRef_offersNoVerification() throws {
+        let dto = try record("""
+        {"receiptRef":"rcp_1","documentBody":""}
+        """)
+        XCTAssertNil(LiveReceiptAccess.verificationBody(of: dto))
+    }
+
+    /// Le reçu signé porte le texte à vérifier, pas l'URL.
+    func test_signedReceipt_carriesVerificationBody() throws {
+        let dto = try record("""
+        {"receiptRef":"rcp_1","financialIntentRef":"fi_1","documentBody":"RECU",
+         "signedUrl":"https://files.example/r.pdf","signedUrlExpiresAt":"2030-01-01T00:00:00Z"}
+        """)
+        guard case .success(let receipt) = LiveReceiptAccess.signed(dto, variant: .final) else {
+            return XCTFail("reçu signé attendu")
+        }
+        XCTAssertEqual(receipt.verificationBody, "RECU")
+    }
+}

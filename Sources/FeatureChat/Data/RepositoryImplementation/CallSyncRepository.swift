@@ -6,9 +6,12 @@
 //  Endpoint: GET /api/v1/me/calls/sync
 //
 //  Same shape as `DiscussionRepository.syncConversations` and
-//  `StatusRepository.syncStories`: pull a page, apply it, advance `since`,
-//  repeat while `hasMore`. There is no cursor query parameter — paging happens
-//  by moving `since` forward, so the loop has to derive the next instant itself.
+//  `StatusRepository.syncStories` (sync contract, common rule): pull a page,
+//  apply it, and while `hasMore` ask again with the same `since` and
+//  `cursor = nextCursor`; on the last page, save `nextSince`.
+//
+//  A server that sends no page cursor is still paged the older way, by moving
+//  `since` forward, so the loop derives the next instant itself in that case.
 //
 
 import Foundation
@@ -35,12 +38,14 @@ extension CallRepository {
         var totalSynced = 0
         var hasMore = true
         var pages = 0
+        // The page cursor of a `hasMore` answer: sent back with the same `since`.
+        var pageCursor: String?
 
         do {
             while hasMore, pages < Self.maxCallSyncPages {
                 pages += 1
 
-                let response = try await remoteSyncDataSource.syncCalls(since: since, limit: limit)
+                let response = try await remoteSyncDataSource.syncCalls(since: since, limit: limit, cursor: pageCursor)
 
                 guard let data = response.data else { break }
 
@@ -58,12 +63,16 @@ extension CallRepository {
                     }
                 }
 
-                hasMore = response.hasMore ?? false
+                hasMore = data.hasMore ?? response.hasMore ?? false
 
                 guard hasMore else {
                     // Finished: the server's clock is the watermark, never the
                     // device's — local skew would either re-pull forever or skip.
-                    if let cursor = data.nextSinceCursor {
+                    // `nextSince` first (sync contract); the older fields only
+                    // for a server that does not send it yet.
+                    if let position = Self.nonEmpty(data.nextSince ?? response.nextSince) {
+                        syncCursorStore.saveCallsCursor(position)
+                    } else if let cursor = data.nextSinceCursor {
                         syncCursorStore.saveCallsCursor(cursor)
                     } else if let serverTime = data.serverTime {
                         syncCursorStore.saveCallsCursor(serverTime)
@@ -71,7 +80,25 @@ extension CallRepository {
                     break
                 }
 
-                // More pages, and only `since` to get there.
+                // Sync contract: the next page is asked with the same `since`
+                // and `cursor = nextCursor`. Nothing is saved until the last
+                // page, so a failure later in the round replays from the old
+                // position. A cursor that does not change stops the loop.
+                if let next = Self.nonEmpty(data.nextCursor ?? response.nextCursor) {
+                    guard next != pageCursor else {
+                        debugLog("[CallsSync] hasMore=true but the page cursor did not change — stopping")
+                        break
+                    }
+                    pageCursor = next
+                    continue
+                }
+
+                // A server without page cursors: only `since` to get there.
+                // Not mixed with cursor paging.
+                guard pageCursor == nil else {
+                    debugLog("[CallsSync] hasMore=true without a page cursor after cursor paging — stopping")
+                    break
+                }
                 let advanced = SinceCursor.date(from: data.nextSinceCursor) ?? newestInPage
 
                 // A `since` that does not move would re-request this very page.
@@ -106,6 +133,12 @@ extension CallRepository {
 
     /// Guard against a server that never advances `since`.
     private static var maxCallSyncPages: Int { 200 }
+
+    /// A server string that carries something: `nil` and `""` both mean absent.
+    private static func nonEmpty(_ value: String?) -> String? {
+        guard let value, !value.isEmpty else { return nil }
+        return value
+    }
 
     // MARK: - Applying one call
 

@@ -9,9 +9,9 @@ enum E2EEEndpoints: APIEndpoint {
     var path: String {
         switch self {
         case .registerKeys:
-            return "/api/v1/e2ee/keys/register"
+            return "/chat-core/e2ee/keys/register"
         case .fetchKeyBundle(let userId):
-            return "/api/v1/e2ee/keys/\(userId)"
+            return "/chat-core/e2ee/keys/\(userId)"
         }
     }
 

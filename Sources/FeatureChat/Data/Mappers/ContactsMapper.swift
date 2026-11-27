@@ -36,6 +36,7 @@ final class ContactsMappers: ContactsMappersProtocol {
             isBlocked: contact.isBlocked,
             isFavorite: false,
             isSavedContact: false,
+            typeUser: contact.typeUser,
             showLastSeen: true,
             showProfilePhoto: true,
             showStatus: true
@@ -74,7 +75,8 @@ final class ContactsMappers: ContactsMappersProtocol {
             bio: grdb.bio.map { fieldEncryptionService.decrypt($0) },
             name: fieldEncryptionService.decrypt(grdb.name),
             phone: grdb.phone,
-            isBlocked: grdb.isBlocked
+            isBlocked: grdb.isBlocked,
+            typeUser: grdb.typeUser
         )
     }
 

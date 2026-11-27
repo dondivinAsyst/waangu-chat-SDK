@@ -53,7 +53,7 @@ struct FinanceUncertainOutcomeView: View {
 
                     Text(FinanceStrings.errorMessage(.timeoutUnknown))
                         .font(.body)
-                        .foregroundStyle(AppColors.subtitleGray)
+                        .foregroundStyle(ChatColors.secondaryText)
                         .multilineTextAlignment(.center)
 
                     if onCheckAgain != nil {
@@ -63,7 +63,7 @@ struct FinanceUncertainOutcomeView: View {
                         // contradiction, et l'utilisateur hésiterait à juste titre.
                         Label(FinanceStrings.flowCheckAgainSafe, systemImage: "checkmark.shield")
                             .font(.footnote)
-                            .foregroundStyle(AppColors.subtitleGray)
+                            .foregroundStyle(ChatColors.secondaryText)
                             .multilineTextAlignment(.center)
                             .padding(.top, 4)
                     }
@@ -78,7 +78,7 @@ struct FinanceUncertainOutcomeView: View {
                 }
                 Button(FinanceStrings.flowReturn, action: onDismiss)
                     .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(AppColors.primary)
+                    .foregroundStyle(ChatColors.primary)
                     .padding(.vertical, 8)
             }
         }

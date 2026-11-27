@@ -70,7 +70,9 @@ struct SendMoneyView: View {
 
     private enum Phase: Equatable {
         case resolving
-        case unavailable(message: String)
+        /// L'envoi ne peut pas commencer. `retryable` : panne passagère
+        /// (service, réseau) — résoudre de nouveau peut réussir.
+        case unavailable(message: String, retryable: Bool)
         case composing(ResolvedRecipient)
         case quoting(ResolvedRecipient)
         case reviewing(ResolvedRecipient, TransferQuote)
@@ -147,7 +149,16 @@ struct SendMoneyView: View {
     @ViewBuilder private var rootContent: some View {
         switch phase {
         case .resolving: FinanceProgress(label: FinanceStrings.checkingRecipient, animation: .searching)
-        case .unavailable(let message): FinanceMessage(icon: "person.crop.circle.badge.questionmark", text: message)
+        case .unavailable(let message, let retryable):
+            // L'écran d'échec des parcours, pas une icône grise seule : il dit
+            // que rien n'a été débité — rien n'est parti à ce stade — et laisse
+            // réessayer ou revenir, au lieu d'une feuille sans issue.
+            FinanceFailureView(
+                title: FinanceStrings.sendUnavailableTitle,
+                message: message,
+                onRetry: retryable ? { Task { await resolve() } } : nil,
+                onDismiss: onDismiss
+            )
         case .composing(let recipient), .quoting(let recipient),
              .reviewing(let recipient, _), .conditionsChanged(let recipient, _, _):
             composer(recipient)
@@ -215,12 +226,23 @@ struct SendMoneyView: View {
         switch await recipientResolver.resolve(recipientInput, knownAs: recipientName) {
         case .success(let recipient):
             guard recipient.allowsPayment() else {
-                phase = .unavailable(message: FinanceStrings.sendRecipientUnavailable)
+                phase = .unavailable(message: FinanceStrings.sendRecipientUnavailable, retryable: false)
                 return
             }
             phase = .composing(recipient)
         case .failure(let error):
-            phase = .unavailable(message: FinanceStrings.errorMessage(error))
+            phase = .unavailable(message: FinanceStrings.errorMessage(error),
+                                 retryable: Self.resolutionCanBeRetried(after: error))
+        }
+    }
+
+    /// Résoudre un bénéficiaire ne déplace aucun argent : réessayer est sans
+    /// risque, et utile seulement quand la panne est passagère — service de
+    /// risque ou fournisseur indisponible (`CF_068`…), réseau, délai.
+    static func resolutionCanBeRetried(after error: FinanceError) -> Bool {
+        switch error {
+        case .providerUnavailable, .networkUnavailable, .timeoutUnknown, .server: return true
+        default: return false
         }
     }
 
@@ -371,7 +393,7 @@ struct SendMoneyView: View {
 
                     FinanceRecipientRow(recipient: recipient)
                         .padding(14)
-                        .background(AppColors.cardBackground,
+                        .background(ChatColors.cardBackground,
                                     in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                         .padding(.horizontal, 16)
 
@@ -383,7 +405,7 @@ struct SendMoneyView: View {
 
                     Text(FinanceStrings.sendFeesLater)
                         .font(.footnote)
-                        .foregroundStyle(AppColors.subtitleGray)
+                        .foregroundStyle(ChatColors.secondaryText)
                         .multilineTextAlignment(.center)
                         .padding(.horizontal, 24)
                         .padding(.top, 2)
@@ -474,7 +496,7 @@ struct SendMoneyView: View {
             .focused($noteFocused)
             .financeKeyboardDoneButton { noteFocused = false }
             .padding(14)
-            .background(AppColors.cardBackground,
+            .background(ChatColors.cardBackground,
                         in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             .padding(.horizontal, 16)
             .accessibilityLabel(FinanceStrings.reason)
@@ -524,7 +546,7 @@ struct SendMoneyView: View {
             ) {
                 Text(FinanceStrings.sendQuoteLimited)
                     .font(.footnote)
-                    .foregroundStyle(AppColors.subtitleGray)
+                    .foregroundStyle(ChatColors.secondaryText)
             }
 
             CustomButton(title: changed.isEmpty ? FinanceStrings.sendConfirm
@@ -570,11 +592,11 @@ struct SendMoneyView: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(FinanceStrings.termsChangedTitle)
                     .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(AppColors.textPrimary)
+                    .foregroundStyle(ChatColors.primaryText)
                 Text(FinanceStrings.termsChangedDetail(
                     changed.map { FinanceStrings.decisionFieldName($0.rawValue) }))
                     .font(.system(size: 13))
-                    .foregroundStyle(AppColors.subtitleGray)
+                    .foregroundStyle(ChatColors.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)

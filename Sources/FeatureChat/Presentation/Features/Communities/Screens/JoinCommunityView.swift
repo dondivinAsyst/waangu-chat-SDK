@@ -26,14 +26,21 @@ struct JoinCommunityView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 0) {
-                ChatHeroBand(symbol: "key", height: 160, cornerRadius: 26)
+                // What the code opens: the same community preview as the empty
+                // tab and the create sheet (reference-grade-mobile-ui §1.6, §8.8).
+                CommunityPreviewStack()
+                    .frame(maxWidth: 300)
+                    .padding(.horizontal, 40)
+                    .padding(.top, 16)
+                    .frame(maxWidth: .infinity)
+                    .staggeredAppear(0)
 
                 VStack(spacing: 8) {
                     // The full title lives here, where it can wrap: in the
                     // navigation bar it was cut to "Join with an inv…".
                     Text(t(ChatTranslationKeys.COMMUNITIES_JOIN_WITH_CODE))
-                        .font(.title2.weight(.bold))
-                        .foregroundStyle(AppColors.textPrimary)
+                        .font(.title2.weight(.semibold))
+                        .foregroundStyle(ChatColors.primaryText)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
 
@@ -43,20 +50,33 @@ struct JoinCommunityView: View {
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                .padding(.horizontal, 12)
-                .padding(.top, 22)
+                .padding(.horizontal, 32)
+                .padding(.top, 28)
                 .staggeredAppear(1)
 
                 codeField()
+                    .padding(.horizontal, 20)
                     .padding(.top, 24)
                     .staggeredAppear(2)
             }
-            .padding(.horizontal, 20)
             .padding(.top, 8)
             .padding(.bottom, 24)
         }
         .scrollDismissesKeyboard(.interactively)
-        .background(Color(.systemGroupedBackground))
+        // Colour in the atmosphere (§1.2): a pale brand tint from the very
+        // top edge, fading to the neutral ground — as on the Communities tab.
+        .background(alignment: .top) {
+            ZStack(alignment: .top) {
+                Color(.systemGroupedBackground)
+                LinearGradient(
+                    colors: [ChatColors.primary.opacity(0.10), ChatColors.primary.opacity(0)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .frame(height: 380)
+            }
+            .ignoresSafeArea()
+        }
         .safeAreaInset(edge: .bottom) { joinButton() }
         .customAlert(
             title: common("error"),
@@ -84,9 +104,10 @@ struct JoinCommunityView: View {
 
     private func codeField() -> some View {
         HStack(spacing: 12) {
-            Image(systemName: "key.fill")
-                .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(AppColors.primary)
+            // Outline glyph, no fill (§0.9).
+            Image(systemName: "key")
+                .font(.system(size: 17, weight: .regular))
+                .foregroundStyle(ChatColors.primary)
                 .accessibilityHidden(true)
 
             TextField(t(ChatTranslationKeys.COMMUNITIES_INVITE_CODE), text: $inviteCode)
@@ -102,10 +123,10 @@ struct JoinCommunityView: View {
         }
         .padding(.horizontal, 18)
         .padding(.vertical, 16)
-        .background(AppColors.cardBackground, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .background(ChatColors.cardBackground, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .strokeBorder(AppColors.primary.opacity(fieldFocused ? 0.6 : 0.12), lineWidth: 1.5)
+                .strokeBorder(ChatColors.primary.opacity(fieldFocused ? 0.6 : 0.12), lineWidth: 1.5)
         )
         .animation(.easeOut(duration: 0.2), value: fieldFocused)
         .contentShape(Rectangle())
@@ -121,16 +142,16 @@ struct JoinCommunityView: View {
                     ProgressView().tint(Color.white)
                 } else {
                     Text(t(ChatTranslationKeys.COMMUNITIES_JOIN))
-                        .font(.headline)
+                        .font(.body.weight(.semibold))
                         .foregroundStyle(trimmedCode.isEmpty ? Color(.secondaryLabel) : Color.white)
                 }
             }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 16)
-            .background(trimmedCode.isEmpty ? Color(.tertiarySystemFill) : AppColors.primary, in: Capsule())
-            .shadow(color: AppColors.primary.opacity(trimmedCode.isEmpty ? 0 : 0.30), radius: 12, y: 6)
+            .frame(maxWidth: .infinity, minHeight: 52)
+            // Brand fill, no coloured glow (§7); press feedback (§5).
+            .background(trimmedCode.isEmpty ? Color(.tertiarySystemFill) : ChatColors.primary, in: Capsule())
+            .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(ScaleButtonStyle())
         .disabled(trimmedCode.isEmpty || viewModel.isWorking)
         .animation(.easeOut(duration: 0.2), value: trimmedCode.isEmpty)
         .padding(.horizontal, 20)

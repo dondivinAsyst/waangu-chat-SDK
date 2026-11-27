@@ -22,6 +22,10 @@ struct ReceiptRecordDTO: Decodable, Equatable, Sendable {
     let generatedAt: String?
     let signedUrl: String?
     let signedUrlExpiresAt: String?
+    /// Le texte exact haché par le serveur, rendu par `/receipts/issue` et
+    /// `/receipts/share` (correctif Core annoncé le 23/11/2026). Absent sur un
+    /// serveur pas encore déployé, ou pour un reçu émis avant.
+    let documentBody: String?
 }
 
 /// Une preuve versée au dossier.

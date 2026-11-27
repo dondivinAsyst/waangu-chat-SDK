@@ -62,8 +62,8 @@ struct CopilotChatScreen: View {
         .task {
             guard entries == nil else { return }
             selfFolderID = await surface.catalog.personalFolder()?.conversationID ?? ""
-            entries = await surface.catalog.entries(for: ChatFinanceContext(
-                conversationID: selfFolderID, conversationKind: .selfChat, participantCount: 1))
+            entries = surface.hubEntries(await surface.catalog.entries(for: ChatFinanceContext(
+                conversationID: selfFolderID, conversationKind: .selfChat, participantCount: 1)))
         }
         .chatAppearanceSheet(item: $presentedEntry) { entry in
             FinanceNavigationScope {

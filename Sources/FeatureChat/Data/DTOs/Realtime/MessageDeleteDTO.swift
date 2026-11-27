@@ -10,6 +10,7 @@ import Foundation
 // }
 
 public struct OutboundMessageDeleteDTO: Codable, Sendable {
+    public let sessionId: String
     public let senderId: String
     public let conversationId: String
     public let codeMessage: String
@@ -19,8 +20,10 @@ public struct OutboundMessageDeleteDTO: Codable, Sendable {
         senderId: String,
         conversationId: String,
         codeMessage: String,
-        forEveryone: Bool
+        forEveryone: Bool,
+        sessionId: String = CurrentSessionInfo.shared.sessionId
     ) {
+        self.sessionId = sessionId
         self.senderId = senderId
         self.conversationId = conversationId
         self.codeMessage = codeMessage
@@ -58,5 +61,24 @@ public struct InboundMessageDeleteDTO: Codable, Sendable {
         if !by.isEmpty { return by }
         let sender = senderId?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         return sender.isEmpty ? nil : sender
+    }
+}
+
+// MARK: - Outbox decoding
+//
+// The outbox stores this payload and decodes it again to resend it. Items saved before
+// `sessionId` existed have no such key: they take the current session instead of failing
+// to decode and never being sent.
+
+extension OutboundMessageDeleteDTO {
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            senderId: try c.decode(String.self, forKey: .senderId),
+            conversationId: try c.decode(String.self, forKey: .conversationId),
+            codeMessage: try c.decode(String.self, forKey: .codeMessage),
+            forEveryone: try c.decode(Bool.self, forKey: .forEveryone),
+            sessionId: try c.decodeIfPresent(String.self, forKey: .sessionId) ?? CurrentSessionInfo.shared.sessionId
+        )
     }
 }

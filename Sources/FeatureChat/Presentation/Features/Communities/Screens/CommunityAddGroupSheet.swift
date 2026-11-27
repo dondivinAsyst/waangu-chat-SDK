@@ -29,7 +29,7 @@ struct CommunityAddGroupSheet: View {
                             t(ChatTranslationKeys.COMMUNITIES_CREATE_NEW_GROUP),
                             systemImage: "person.2.badge.plus"
                         )
-                        .foregroundStyle(AppColors.textPrimary)
+                        .foregroundStyle(ChatColors.primaryText)
                     }
                 }
 
@@ -75,7 +75,7 @@ struct CommunityAddGroupSheet: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(group.name)
                     .font(.system(size: 16, weight: .medium))
-                    .foregroundStyle(AppColors.textPrimary)
+                    .foregroundStyle(ChatColors.primaryText)
                     .lineLimit(1)
 
                 Text(t(ChatTranslationKeys.COMMUNITIES_MEMBER_COUNT, args: ["\(group.memberCount)"]))
@@ -86,7 +86,7 @@ struct CommunityAddGroupSheet: View {
             Spacer()
 
             Image(systemName: "plus.circle")
-                .foregroundStyle(AppColors.primary)
+                .foregroundStyle(ChatColors.primary)
         }
         .contentShape(Rectangle())
     }

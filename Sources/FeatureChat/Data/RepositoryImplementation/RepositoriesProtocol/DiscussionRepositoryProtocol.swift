@@ -51,4 +51,25 @@ public protocol DiscussionRepositoryProtocol {
     /// `ConversationDeduplicationService`. Never throws: a failed repair is not
     /// a reason to fail login.
     func deduplicateConversationsIfNeeded() async
+
+    /// The messages this account starred (MESSENGER-05.7), latest first, as the
+    /// server lists them. Only those this phone holds are returned: the list
+    /// gives ids, the message itself comes from the local store.
+    func starredMessages(limit: Int) async throws -> [StarredMessage]
+
+    /// This account listened to a voice note (MESSENGER-07.4).
+    /// - Parameter conversationId: the local id; the server's is looked up.
+    func markVoicePlayed(codeMessage: String, conversationId: String) async throws
+}
+
+extension DiscussionRepositoryProtocol {
+    /// Default for a repository with no server: refused, never pretended empty.
+    public func starredMessages(limit: Int) async throws -> [StarredMessage] {
+        throw ConversationStateWriteError.unsupported
+    }
+
+    /// Default for a repository with no server: refused, never pretended.
+    public func markVoicePlayed(codeMessage: String, conversationId: String) async throws {
+        throw ConversationStateWriteError.unsupported
+    }
 }

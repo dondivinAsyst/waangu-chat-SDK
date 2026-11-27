@@ -9,6 +9,7 @@ import Foundation
 
 public struct OutboundMarkDeliveredDTO: Codable, Sendable, Equatable {
 
+    public let sessionId: String
     public let codeMessage: String
     public let conversationId: String
     public let userId: String
@@ -18,8 +19,10 @@ public struct OutboundMarkDeliveredDTO: Codable, Sendable, Equatable {
         codeMessage: String,
         conversationId: String,
         userId: String,
-        deliveredAt: Int64? = nil
+        deliveredAt: Int64? = nil,
+        sessionId: String = CurrentSessionInfo.shared.sessionId
     ) {
+        self.sessionId = sessionId
         self.codeMessage = codeMessage
         self.conversationId = conversationId
         self.userId = userId
@@ -35,10 +38,12 @@ public struct OutboundMarkDeliveredDTO: Codable, Sendable, Equatable {
 
 public struct OutboundMarkAsReadDTO: Codable, Sendable, Equatable {
 
+    public let sessionId: String
     public let codeMessage: String
     public let userId: String
 
-    public init(codeMessage: String, userId: String) {
+    public init(codeMessage: String, userId: String, sessionId: String = CurrentSessionInfo.shared.sessionId) {
+        self.sessionId = sessionId
         self.codeMessage = codeMessage
         self.userId = userId
     }
@@ -112,5 +117,35 @@ public struct InboundDeliveryReceiptDTO: Codable, Sendable, Equatable {
         }
         formatter.formatOptions = [.withInternetDateTime]
         return formatter.date(from: deliveredTimestamp)
+    }
+}
+
+// MARK: - Outbox decoding
+//
+// The outbox stores this payload and decodes it again to resend it. Items saved before
+// `sessionId` existed have no such key: they take the current session instead of failing
+// to decode and never being sent.
+
+extension OutboundMarkDeliveredDTO {
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            codeMessage: try c.decode(String.self, forKey: .codeMessage),
+            conversationId: try c.decode(String.self, forKey: .conversationId),
+            userId: try c.decode(String.self, forKey: .userId),
+            deliveredAt: try c.decodeIfPresent(Int64.self, forKey: .deliveredAt),
+            sessionId: try c.decodeIfPresent(String.self, forKey: .sessionId) ?? CurrentSessionInfo.shared.sessionId
+        )
+    }
+}
+
+extension OutboundMarkAsReadDTO {
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            codeMessage: try c.decode(String.self, forKey: .codeMessage),
+            userId: try c.decode(String.self, forKey: .userId),
+            sessionId: try c.decodeIfPresent(String.self, forKey: .sessionId) ?? CurrentSessionInfo.shared.sessionId
+        )
     }
 }

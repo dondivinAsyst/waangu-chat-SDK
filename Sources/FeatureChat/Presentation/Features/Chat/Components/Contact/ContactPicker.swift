@@ -93,7 +93,7 @@ struct ContactPicker: View {
                         let contactItems = buildContactItems()
                         onSendContacts?(contactItems)
                     }) {
-                        Text(t(ChatTranslationKeys.CONTACT_PICKER_SEND)).font(.headline).bold().foregroundColor(AppColors.primary)
+                        Text(t(ChatTranslationKeys.CONTACT_PICKER_SEND)).font(.headline).bold().foregroundColor(ChatColors.primary)
                     }
                     .opacity(selectedContacts.isEmpty ? 0 : 1)
                     .disabled(selectedContacts.isEmpty)
@@ -149,7 +149,7 @@ struct CheckboxBounceView: View {
     
     var body: some View {
         Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-            .foregroundColor(AppColors.primary)
+            .foregroundColor(ChatColors.primary)
             .font(.title2)
             .scaleEffect(currentScale)
             .offset(x: isEditMode ? 0 : -50)

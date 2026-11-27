@@ -21,7 +21,10 @@ public struct AuthSessionData: Codable {
     let country: String
     let phone: String
     let expiresAt: String
-    
+    /// The account type (e.g. "Merchant"). Optional: the backend adds it to chat login, and a
+    /// response without it must still decode. Missing means a regular user.
+    var typeUser: String?
+
     enum CodingKeys: String, CodingKey {
         case redirectUrl
         case sessionId
@@ -34,6 +37,7 @@ public struct AuthSessionData: Codable {
         case country
         case phone
         case expiresAt
+        case typeUser
     }
 }
 
@@ -50,7 +54,8 @@ extension AuthSessionData {
             organisationId: organisationId,
             country: country,
             phone: phone,
-            expiresAt: DateFormatterProvider.iso8601Date(from: expiresAt) ?? .now
+            expiresAt: DateFormatterProvider.iso8601Date(from: expiresAt) ?? .now,
+            typeUser: typeUser
         )
     }
   static  func toFakeAuthInfo() -> AuthSessionInfo {

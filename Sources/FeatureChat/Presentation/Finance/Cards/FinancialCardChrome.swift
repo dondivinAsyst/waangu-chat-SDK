@@ -109,7 +109,7 @@ struct FinancialCardChrome<Content: View>: View {
                 // A plain glyph, no tile behind it.
                 Image(systemName: symbol)
                     .font(.subheadline.weight(.bold))
-                    .foregroundStyle(AppColors.primary)
+                    .foregroundStyle(ChatColors.primary)
                     .accessibilityHidden(true)
             }
             Text(title).font(.subheadline.weight(.semibold))
@@ -146,7 +146,7 @@ struct FinancialObjectSummary: View {
                 Text(FinanceStrings.cardUnauthenticated).font(.subheadline)
             }
             if let freshness = payload.freshnessLabel {
-                Text(freshness).font(.footnote).foregroundStyle(AppColors.subtitleGray)
+                Text(freshness).font(.footnote).foregroundStyle(ChatColors.secondaryText)
             }
         }
         .frame(maxWidth: .infinity)

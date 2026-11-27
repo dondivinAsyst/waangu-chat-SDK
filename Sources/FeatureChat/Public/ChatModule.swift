@@ -24,8 +24,12 @@ public enum ChatModule: String, CaseIterable, Sendable {
     case communities
     /// Paiements dans les conversations.
     case payments
+    /// Business et commerce : « Mes entreprises » dans les réglages, la vitrine et le panier
+    /// dans une conversation avec un marchand. Absent, rien de Business n'apparaît, quel que
+    /// soit le compte. Présent, chaque entrée reste soumise à `BusinessAccessPolicy`.
+    case business
 
-    /// Ce qu'un hôte reçoit s'il ne demande rien : tout, sauf les paiements.
+    /// Ce qu'un hôte reçoit s'il ne demande rien : tout, sauf les paiements et Business.
     public static let standard: Set<ChatModule> = [.calls, .status, .communities]
 
     /// Toutes les parties. C'est le défaut de `ChatDependencies` : un appelant qui ne dit rien

@@ -73,7 +73,7 @@ struct CreateCommunityView: View {
 
         CreateFormField(symbol: "lock.fill") {
             Toggle(t(ChatTranslationKeys.COMMUNITIES_PRIVATE), isOn: $isPrivate)
-                .tint(AppColors.primary)
+                .tint(ChatColors.primary)
         }
     }
 

@@ -126,26 +126,26 @@ private struct FinanceNoticeScreen: View {
             ZStack {
                 Image(systemName: "wallet.bifold")
                     .font(.system(size: 64, weight: .light))
-                    .foregroundStyle(AppColors.primary.opacity(0.55))
+                    .foregroundStyle(ChatColors.primary.opacity(0.55))
 
                 Image(systemName: badge)
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(AppColors.white)
                     .padding(6)
-                    .background(AppColors.primary, in: Circle())
+                    .background(ChatColors.primary, in: Circle())
                     .offset(x: 34, y: 30)
             }
             .accessibilityHidden(true)
 
             Text(title)
                 .font(.system(size: 19, weight: .semibold))
-                .foregroundStyle(AppColors.textPrimary)
+                .foregroundStyle(ChatColors.primaryText)
                 .multilineTextAlignment(.center)
                 .padding(.top, 22)
 
             Text(detail)
                 .font(.system(size: 14))
-                .foregroundStyle(AppColors.subtitleGray)
+                .foregroundStyle(ChatColors.secondaryText)
                 .multilineTextAlignment(.center)
                 .lineSpacing(2)
                 .frame(maxWidth: 300)
@@ -181,7 +181,7 @@ private struct FinanceNoticeScreen: View {
                 .foregroundStyle(AppColors.white)
                 .frame(maxWidth: 260)
                 .frame(height: 50)
-                .background(AppColors.primary, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .background(ChatColors.primary, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
         .buttonStyle(.plain)
         .disabled(isRunning)

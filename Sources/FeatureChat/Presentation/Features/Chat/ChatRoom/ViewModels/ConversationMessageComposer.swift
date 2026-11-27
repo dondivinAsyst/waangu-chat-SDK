@@ -218,7 +218,8 @@ final class ConversationMessageComposer {
             .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
             .filter { !$0.isEmpty }
 
-        guard !trimmedQuestion.isEmpty, trimmedOptions.count >= 2 else { return false }
+        guard !trimmedQuestion.isEmpty, trimmedOptions.count >= 2,
+              !PollContent.hasDuplicateOptions(trimmedOptions) else { return false }
 
         var content = MessageContent()
         content.poll = PollContent(

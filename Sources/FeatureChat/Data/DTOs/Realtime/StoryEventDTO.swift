@@ -6,6 +6,7 @@ import Foundation
 // Published to `waangu-chat/view-story`, `delete-story`, `react-story`.
 
 public struct OutboundViewStoryDTO: Codable, Sendable, Equatable {
+    public let sessionId: String
     public let storyId: String
     public let viewerId: String
     public let tenantId: String
@@ -15,8 +16,10 @@ public struct OutboundViewStoryDTO: Codable, Sendable, Equatable {
         storyId: String,
         viewerId: String,
         tenantId: String = CurrentSessionInfo.shared.tenantId,
-        country: String = CurrentSessionInfo.shared.country
+        country: String = CurrentSessionInfo.shared.country,
+        sessionId: String = CurrentSessionInfo.shared.sessionId
     ) {
+        self.sessionId = sessionId
         self.storyId = storyId
         self.viewerId = viewerId
         self.tenantId = tenantId
@@ -25,6 +28,7 @@ public struct OutboundViewStoryDTO: Codable, Sendable, Equatable {
 }
 
 public struct OutboundDeleteStoryDTO: Codable, Sendable, Equatable {
+    public let sessionId: String
     public let storyId: String
     public let deletedBy: String
     public let tenantId: String
@@ -34,8 +38,10 @@ public struct OutboundDeleteStoryDTO: Codable, Sendable, Equatable {
         storyId: String,
         deletedBy: String,
         tenantId: String,
-        country: String
+        country: String,
+        sessionId: String = CurrentSessionInfo.shared.sessionId
     ) {
+        self.sessionId = sessionId
         self.storyId = storyId
         self.deletedBy = deletedBy
         self.tenantId = tenantId
@@ -44,6 +50,7 @@ public struct OutboundDeleteStoryDTO: Codable, Sendable, Equatable {
 }
 
 public struct OutboundReactStoryDTO: Codable, Sendable, Equatable {
+    public let sessionId: String
     public let storyId: String
     public let userId: String
     public let reaction: String
@@ -57,8 +64,10 @@ public struct OutboundReactStoryDTO: Codable, Sendable, Equatable {
         reaction: String,
         creatorId: String? = nil,
         tenantId: String = CurrentSessionInfo.shared.tenantId,
-        country: String = CurrentSessionInfo.shared.country
+        country: String = CurrentSessionInfo.shared.country,
+        sessionId: String = CurrentSessionInfo.shared.sessionId
     ) {
+        self.sessionId = sessionId
         self.storyId = storyId
         self.userId = userId
         self.reaction = reaction
@@ -416,5 +425,52 @@ public struct InboundStoryExpiredDTO: Codable, Sendable {
         let creator = creatorId?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         if !creator.isEmpty { return creator }
         return userId?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+    }
+}
+
+// MARK: - Outbox decoding
+//
+// The outbox stores this payload and decodes it again to resend it. Items saved before
+// `sessionId` existed have no such key: they take the current session instead of failing
+// to decode and never being sent.
+
+extension OutboundViewStoryDTO {
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            storyId: try c.decode(String.self, forKey: .storyId),
+            viewerId: try c.decode(String.self, forKey: .viewerId),
+            tenantId: try c.decode(String.self, forKey: .tenantId),
+            country: try c.decode(String.self, forKey: .country),
+            sessionId: try c.decodeIfPresent(String.self, forKey: .sessionId) ?? CurrentSessionInfo.shared.sessionId
+        )
+    }
+}
+
+extension OutboundDeleteStoryDTO {
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            storyId: try c.decode(String.self, forKey: .storyId),
+            deletedBy: try c.decode(String.self, forKey: .deletedBy),
+            tenantId: try c.decode(String.self, forKey: .tenantId),
+            country: try c.decode(String.self, forKey: .country),
+            sessionId: try c.decodeIfPresent(String.self, forKey: .sessionId) ?? CurrentSessionInfo.shared.sessionId
+        )
+    }
+}
+
+extension OutboundReactStoryDTO {
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            storyId: try c.decode(String.self, forKey: .storyId),
+            userId: try c.decode(String.self, forKey: .userId),
+            reaction: try c.decode(String.self, forKey: .reaction),
+            creatorId: try c.decodeIfPresent(String.self, forKey: .creatorId),
+            tenantId: try c.decode(String.self, forKey: .tenantId),
+            country: try c.decode(String.self, forKey: .country),
+            sessionId: try c.decodeIfPresent(String.self, forKey: .sessionId) ?? CurrentSessionInfo.shared.sessionId
+        )
     }
 }

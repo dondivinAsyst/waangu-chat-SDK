@@ -217,7 +217,7 @@ extension LocationPickerView {
                        Image(systemName: showMapType ? "info.circle.fill" : "info.circle")
                            .padding()
                            .background(Color.white)
-                           .foregroundColor(AppColors.primary)
+                           .foregroundColor(ChatColors.primary)
                    }
                    .buttonStyle(PlainButtonStyle())
                    Divider().frame(width: 1,).foregroundColor(.gray)
@@ -227,7 +227,7 @@ extension LocationPickerView {
                        Image(systemName: "location.fill")
                            .padding()
                            .background(Color.white)
-                           .foregroundColor(AppColors.primary)
+                           .foregroundColor(ChatColors.primary)
 
                    }.buttonStyle(PlainButtonStyle())
                }

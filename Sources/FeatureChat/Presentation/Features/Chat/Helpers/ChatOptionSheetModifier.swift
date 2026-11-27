@@ -23,6 +23,7 @@ struct ChatOptionSheetModifier: ViewModifier {
                 if #available(iOS 16.4, *) {
                     ChatOptionSheet(
                         isArchived:isArchived,
+                        isMuted: selectedDiscussion?.setting?.isMuted == true,
                         contactName: selectedDiscussion?.contact?.userName ?? "",
                         contactImage: selectedDiscussion?.contact?.image ?? "",
                         isGroup: selectedDiscussion?.contact?.isGroup ?? false,

@@ -24,17 +24,17 @@ struct FollowedChannelRow: View {
                 HStack(spacing: 6) {
                     Text(item.channel.name)
                         .font(.system(size: 17, weight: .semibold))
-                        .foregroundStyle(AppColors.textPrimary)
+                        .foregroundStyle(ChatColors.primaryText)
                         .lineLimit(1)
 
                     if item.channel.isOwned(by: CurrentSessionInfo.shared.currentUid) {
                         // The one channel in this list you can actually post to.
                         Text(t(ChatTranslationKeys.CHANNELS_YOURS))
                             .font(.caption2.weight(.semibold))
-                            .foregroundStyle(AppColors.primary)
+                            .foregroundStyle(ChatColors.primary)
                             .padding(.horizontal, 6)
                             .padding(.vertical, 2)
-                            .background(AppColors.primary.opacity(0.12))
+                            .background(ChatColors.primary.opacity(0.12))
                             .clipShape(Capsule())
                     }
                 }
@@ -58,7 +58,7 @@ struct FollowedChannelRow: View {
             VStack(alignment: .trailing, spacing: 6) {
                 Text(item.preview.time)
                     .font(.system(size: 13))
-                    .foregroundStyle(item.preview.unreadCount > 0 ? AppColors.primary : .secondary)
+                    .foregroundStyle(item.preview.unreadCount > 0 ? ChatColors.primary : .secondary)
 
                 if item.preview.unreadCount > 0 {
                     Text("\(item.preview.unreadCount)")
@@ -66,7 +66,7 @@ struct FollowedChannelRow: View {
                         .foregroundStyle(AppColors.white)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
-                        .background(AppColors.primary)
+                        .background(ChatColors.primary)
                         .clipShape(Capsule())
                 }
             }

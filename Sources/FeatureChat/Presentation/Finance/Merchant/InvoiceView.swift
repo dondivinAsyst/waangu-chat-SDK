@@ -449,7 +449,7 @@ struct InvoiceView: View {
                 ) {
                     Text(FinanceStrings.sendQuoteLimited)
                         .font(.footnote)
-                        .foregroundStyle(AppColors.subtitleGray)
+                        .foregroundStyle(ChatColors.secondaryText)
                 }
                 CustomButton(title: FinanceStrings.sendConfirm,
                              icon: "arrow.up.right", iconPosition: .trailing) {
@@ -525,5 +525,54 @@ struct InvoiceStateBadge: View {
         case .disputed, .partiallyPaid:      return AppColors.statusWarning
         default:                             return .primary
         }
+    }
+}
+
+// MARK: - Référence saisie
+
+/// La facture désignée par sa référence, quand le catalogue n'en nomme aucune.
+///
+/// Le Hub (`ResolvedActionDTO`) ne porte pas de cible : une entrée « Facture »
+/// arrivait donc toujours sans `targetID`, et l'écran répondait « facture non
+/// identifiée » — le règlement n'existait que dans la conversation Copilot. On
+/// demande ici la référence, comme Copilot, puis la même `InvoiceView` la lit
+/// par `/invoice/inquire` : une référence inconnue y échoue, rien n'est deviné.
+struct InvoiceReferenceEntryView: View {
+
+    let onSubmit: (String) -> Void
+    let onDismiss: () -> Void
+
+    @State private var reference = ""
+
+    private var trimmed: String { reference.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    var body: some View {
+        FinanceNavigationScope {
+            Form {
+                Section {
+                    TextField(FinanceStrings.copilotInvoiceReferencePlaceholder, text: $reference)
+                        .textInputAutocapitalization(.characters)
+                        .autocorrectionDisabled()
+                        .submitLabel(.continue)
+                        .onSubmit { submit() }
+                } header: {
+                    Text(FinanceStrings.copilotAskInvoiceReference)
+                }
+
+                Section {
+                    CustomButton(title: FinanceStrings.sendContinue) { submit() }
+                        .disabled(trimmed.isEmpty)
+                        .financeActionRow()
+                }
+            }
+            .navigationTitle(FinanceStrings.invoiceTitle)
+            .navigationBarTitleDisplayMode(.inline)
+            .financeTaskControls(isDirty: !trimmed.isEmpty, onClose: onDismiss)
+        }
+    }
+
+    private func submit() {
+        guard !trimmed.isEmpty else { return }
+        onSubmit(trimmed)
     }
 }

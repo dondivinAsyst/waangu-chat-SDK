@@ -4,6 +4,7 @@ import WaanguCoreKit
 protocol HTTPFileUploadDataSourceProtocol {
     func getPresignedURL(_ request: PresignedURLRequest) async throws -> PresignedURLResponse
     func completeUploadFile(_ request: CompleteFileUploadRequest) async throws -> CompleteUploadResponse
+    func presignedDownload(key: String) async throws -> PresignedDownloadResponse
 }
 
 class HTTPFileUploadDataSource: HTTPFileUploadDataSourceProtocol {
@@ -30,5 +31,9 @@ class HTTPFileUploadDataSource: HTTPFileUploadDataSourceProtocol {
 //        let res: CompleteUploadResponse = try await apiClient.uploadRequest(endpoint)
         debugLog("🔥 complete upload  \(res)")
         return res
+    }
+
+    func presignedDownload(key: String) async throws -> PresignedDownloadResponse {
+        try await apiClient.request(endpoint: FileUploadEndpoints.presignedDownload(key: key))
     }
 }

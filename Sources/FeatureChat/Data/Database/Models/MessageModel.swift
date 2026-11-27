@@ -8,7 +8,7 @@ import WaanguCoreKit
 
 public struct MessageModel: Storable {
     public static let namespace        = "chat"
-    public static let schemaVersion    = 1
+    public static let schemaVersion    = 2
     public static let indexedFields    = [
         "conversationId",
         "senderId",
@@ -19,6 +19,8 @@ public struct MessageModel: Storable {
         "syncStatus",
         // Kept as a column only so a re-save writes NULL over the old plaintext.
         "searchText",
+        // A column so the expired ones can be found without reading every row.
+        "expiresAt",
     ]
     public static let searchableFields = [String]()
     public static let foreignKeys      = [
@@ -85,6 +87,12 @@ public struct MessageModel: Storable {
     public var deletedAt:       Date?
     public var isDeletedForAll: Bool
 
+    // ── Messages éphémères ────────────────────────────────────
+    /// When the message disappears (disappearing-messages contract): set by the
+    /// server at sending, `sentAt` + the conversation's timer at that moment.
+    /// Nil when the timer was off. Never computed on the device.
+    public var expiresAt:       Date?
+
     // ── View Once ─────────────────────────────────────────────
     public var isViewOnce: Bool
 
@@ -94,6 +102,14 @@ public struct MessageModel: Storable {
     // ── Étoilé / Favoris ──────────────────────────────────────
     public var isStarred: Bool
 
+    // ── Épinglé ───────────────────────────────────────────────
+    /// Pinned in the conversation (MESSENGER-05.7) — shared with every member,
+    /// three at most per conversation.
+    ///
+    /// Optional on purpose: it lives in the JSON payload, and a row saved before
+    /// it existed has no such key. A non-optional field would fail to decode
+    /// and the store drops a row it cannot decode. `nil` reads as not pinned.
+    public var isPinned: Bool?
 
     // ── Métadonnées ───────────────────────────────────────────
     public var createdAt: Date
@@ -130,6 +146,8 @@ public struct MessageModel: Storable {
         isViewOnce:              Bool                         = false,
         mentionedUserIds:        [String]                     = [],
         isStarred:               Bool                         = false,
+        isPinned:                Bool?                        = nil,
+        expiresAt:               Date?                        = nil,
         createdAt:               Date                        = Date(),
         updatedAt:               Date                        = Date()
     ) {
@@ -161,6 +179,8 @@ public struct MessageModel: Storable {
         self.isViewOnce              = isViewOnce
         self.mentionedUserIds        = mentionedUserIds
         self.isStarred               = isStarred
+        self.isPinned                = isPinned
+        self.expiresAt               = expiresAt
         self.createdAt               = createdAt
         self.updatedAt               = updatedAt
     }

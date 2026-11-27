@@ -45,7 +45,7 @@ struct NewGroupSetUpScreen: View {
                 } label: {
                     HStack {
                         Image(systemName: "lock.shield")
-                            .foregroundColor(AppColors.primary)
+                            .foregroundColor(ChatColors.primary)
                         Text(t(ChatTranslationKeys.NEW_GROUP_PERMISSIONS))
                             .foregroundColor(.primary)
                         Spacer()

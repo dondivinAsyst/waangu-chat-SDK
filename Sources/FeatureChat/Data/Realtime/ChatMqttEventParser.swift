@@ -24,6 +24,24 @@ enum ChatMqttEventParser {
             .replacingOccurrences(of: "-", with: "_")
     }
 
+    /// The `eventId` of a frame (sync contract: realtime events are
+    /// deduplicated by it). Top level first, then the nested payload.
+    static func peekEventId(data: Data) -> String? {
+        guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            return nil
+        }
+        let raw = (json["eventId"] as? String) ?? (nestedPayload(json)?["eventId"] as? String)
+        guard let id = raw?.trimmingCharacters(in: .whitespacesAndNewlines), !id.isEmpty else { return nil }
+        return id
+    }
+
+    /// `fromSelf: true` — the event comes from this account, on another device.
+    /// Read at the top level and in the nested payload: the contract names the
+    /// flag, not where it sits.
+    static func isFromSelf(_ json: [String: Any]) -> Bool {
+        (json["fromSelf"] as? Bool) == true || (nestedPayload(json)?["fromSelf"] as? Bool) == true
+    }
+
     static func parse(data: Data) -> ChatSyncEventDTO? {
         guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
             return nil
@@ -69,6 +87,18 @@ enum ChatMqttEventParser {
         case ChatMqttEvents.messageRead:
             let source = nestedPayload(json) ?? json
             guard let messageId = messageId(from: source) else { return nil }
+            // Sync contract — `fromSelf: true`: this account read the message on
+            // another device; the unread badge goes. Without it, the read tick
+            // of a message this account sent.
+            if isFromSelf(json) {
+                return ChatSyncEventDTO(
+                    type: ChatSyncEventDTO.readElsewhereType,
+                    referenceId: messageId,
+                    conversationId: conversationId(from: source),
+                    payload: payloadData(from: json),
+                    at: at
+                )
+            }
             return ChatSyncEventDTO(
                 type: "read_receipt",
                 referenceId: messageId,
@@ -168,68 +198,58 @@ enum ChatMqttEventParser {
             return AnyCodablePayload(rawData: data)
         }()
 
-        switch (operation, status) {
-        case (ChatMqttEvents.AckOperation.messageSent, ChatMqttEvents.AckStatus.success):
-            return ChatSyncEventDTO(
-                type: "sent_receipt",
-                referenceId: codeMessage,
-                conversationId: conversationId(from: envelope) ?? conversationId(from: messageBody),
-                payload: storedPayload,
-                at: payloadAt
-            )
-        case (ChatMqttEvents.AckOperation.messageSent, ChatMqttEvents.AckStatus.failed),
-             (ChatMqttEvents.AckOperation.messageSent, ChatMqttEvents.AckStatus.failure):
-            return ChatSyncEventDTO(
-                type: "send_failed",
-                referenceId: codeMessage,
-                conversationId: conversationId(from: envelope) ?? conversationId(from: messageBody),
-                payload: storedPayload,
-                at: payloadAt
-            )
-        case (ChatMqttEvents.AckOperation.messageRead, ChatMqttEvents.AckStatus.success):
-            return ChatSyncEventDTO(
-                type: "read_ack",
-                referenceId: codeMessage,
-                conversationId: conversationId(from: envelope) ?? conversationId(from: messageBody),
-                payload: storedPayload,
-                at: payloadAt
-            )
-        case (ChatMqttEvents.AckOperation.messageModified, ChatMqttEvents.AckStatus.success):
-            return ChatSyncEventDTO(
-                type: "modify_ack",
-                referenceId: codeMessage,
-                conversationId: conversationId(from: envelope) ?? conversationId(from: messageBody),
-                payload: storedPayload,
-                at: payloadAt
-            )
-        case (ChatMqttEvents.AckOperation.messageModified, ChatMqttEvents.AckStatus.failed),
-             (ChatMqttEvents.AckOperation.messageModified, ChatMqttEvents.AckStatus.failure):
-            return ChatSyncEventDTO(
-                type: "modify_failed",
-                referenceId: codeMessage,
-                conversationId: conversationId(from: envelope) ?? conversationId(from: messageBody),
-                payload: storedPayload,
-                at: payloadAt
-            )
-        case (ChatMqttEvents.AckOperation.messageDeleted, ChatMqttEvents.AckStatus.success):
-            return ChatSyncEventDTO(
-                type: "delete_ack",
-                referenceId: codeMessage,
-                conversationId: conversationId(from: envelope) ?? conversationId(from: messageBody),
-                payload: storedPayload,
-                at: payloadAt
-            )
-        case (ChatMqttEvents.AckOperation.messageDeleted, ChatMqttEvents.AckStatus.failed),
-             (ChatMqttEvents.AckOperation.messageDeleted, ChatMqttEvents.AckStatus.failure):
-            return ChatSyncEventDTO(
-                type: "delete_failed",
-                referenceId: codeMessage,
-                conversationId: conversationId(from: envelope) ?? conversationId(from: messageBody),
-                payload: storedPayload,
-                at: payloadAt
-            )
+        let succeeded = status == ChatMqttEvents.AckStatus.success
+        // `ERROR` is what Core sends on a refusal; `FAILED` / `FAILURE` are kept
+        // for the paths that used them (backend, 24 Nov 2026).
+        let refused = status.map { ChatMqttEvents.AckStatus.failures.contains($0) } ?? false
+
+        func event(_ type: String) -> ChatSyncEventDTO {
+            ChatSyncEventDTO(type: type, referenceId: codeMessage,
+                             conversationId: conversationId(from: envelope) ?? conversationId(from: messageBody),
+                             payload: storedPayload, at: payloadAt)
+        }
+
+        switch operation {
+        case ChatMqttEvents.AckOperation.messageSent where succeeded:
+            return event("sent_receipt")
+        case ChatMqttEvents.AckOperation.messageSent where refused:
+            return event("send_failed")
+        case ChatMqttEvents.AckOperation.messageRead where succeeded:
+            return event("read_ack")
+        case ChatMqttEvents.AckOperation.messageModified where succeeded:
+            return event("modify_ack")
+        case ChatMqttEvents.AckOperation.messageModified where refused:
+            return event("modify_failed")
+        case ChatMqttEvents.AckOperation.messageDeleted where succeeded:
+            return event("delete_ack")
+        case ChatMqttEvents.AckOperation.messageDeleted where refused:
+            return event("delete_failed")
         default:
-            return nil
+            // Any other command's answer — pin, star, report, forward, vote… —
+            // settles the change the user is waiting on, matched by codeMessage.
+            // Receipts this phone sends for the same message are no answer to a
+            // command: they would end a pin's wait before its refusal arrives.
+            guard succeeded || refused,
+                  operation != ChatMqttEvents.AckOperation.messageDelivered,
+                  operation != ChatMqttEvents.AckOperation.messageRead
+            else { return nil }
+            var settled: [String: Any] = [
+                "operation": operation ?? "",
+                "status": status ?? "",
+                "codeMessage": codeMessage
+            ]
+            if let conversationId = conversationId(from: envelope) ?? conversationId(from: messageBody) { settled["conversationId"] = conversationId }
+            if let reason = (envelope["error"] as? String) ?? (messageBody["error"] as? String),
+               !reason.isEmpty {
+                settled["error"] = reason
+            }
+            return ChatSyncEventDTO(
+                type: ChatSyncEventDTO.commandSettledType,
+                referenceId: codeMessage,
+                conversationId: conversationId(from: envelope) ?? conversationId(from: messageBody),
+                payload: (try? JSONSerialization.data(withJSONObject: settled)).map { AnyCodablePayload(rawData: $0) },
+                at: payloadAt
+            )
         }
     }
 

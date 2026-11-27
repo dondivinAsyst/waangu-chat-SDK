@@ -125,7 +125,7 @@ extension SettingsItem {
 extension SettingsItem {
     static let media = SettingsItem(
         imageName: "photo",
-        backgroundColor: AppColors.primary,
+        backgroundColor: ChatColors.primary,
         titleKey: ChatTranslationKeys.CONTACT_INFO_MEDIA_LINKS_DOCS
     )
     
@@ -149,19 +149,19 @@ extension SettingsItem {
     
     static let encryption = SettingsItem(
         imageName: "lock.fill",
-        backgroundColor: AppColors.primary,
+        backgroundColor: ChatColors.primary,
         titleKey: ChatTranslationKeys.GROUP_INFO_ENCRYPTION
     )
     
     static let disappearingMessages = SettingsItem(
         imageName: "timer",
-        backgroundColor: AppColors.primary,
+        backgroundColor: ChatColors.primary,
         titleKey: ChatTranslationKeys.CONTACT_INFO_DISAPPEARING
     )
     
     static let lockChat = SettingsItem(
         imageName: "lock.doc.fill",
-        backgroundColor: AppColors.primary,
+        backgroundColor: ChatColors.primary,
         titleKey: ChatTranslationKeys.GROUP_INFO_LOCK_CHAT
     )
     

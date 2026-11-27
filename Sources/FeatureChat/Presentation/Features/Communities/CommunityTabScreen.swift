@@ -31,8 +31,16 @@ struct CommunityTabScreen: View {
             if viewModel.isLoading {
                 Section { loadingRow() }
             } else if viewModel.isEmpty {
-                Section { emptyState() }
-                    .listRowBackground(Color.clear)
+                Section {
+                    emptyState()
+                        // The picture band runs edge to edge; the text and
+                        // buttons below keep their own margins.
+                        .listRowInsets(EdgeInsets())
+                        .listRowSeparator(.hidden)
+                }
+                .listRowBackground(Color.clear)
+                .listSectionSeparator(.hidden)
+                .modifier(EdgeToEdgeSection())
             } else {
                 ForEach(viewModel.communities) { community in
                     communitySection(community)
@@ -40,6 +48,28 @@ struct CommunityTabScreen: View {
             }
         }
         .listStyle(.insetGrouped)
+        // Empty: the picture band is pinned to the top of the screen, from the
+        // very top edge, with the large title over it. It fades out at its
+        // bottom only.
+        .scrollContentBackground(viewModel.isEmpty && !viewModel.isLoading ? .hidden : .automatic)
+        .background(alignment: .top) {
+            if viewModel.isEmpty && !viewModel.isLoading {
+                // Colour in the atmosphere, not on the components: a pale tint
+                // of the brand blue at the top, fading to the neutral ground
+                // (reference-grade-mobile-ui §1.2).
+                ZStack(alignment: .top) {
+                    Color(.systemGroupedBackground)
+                    LinearGradient(
+                        colors: [ChatColors.primary.opacity(0.10), ChatColors.primary.opacity(0)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                    .frame(height: 380)
+                }
+                .ignoresSafeArea()
+                .transition(.opacity)
+            }
+        }
         .navigationTitle(t(ChatTranslationKeys.COMMUNITIES_TITLE))
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -96,7 +126,7 @@ struct CommunityTabScreen: View {
                 Text(community.name)
                     .font(.headline)
                     .textCase(nil)
-                    .foregroundStyle(AppColors.textPrimary)
+                    .foregroundStyle(ChatColors.primaryText)
 
                 Spacer()
 
@@ -105,10 +135,10 @@ struct CommunityTabScreen: View {
                 }
                 .font(.subheadline.weight(.semibold))
                 .textCase(nil)
-                .foregroundStyle(AppColors.primary)
+                .foregroundStyle(ChatColors.primary)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 5)
-                .background(AppColors.primary.opacity(0.12))
+                .background(ChatColors.primary.opacity(0.12))
                 .clipShape(Capsule())
             }
         }
@@ -131,17 +161,23 @@ struct CommunityTabScreen: View {
         }
     }
 
-    /// No community yet: what one is, and both ways in, so the tab is never a
-    /// dead end. The same picture band and badge as the create-community sheet.
+    /// No community yet: the shape of what will appear, what it is, and both
+    /// ways in, so the tab is never a dead end (reference-grade-mobile-ui §4).
+    /// The same preview opens the create-community sheet.
     @ViewBuilder
     private func emptyState() -> some View {
         VStack(spacing: 0) {
-            ChatHeroBand(symbol: "person.3", height: 170, cornerRadius: 26)
+            CommunityPreviewStack()
+                .frame(maxWidth: 320)
+                .padding(.horizontal, 36)
+                .padding(.top, 8)
+                .frame(maxWidth: .infinity)
+                .staggeredAppear(0)
 
             VStack(spacing: 10) {
                 Text(t(ChatTranslationKeys.COMMUNITIES_EMPTY_TITLE))
-                    .font(.title3.weight(.bold))
-                    .foregroundStyle(AppColors.textPrimary)
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(ChatColors.primaryText)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
 
@@ -151,37 +187,37 @@ struct CommunityTabScreen: View {
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(.horizontal, 12)
-            .padding(.top, 22)
+            .padding(.horizontal, 32)
+            .padding(.top, 28)
             .staggeredAppear(1)
 
-            VStack(spacing: 10) {
+            // One filled action; joining is the quiet secondary path (§1.5).
+            VStack(spacing: 4) {
                 Button {
                     showCreateIntro = true
                 } label: {
                     Label(t(ChatTranslationKeys.COMMUNITIES_NEW), systemImage: "plus")
-                        .font(.headline)
+                        .font(.body.weight(.semibold))
                         .foregroundStyle(Color.white)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 14)
-                        .background(AppColors.primary, in: Capsule())
-                        .shadow(color: AppColors.primary.opacity(0.28), radius: 10, y: 5)
+                        .frame(maxWidth: .infinity, minHeight: 52)
+                        .background(ChatColors.primary, in: Capsule())
+                        .contentShape(Capsule())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(ScaleButtonStyle())
 
                 Button {
                     onNavigate(.joinCommunity)
                 } label: {
                     Label(t(ChatTranslationKeys.COMMUNITIES_JOIN_WITH_CODE), systemImage: "key")
-                        .font(.headline)
-                        .foregroundStyle(AppColors.primary)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 14)
-                        .overlay(Capsule().strokeBorder(AppColors.primary.opacity(0.35), lineWidth: 1.5))
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(ChatColors.primary)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(ScaleButtonStyle())
             }
-            .padding(.top, 24)
+            .padding(.horizontal, 24)
+            .padding(.top, 28)
             .staggeredAppear(2)
         }
         .frame(maxWidth: .infinity)
@@ -207,7 +243,7 @@ struct CommunityTabScreen: View {
         } label: {
             Image(systemName: "plus")
                 .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(AppColors.primary)
+                .foregroundStyle(ChatColors.primary)
         }
     }
 
@@ -221,4 +257,18 @@ struct CommunityTabScreen: View {
         viewModel.translationService?.resolve(key: key, module: ChatTranslationKeys.COMMON_MODULE).value ?? key.capitalized
     }
 
+}
+
+
+/// Removes the inset list's side margin from one section, so its content can
+/// run edge to edge.
+@available(iOS 16.0, *)
+private struct EdgeToEdgeSection: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content.listSectionMargins(.horizontal, 0)
+        } else {
+            content
+        }
+    }
 }

@@ -99,6 +99,11 @@ public enum FinanceWriteRefusal: Equatable, Sendable {
     case confirmationDenied
     /// Droit de session à haut risque refusé — `CASH_OUT` sans moteur de risque.
     case highRiskUnavailable
+    /// Relance refusée par le serveur (`CHAT_FINANCIAL_REMINDER_THROTTLED`) :
+    /// 3 relances au plus par demande et par destinataire, 6 heures au moins
+    /// entre deux (réponse backend du 23/11/2026). Le texte du serveur peut
+    /// arriver dans une autre langue : l'app dit la règle elle-même.
+    case reminderThrottled
 }
 
 public extension FinanceSessionStatus {

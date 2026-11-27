@@ -74,7 +74,7 @@ struct FinanceNavigationScope<Content: View>: View {
                 }
             }
         }
-        .tint(AppColors.primary)
+        .tint(ChatColors.primary)
         .scrollContentBackground(.hidden)
         .background(AppColors.backgroundGradient.opacity(0.4))
     }
@@ -219,7 +219,7 @@ private struct FinanceTaskControls: ViewModifier {
                         } label: {
                             Text(FinanceStrings.close)
                                 .font(.system(size: 16, weight: .semibold))
-                                .foregroundStyle(AppColors.primary)
+                                .foregroundStyle(ChatColors.primary)
                                 .padding(.horizontal, 16)
                                 .padding(.vertical, 7)
                                 .background(Color.white, in: Capsule())

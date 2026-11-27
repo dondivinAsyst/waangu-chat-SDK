@@ -522,7 +522,7 @@ private struct FinanceCardSummary: View {
         .foregroundStyle(.white)
         .padding(DesignTokens.spacingL)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(AppColors.primary.gradient, in: RoundedRectangle(cornerRadius: 20))
+        .background(ChatColors.primary.gradient, in: RoundedRectangle(cornerRadius: 20))
         .opacity(card.status.isTerminal ? 0.55 : 1)
         .accessibilityElement(children: .combine)
     }

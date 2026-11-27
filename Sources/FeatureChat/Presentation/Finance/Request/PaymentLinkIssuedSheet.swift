@@ -43,16 +43,16 @@ struct PaymentLinkIssuedSheet: View {
             VStack(spacing: 8) {
                 Text(FinanceStrings.requestLinkTitle)
                     .font(.title3.weight(.semibold))
-                    .foregroundStyle(AppColors.textPrimary)
+                    .foregroundStyle(ChatColors.primaryText)
                 if let expiresAt = link.expiresAt {
                     Text(FinanceStrings.requestLinkExpires(
                         expiresAt.formatted(date: .abbreviated, time: .shortened)))
                         .font(.subheadline)
-                        .foregroundStyle(AppColors.subtitleGray)
+                        .foregroundStyle(ChatColors.secondaryText)
                 }
                 Text(FinanceStrings.requestLinkDetail)
                     .font(.footnote)
-                    .foregroundStyle(AppColors.subtitleGray)
+                    .foregroundStyle(ChatColors.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 4)
             }
@@ -68,7 +68,7 @@ struct PaymentLinkIssuedSheet: View {
                             .font(.body.weight(.semibold))
                             .frame(maxWidth: .infinity, minHeight: 50)
                             .foregroundStyle(.white)
-                            .background(AppColors.primary, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .background(ChatColors.primary, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                     }
                     CustomButton(title: copied ? FinanceStrings.requestLinkCopied : FinanceStrings.requestLinkCopy,
                                  icon: copied ? "checkmark" : "doc.on.doc", style: .ghost) {

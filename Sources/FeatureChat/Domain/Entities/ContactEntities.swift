@@ -13,7 +13,10 @@ public struct WaanguContact: Identifiable {
     let name:String
     let phone : String
     let isBlocked : Bool
-    public init(id: String,userId:String, contactName: String, isWaanguUser: Bool, isTitle: Bool? = nil, onlineStatus: UserOnline, image: String?, bio: String?, name: String, phone: String, isBlocked: Bool) {
+    /// The account type the server gave this contact, e.g. "Merchant". Nil when unknown.
+    /// Read it through `isMerchantAccount`, never by comparing the text.
+    let typeUser: String?
+    public init(id: String,userId:String, contactName: String, isWaanguUser: Bool, isTitle: Bool? = nil, onlineStatus: UserOnline, image: String?, bio: String?, name: String, phone: String, isBlocked: Bool, typeUser: String? = nil) {
         self.id = id
         self.userId = userId
         self.contactName = contactName
@@ -25,6 +28,7 @@ public struct WaanguContact: Identifiable {
         self.name = name
         self.phone = phone
         self.isBlocked = isBlocked
+        self.typeUser = typeUser
     }
 }
 

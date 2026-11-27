@@ -24,6 +24,9 @@ struct SettingsTabScreen: View {
     /// rebuilt subtree, the push survives the change and can still be undone by
     /// the back button.
     @State private var isLanguagePickerPresented = false
+    /// Which Business rows are shown. Starts hidden: a regular user never sees it, and
+    /// the answer (type of account, membership) comes from `BusinessAccessPolicy`.
+    @State private var businessEntries = BusinessSettingsEntries()
 
     // MARK: - Props
 
@@ -33,6 +36,8 @@ struct SettingsTabScreen: View {
     private let onNavigate: (SettingsTabRoute) -> Void
     private var appSettings: (any AppSettingsProtocol)?
     private let translationService: (any TranslationServiceProtocol)?
+    /// Asks which Business rows to show; nil when the host has Business off.
+    private let businessEntriesCheck: (() async -> BusinessSettingsEntries)?
 
     // MARK: - Init
 
@@ -40,6 +45,7 @@ struct SettingsTabScreen: View {
         _ currentUser: UserItem,
         appSettings: (any AppSettingsProtocol)? = nil,
         translationService: (any TranslationServiceProtocol)? = nil,
+        businessEntries: (() async -> BusinessSettingsEntries)? = nil,
         onNavigate: @escaping (SettingsTabRoute) -> Void = { _ in },
         onExitToMainApp: (() -> Void)? = nil,
         onSignOut: (() -> Void)? = nil
@@ -50,6 +56,7 @@ struct SettingsTabScreen: View {
         self.onNavigate = onNavigate
         self.appSettings = appSettings
         self.translationService = translationService
+        self.businessEntriesCheck = businessEntries
         // Seed the @State from persisted settings.
         // _selectedLanguage must be set before body is evaluated.
         self._selectedLanguage = State(initialValue: appSettings?.languageCode ?? .en)
@@ -115,9 +122,32 @@ struct SettingsTabScreen: View {
                     .buttonStyle(.plain)
                 }
 
+                // ── Business ──────────────────────────────────────────────
+                if businessEntries.manage || businessEntries.hasInvitations {
+                    Section {
+                        BusinessSettingsCard(
+                            entries: businessEntries,
+                            onOpenBusinesses: { onNavigate(.business(.myBusinesses)) },
+                            onOpenInvitations: { onNavigate(.business(.receivedInvitations)) })
+                    }
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
+                }
+                if businessEntries.showsDirectory {
+                    Section {
+                        businessRow(BusinessStrings.directoryRow, subtitle: BusinessStrings.directorySubtitle,
+                                    symbol: "magnifyingglass", route: .directory)
+                    }
+                }
+
                 Section {
                     SettingsItemView(item: .broadcastLists, translationService: translationService)
-                    SettingsItemView(item: .starredMessages, translationService: translationService)
+                    Button {
+                        onNavigate(.starredMessages)
+                    } label: {
+                        SettingsItemView(item: .starredMessages, translationService: translationService)
+                    }
+                    .buttonStyle(.plain)
                     SettingsItemView(item: .linkedDevices, translationService: translationService)
                 }
 
@@ -168,6 +198,7 @@ struct SettingsTabScreen: View {
                 }
             }
             .id(localeToken)
+            .task { businessEntries = await businessEntriesCheck?() ?? BusinessSettingsEntries() }
             // Attached outside the identified list on purpose: a destination
             // registered inside it goes away when the locale change rebuilds it.
             .navigationDestination(isPresented: $isLanguagePickerPresented) {
@@ -202,6 +233,34 @@ struct SettingsTabScreen: View {
                 }
             }
         }
+    }
+
+    /// A Business row, drawn like the other Settings rows.
+    private func businessRow(_ title: String, subtitle: String? = nil, symbol: String, route: BusinessRoute) -> some View {
+        Button {
+            onNavigate(.business(route))
+        } label: {
+            HStack {
+                Image(systemName: symbol)
+                    .font(.callout)
+                    .foregroundStyle(ChatColors.primary)
+                    .frame(width: 30, height: 30)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(.system(size: 18))
+                    if let subtitle {
+                        Text(subtitle)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .foregroundColor(.secondary)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 
     // MARK: - Language

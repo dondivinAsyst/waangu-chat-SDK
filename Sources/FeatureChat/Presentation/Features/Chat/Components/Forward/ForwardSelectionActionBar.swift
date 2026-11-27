@@ -46,7 +46,7 @@ struct ForwardSelectionActionBar: View {
                 .foregroundColor(.white)
                 .padding(.horizontal, 20)
                 .padding(.vertical, 10)
-                .background(AppColors.primary)
+                .background(ChatColors.primary)
                 .cornerRadius(20)
             }
             .buttonStyle(.plain)

@@ -49,9 +49,9 @@ struct ChannelListRow: View {
                     .background(
                         channel.isSubscribed
                             ? Color(.systemGray5)
-                            : AppColors.primary.opacity(0.15)
+                            : ChatColors.primary.opacity(0.15)
                     )
-                    .foregroundStyle(channel.isSubscribed ? Color.secondary : AppColors.primary)
+                    .foregroundStyle(channel.isSubscribed ? Color.secondary : ChatColors.primary)
                     .clipShape(Capsule())
             }
             .buttonStyle(.plain)

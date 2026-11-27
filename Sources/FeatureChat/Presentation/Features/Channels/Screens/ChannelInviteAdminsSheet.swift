@@ -59,7 +59,7 @@ struct ChannelInviteAdminsSheet: View {
 
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(contact.name)
-                                        .foregroundStyle(AppColors.textPrimary)
+                                        .foregroundStyle(ChatColors.primaryText)
                                     Text(contact.phone)
                                         .font(.caption)
                                         .foregroundStyle(.secondary)
@@ -68,7 +68,7 @@ struct ChannelInviteAdminsSheet: View {
                                 Spacer()
 
                                 Image(systemName: "plus.circle")
-                                    .foregroundStyle(AppColors.primary)
+                                    .foregroundStyle(ChatColors.primary)
                             }
                         }
                         .buttonStyle(.plain)

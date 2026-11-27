@@ -355,19 +355,34 @@ struct MarkMessagesAsReadUseCase: MarkMessagesAsReadUseCaseProtocol {
 struct PublishDeleteMessageUseCase: PublishDeleteMessageUseCaseProtocol {
     private let discussionRepository: DiscussionRepositoryProtocol
     private let outbox: any ChatOutboxEnqueuing
+    private let outboxMaintenance: (any ChatOutboxMaintaining)?
     private let realtime: any RealtimeClientProtocol
     private let currentUserId: @Sendable () -> String
 
     init(
         discussionRepository: DiscussionRepositoryProtocol,
         outbox: any ChatOutboxEnqueuing,
+        outboxMaintenance: (any ChatOutboxMaintaining)? = nil,
         realtime: any RealtimeClientProtocol,
         currentUserId: @escaping @Sendable () -> String = { CurrentSessionInfo.shared.currentUid }
     ) {
         self.discussionRepository = discussionRepository
         self.outbox = outbox
+        self.outboxMaintenance = outboxMaintenance
         self.realtime = realtime
         self.currentUserId = currentUserId
+    }
+
+    /// The queued send is settled as rejected: the outbox only flushes and
+    /// replays `pending` rows, so a message deleted before the server accepted
+    /// it is no longer delivered by a later flush or reconnect replay.
+    func withdrawUnsentMessage(codeMessage: String) async {
+        guard !codeMessage.isEmpty, let outboxMaintenance else { return }
+        await outboxMaintenance.settle(
+            .sendMessage,
+            reference: codeMessage,
+            as: .rejected(reason: "deleted on this device before the server accepted it")
+        )
     }
 
     func execute(
@@ -419,17 +434,25 @@ struct ModifyMessageUseCase: ModifyMessageUseCaseProtocol {
         guard !trimmed.isEmpty else { return }
         guard message.isSentByMe, message.typeMessage == .TEXT, !message.isDeleted else { return }
         guard trimmed != message.message.text else { return }
+        guard message.status != .PENDING, message.status != .FAILED else {
+            throw MessageEditError.notYetSent
+        }
 
-        var updated = message
-        updated.message.text = trimmed
-        // Local UI should follow the same optimistic send lifecycle as new messages.
-        updated.status = .PENDING
-
-        try await messagesRepository.updateMessage(message: updated)
-
+        // Resolved before anything is written: an edit that cannot be published
+        // must not change the text on this device only.
         let publishConversationId = await discussionRepository.outboundConversationId(
             for: conversationId
         )
+        guard !publishConversationId.isEmpty else {
+            throw MessageEditError.conversationUnavailable
+        }
+
+        var updated = message
+        updated.message.text = trimmed
+        // The status is left as it is. Setting it back to PENDING turned a read
+        // message into a sent one for good: the acknowledgement only ever moves it
+        // up to `sent`, and the read receipt it already had does not come again.
+        try await messagesRepository.updateMessage(message: updated)
 
         await ModifyMessagePublisher.publish(
             codeMessage: message.codeMessage,
@@ -564,6 +587,90 @@ struct VotePollUseCase: VotePollUseCaseProtocol {
             outbox: outbox,
             realtime: realtime
         )
+    }
+}
+
+// MARK: - Pin, star, report
+
+struct FlagMessageUseCase: FlagMessageUseCaseProtocol {
+    private let realtime: any RealtimeClientProtocol
+    private let currentUserId: @Sendable () -> String
+
+    init(realtime: any RealtimeClientProtocol, currentUserId: @escaping @Sendable () -> String) {
+        self.realtime = realtime
+        self.currentUserId = currentUserId
+    }
+
+    func execute(_ flag: MessageFlag, messageId: String, conversationId: String) async throws {
+        try await MessageFlagPublisher.publish(flag, codeMessage: messageId, conversationId: conversationId,
+                                               userId: currentUserId(), realtime: realtime)
+    }
+}
+
+struct ReportMessageUseCase: ReportMessageUseCaseProtocol {
+    private let realtime: any RealtimeClientProtocol
+    private let currentUserId: @Sendable () -> String
+
+    init(realtime: any RealtimeClientProtocol, currentUserId: @escaping @Sendable () -> String) {
+        self.realtime = realtime
+        self.currentUserId = currentUserId
+    }
+
+    func execute(messageId: String, conversationId: String,
+                 reason: MessageReportReason, comment: String?) async throws {
+        try await ReportMessagePublisher.publish(codeMessage: messageId, conversationId: conversationId,
+                                                 userId: currentUserId(), reason: reason, comment: comment,
+                                                 realtime: realtime)
+    }
+}
+
+struct ForwardMessagesUseCase: ForwardMessagesUseCaseProtocol {
+    private let realtime: any RealtimeClientProtocol
+    private let currentUserId: @Sendable () -> String
+    /// Re-reads a target conversation: the copies are made by the server, and
+    /// this phone is not known to get an echo of them.
+    private let syncConversation: (@Sendable (String) async -> Void)?
+
+    init(realtime: any RealtimeClientProtocol,
+         currentUserId: @escaping @Sendable () -> String,
+         syncConversation: (@Sendable (String) async -> Void)?) {
+        self.realtime = realtime
+        self.currentUserId = currentUserId
+        self.syncConversation = syncConversation
+    }
+
+    @discardableResult
+    func execute(messageIds: [String], from sourceConversationId: String,
+                 to targetConversationIds: [String]) async throws -> [String] {
+        var codes: [String] = []
+        for messageId in messageIds {
+            let code = UUID().lowercasedString
+            try await ForwardMessagePublisher.publish(
+                originalCodeMessage: messageId,
+                sourceConversationId: sourceConversationId,
+                targetConversationIds: targetConversationIds,
+                senderId: currentUserId(),
+                senderName: CurrentSessionInfo.shared.name,
+                codeMessage: code,
+                realtime: realtime)
+            codes.append(code)
+        }
+        for target in targetConversationIds {
+            await syncConversation?(target)
+        }
+        return codes
+    }
+}
+
+struct MarkVoicePlayedUseCase: MarkVoicePlayedUseCaseProtocol {
+    private let discussionRepository: DiscussionRepositoryProtocol
+
+    init(discussionRepository: DiscussionRepositoryProtocol) {
+        self.discussionRepository = discussionRepository
+    }
+
+    func execute(messageId: String, conversationId: String) async throws {
+        try await discussionRepository.markVoicePlayed(codeMessage: messageId, conversationId: conversationId)
     }
 }
 
@@ -747,6 +854,10 @@ final class ConversationRoomUseCases: ConversationRoomUseCasesProtocol {
     public let modifyMessage: ModifyMessageUseCaseProtocol
     public let reactToMessage: ReactToMessageUseCaseProtocol
     public let votePoll: VotePollUseCaseProtocol
+    public let flagMessage: FlagMessageUseCaseProtocol
+    public let reportMessage: ReportMessageUseCaseProtocol
+    public let forwardMessages: ForwardMessagesUseCaseProtocol
+    public let markVoicePlayed: MarkVoicePlayedUseCaseProtocol
     public let publishLiveLocation: PublishLiveLocationUseCaseProtocol
     public let session: ChatRoomSessionUseCaseProtocol
 
@@ -760,9 +871,11 @@ final class ConversationRoomUseCases: ConversationRoomUseCasesProtocol {
         presenceRepository: PresenceRepositoryProtocol,
         outbox: any ChatOutboxEnqueuing,
         outboxInspector: any ChatOutboxInspecting,
+        outboxMaintenance: (any ChatOutboxMaintaining)? = nil,
         realtime: any RealtimeClientProtocol,
         currentUserId: @escaping @Sendable () -> String = { CurrentSessionInfo.shared.currentUid },
-        metricsSink: any ChatMetricsSink = NoChatMetrics()
+        metricsSink: any ChatMetricsSink = NoChatMetrics(),
+        syncConversation: (@Sendable (String) async -> Void)? = nil
     ) {
         self.realtime = realtime
         self.outboxInspector = outboxInspector
@@ -790,6 +903,7 @@ final class ConversationRoomUseCases: ConversationRoomUseCasesProtocol {
         self.publishDeleteMessage = PublishDeleteMessageUseCase(
             discussionRepository: discussionRepository,
             outbox: outbox,
+            outboxMaintenance: outboxMaintenance,
             realtime: realtime,
             currentUserId: currentUserId
         )
@@ -812,6 +926,11 @@ final class ConversationRoomUseCases: ConversationRoomUseCasesProtocol {
             realtime: realtime,
             currentUserId: currentUserId
         )
+        self.flagMessage = FlagMessageUseCase(realtime: realtime, currentUserId: currentUserId)
+        self.reportMessage = ReportMessageUseCase(realtime: realtime, currentUserId: currentUserId)
+        self.forwardMessages = ForwardMessagesUseCase(realtime: realtime, currentUserId: currentUserId,
+                                                      syncConversation: syncConversation)
+        self.markVoicePlayed = MarkVoicePlayedUseCase(discussionRepository: discussionRepository)
         self.publishLiveLocation = PublishLiveLocationUseCase(
             realtime: realtime,
             currentUserId: currentUserId

@@ -64,6 +64,15 @@ struct ChatRoomScreen: View {
     @State private var showInviteLinkSheet = false
     @State private var showRealtimeMonitor = false
     @State private var pendingFinanceSelection: FinanceCatalogEntry?
+    /// Whether the attachment sheet offers the Business share tab (host switch and account).
+    @State private var canShareBusiness = false
+    /// The conversation holds a business card: the header offers the business sheet.
+    @State private var hasBusinesses = false
+    @State private var showBusinessSheet = false
+    /// The order a tapped commerce line opens, shown in a sheet.
+    @State private var commerceTarget: CommerceOrderTarget?
+    /// The business share a tapped bubble opens, shown in a sheet.
+    @State private var shareTarget: CommerceShareTarget?
      private var contactUseCase: ContactsUseCasesProtocol
      private var opusPlaybackService: any OpusPlaybackServiceProtocol
      private var groupPermissionsUseCases: GroupPermissionsUseCasesProtocol?
@@ -240,9 +249,9 @@ struct ChatRoomScreen: View {
     private func headerCallIcon(_ symbol: String) -> some View {
         Image(systemName: symbol)
             .font(.system(size: 15, weight: .semibold))
-            .foregroundStyle(AppColors.primary)
+            .foregroundStyle(ChatColors.primary)
             .frame(width: 36, height: 36)
-            .background(AppColors.primary.opacity(0.10), in: Circle())
+            .background(ChatColors.primary.opacity(0.10), in: Circle())
             .contentShape(Circle())
     }
 
@@ -347,6 +356,7 @@ struct ChatRoomScreen: View {
                 conversationId,
                 messages: viewModel.messages
             )
+            viewModel.observeVoicePlays(globalAudioManager)
         }
         .onDisappear {
             viewModel.onDisappear()
@@ -368,12 +378,66 @@ struct ChatRoomScreen: View {
         }
     }
     
+    // MARK: - Business
+
+    /// Whether the host enabled the Business layer: only then does a share bubble open its card.
+    private var hasBusinessLayer: Bool { enabledModules.contains(.business) }
+
+    private func loadBusinessState() async {
+        let feature = naviagationCoord.feature
+        // A team conversation answers for the business: no share tab, no business button.
+        if feature.teamConversations.contains(conversationId) {
+            // Read the team conversation now and every 30 s while the room is open (no realtime for the team).
+            while !Task.isCancelled {
+                await feature.refreshTeamConversation(conversationId)
+                viewModel.reloadMessagesFromStore()
+                try? await Task.sleep(nanoseconds: 30_000_000_000)
+            }
+            return
+        }
+        canShareBusiness = await feature.canShareBusiness()
+        if !conversationType.isGroup {
+            hasBusinesses = await feature.conversationHasBusinesses(conversationId: conversationId)
+        }
+    }
+
+    /// The businesses of this conversation. Writing to a business opens another room once the sheet is gone.
+    private var businessSheet: some View {
+        naviagationCoord.feature.makeBusinessModal(
+            root: .conversationBusinesses(conversationId: conversationId),
+            onOpenConversation: openBusinessConversation)
+    }
+
+    private func openBusinessConversation(_ type: ConversationType) {
+        let route: ChatsTabRoute = .chatRoom(type: type, isArchived: false)
+        Task { @MainActor in naviagationCoord.push(route) }
+    }
+
     // MARK: - Subviews
 
     @available(iOS 17.0, *)
     private var mainChatView: some View {
         VStack(spacing: 0) {
+            // MESSENGER-05.7: the conversation's pins, under the header.
+            if !viewModel.pinnedMessages.isEmpty {
+                PinnedMessagesBar(
+                    pinned: viewModel.pinnedMessages,
+                    t: { viewModel.translate($0) },
+                    onOpen: { viewModel.showPinnedMessage($0) }
+                )
+                Divider()
+            }
             messageListWithModifiers
+        }
+        // MESSENGER-22.1: the reasons the server knows, and an optional comment.
+        .sheet(item: $viewModel.messageToReport) { message in
+            ReportMessageSheet(
+                t: { viewModel.translate($0) },
+                onReport: { reason, comment in
+                    viewModel.reportMessage(message, reason: reason, comment: comment)
+                },
+                onCancel: { viewModel.messageToReport = nil }
+            )
         }
         // The system navigation bar, as the channel room has it: on iOS 26 it
         // draws the liquid-glass back and action buttons itself. The back button
@@ -383,6 +447,17 @@ struct ChatRoomScreen: View {
         .navigationBarBackButtonHidden(true)
         .toolbar { chatToolbar }
         .toolbar(.hidden, for: .tabBar)
+        .task { await loadBusinessState() }
+        .sheet(isPresented: $showBusinessSheet) { businessSheet }
+        .sheet(item: $shareTarget) { target in
+            naviagationCoord.feature.makeBusinessModal(
+                root: .sharedCard(conversationId: conversationId, codeMessage: target.codeMessage,
+                                  receivedAt: target.receivedAt))
+        }
+        .sheet(item: $commerceTarget) { target in
+            naviagationCoord.feature.makeBusinessModal(
+                root: .orderEvent(conversationId: conversationId, orderRequestId: target.orderRequestId))
+        }
         .chatAppearanceSheet(isPresented: $viewModel.showPhotoPicker, onDismiss: {
             guard let entry = pendingFinanceSelection else { return }
             pendingFinanceSelection = nil
@@ -683,7 +758,17 @@ struct ChatRoomScreen: View {
                     groupName: viewModel.channel.name ?? ""
                 )
                 naviagationCoord.push(route)
-            }
+            },
+            onCommerceCheckpointTap: { action in
+                // The line names its order; the order screen reads its own state.
+                guard let requestId = action.targetId, !requestId.isEmpty else { return }
+                hideKeyboard()
+                commerceTarget = CommerceOrderTarget(orderRequestId: requestId)
+            },
+            onCommerceShareTap: hasBusinessLayer ? { message in
+                hideKeyboard()
+                shareTarget = CommerceShareTarget(codeMessage: message.codeMessage, receivedAt: message.createdAt)
+            } : nil
         )
         .onChange(of: viewModel.messages) { newValue in
             Task { @MainActor in
@@ -910,6 +995,11 @@ struct ChatRoomScreen: View {
                 await viewModel.fetchRecentSentDocuments()
             },
             translationService: viewModel.translationService,
+            businessShare: canShareBusiness ? {
+                naviagationCoord.feature.makeBusinessShareView(
+                    conversationId: viewModel.conversationId,
+                    onDone: { viewModel.closeChatActionsSheet() })
+            } : nil,
             galleryViewModel: galleryViewModel,
             mediaViewModel: mediaViewModel
         )
@@ -1189,42 +1279,47 @@ extension ChatRoomScreen {
 
                 Spacer()
 
-                Button("Cancel") {
+                Button(common("cancel")) {
                     viewModel.exitSelectionMode()
                 }
 
                 Button(action: {
                     showDeleteConfirmation = true
                 }) {
-                    Text("Delete")
+                    Text(t(ChatTranslationKeys.ACTION_DELETE))
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(.red)
                 }
                 .confirmationDialog(
-                    "Delete \(viewModel.selectedMessages?.count ?? 0) message\(viewModel.selectedMessages?.count ?? 0 > 1 ? "s" : "")?",
+                    t(ChatTranslationKeys.CHAT_DELETE_SELECTION_TITLE, args: ["\(viewModel.selectedMessages?.count ?? 0)"]),
                     isPresented: $showDeleteConfirmation,
                     titleVisibility: .visible
                 ) {
-                    Button("Delete for Me", role: .destructive) {
+                    Button(t(ChatTranslationKeys.CHAT_DELETE_FOR_ME), role: .destructive) {
                         viewModel.deleteMessages(onlyMe: true)
                     }
                     if viewModel.selectedMessages?.allSatisfy({ $0.isSentByMe }) == true {
-                        Button("Delete for Everyone", role: .destructive) {
+                        Button(t(ChatTranslationKeys.CHAT_DELETE_FOR_EVERYONE), role: .destructive) {
                             viewModel.deleteMessages(onlyMe: false)
                         }
                     }
-                    Button("Cancel", role: .cancel) {}
+                    Button(common("cancel"), role: .cancel) {}
                 }
             } else {
                 Button {
                     hideKeyboard()
                     viewModel.cancelMessageEdit()
                     naviagationCoord.clearChatRoomViewModelCache()
-                    naviagationCoord.popToRoot()
+                    // A team room was opened from the team inbox: back returns there.
+                    if naviagationCoord.feature.teamConversations.contains(conversationId) {
+                        naviagationCoord.pop()
+                    } else {
+                        naviagationCoord.popToRoot()
+                    }
                 } label: {
                     Image(systemName: "chevron.backward")
                         .font(.system(size: 18, weight: .semibold))
-                        .foregroundStyle(AppColors.primary)
+                        .foregroundStyle(ChatColors.primary)
                         .frame(width: 32, height: 36)
                         .contentShape(Rectangle())
                 }
@@ -1244,7 +1339,7 @@ extension ChatRoomScreen {
                     }else{
                         CircularProfileImageView(user.avatar ?? "", size: .xSmall, name: headerDisplayName)
                             .foregroundStyle(.secondary)
-                            .overlay(Circle().strokeBorder(AppColors.primary.opacity(0.15), lineWidth: 1))
+                            .overlay(Circle().strokeBorder(ChatColors.primary.opacity(0.15), lineWidth: 1))
                     }
                    
 
@@ -1252,7 +1347,7 @@ extension ChatRoomScreen {
                         HStack(spacing: 6) {
                             Text(headerDisplayName)
                                 .font(.system(size: 17, weight: .semibold))
-                                .foregroundStyle(AppColors.textPrimary)
+                                .foregroundStyle(ChatColors.primaryText)
                                 .lineLimit(1)
 
                             LiveRealtimeHeartbeatIndicator(
@@ -1391,24 +1486,24 @@ extension ChatRoomScreen {
                 Button(role: .destructive) {
                     showDeleteConfirmation = true
                 } label: {
-                    Text("Delete")
+                    Text(t(ChatTranslationKeys.ACTION_DELETE))
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.red)
                 }
                 .confirmationDialog(
-                    "Delete \(viewModel.selectedMessages?.count ?? 0) message\(viewModel.selectedMessages?.count ?? 0 > 1 ? "s" : "")?",
+                    t(ChatTranslationKeys.CHAT_DELETE_SELECTION_TITLE, args: ["\(viewModel.selectedMessages?.count ?? 0)"]),
                     isPresented: $showDeleteConfirmation,
                     titleVisibility: .visible
                 ) {
-                    Button("Delete for Me", role: .destructive) {
+                    Button(t(ChatTranslationKeys.CHAT_DELETE_FOR_ME), role: .destructive) {
                         viewModel.deleteMessages(onlyMe: true)
                     }
                     if viewModel.selectedMessages?.allSatisfy({ $0.isSentByMe }) == true {
-                        Button("Delete for Everyone", role: .destructive) {
+                        Button(t(ChatTranslationKeys.CHAT_DELETE_FOR_EVERYONE), role: .destructive) {
                             viewModel.deleteMessages(onlyMe: false)
                         }
                     }
-                    Button("Cancel", role: .cancel) {}
+                    Button(common("cancel"), role: .cancel) {}
                 }
             }
         } else {
@@ -1417,7 +1512,12 @@ extension ChatRoomScreen {
                     hideKeyboard()
                     viewModel.cancelMessageEdit()
                     naviagationCoord.clearChatRoomViewModelCache()
-                    naviagationCoord.popToRoot()
+                    // A team room was opened from the team inbox: back returns there.
+                    if naviagationCoord.feature.teamConversations.contains(conversationId) {
+                        naviagationCoord.pop()
+                    } else {
+                        naviagationCoord.popToRoot()
+                    }
                 } label: {
                     Image(systemName: "chevron.backward")
                         .font(.system(size: 17, weight: .semibold))
@@ -1426,7 +1526,13 @@ extension ChatRoomScreen {
             ToolbarItem(placement: .principal) {
                 chatTitleView
             }
-            if enabledModules.contains(.calls) {
+            if hasBusinesses {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { showBusinessSheet = true } label: { Image(systemName: "storefront") }
+                        .accessibilityLabel(BusinessStrings.conversationBusinessTitle)
+                }
+            }
+            if enabledModules.contains(.calls) && !naviagationCoord.feature.teamConversations.contains(conversationId) {
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     Button {
                         startHeaderCall(video: true)
@@ -1457,7 +1563,7 @@ extension ChatRoomScreen {
                 HStack(spacing: 5) {
                     Text(headerDisplayName)
                         .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(AppColors.textPrimary)
+                        .foregroundStyle(ChatColors.primaryText)
                         .lineLimit(1)
 
                     LiveRealtimeHeartbeatIndicator(

@@ -302,6 +302,24 @@ class FileUploadRepository: FileUploadRepositoryProtocol {
 //        return .failure(lastError ?? .uploadError("Upload failed after retries"))
 //    }
     
+    func downloadURL(for storedURL: String) async -> String {
+        guard let key = SignedMediaURL.storageKey(of: storedURL) else { return storedURL }
+        do {
+            let response = try await httpDataSource.presignedDownload(key: key)
+            guard let fresh = response.data?.downloadUrl, !fresh.isEmpty else {
+                await logger.log("⚠️ presigned-download returned no URL for \(key): \(response.message ?? "")",
+                                 level: .error)
+                return storedURL
+            }
+            return fresh
+        } catch {
+            // The stored link is still tried: it may not have expired yet, and
+            // a failed download reports itself to the user.
+            await logger.log("⚠️ presigned-download failed for \(key): \(error)", level: .error)
+            return storedURL
+        }
+    }
+
     func finalizeMultipartUpload(dto: CompleteMultipartUpload) async -> Result<String, AppError> {
         let completeUploadRequest = mapper.toUploadCompleteRequest(from: dto)
 

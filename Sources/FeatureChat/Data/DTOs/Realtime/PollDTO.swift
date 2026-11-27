@@ -15,6 +15,7 @@ import Foundation
 /// `selectedOptions` holds option ids, the same ids sent in `pollOptions` when
 /// the poll was created.
 public struct OutboundVotePollDTO: Codable, Sendable, Equatable {
+    public let sessionId: String
     public let codeMessage: String
     public let conversationId: String
     public let userId: String
@@ -28,8 +29,10 @@ public struct OutboundVotePollDTO: Codable, Sendable, Equatable {
         userId: String,
         selectedOptions: [String],
         tenantId: String?,
-        country: String?
+        country: String?,
+        sessionId: String = CurrentSessionInfo.shared.sessionId
     ) {
+        self.sessionId = sessionId
         self.codeMessage = codeMessage
         self.conversationId = conversationId
         self.userId = userId
@@ -87,5 +90,26 @@ public struct InboundPollVoteDTO: Codable, Sendable {
         (optionIds ?? selectedOptions)?
             .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
             .filter { !$0.isEmpty }
+    }
+}
+
+// MARK: - Outbox decoding
+//
+// The outbox stores this payload and decodes it again to resend it. Items saved before
+// `sessionId` existed have no such key: they take the current session instead of failing
+// to decode and never being sent.
+
+extension OutboundVotePollDTO {
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            codeMessage: try c.decode(String.self, forKey: .codeMessage),
+            conversationId: try c.decode(String.self, forKey: .conversationId),
+            userId: try c.decode(String.self, forKey: .userId),
+            selectedOptions: try c.decode([String].self, forKey: .selectedOptions),
+            tenantId: try c.decodeIfPresent(String.self, forKey: .tenantId),
+            country: try c.decodeIfPresent(String.self, forKey: .country),
+            sessionId: try c.decodeIfPresent(String.self, forKey: .sessionId) ?? CurrentSessionInfo.shared.sessionId
+        )
     }
 }
