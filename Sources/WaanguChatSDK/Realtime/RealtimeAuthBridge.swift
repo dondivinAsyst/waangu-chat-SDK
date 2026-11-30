@@ -117,11 +117,24 @@ public final class RealtimeAuthBridge: RealtimeAuthDelegate, Sendable {
     // MARK: - Private
 
     private func makeCredentials(token: String) -> RealtimeCredentials {
-        RealtimeCredentials(
+        let expiresAt = Self.jwtExpirationDate(from: token)
+        #if DEBUG
+        // What MQTT CONNECT will carry. The token is masked: a full one in the logs could be reused.
+        print("[RealtimeAuth] MQTT username=\(mqttUsername ?? "nil — CocoaMQTT will send no password")"
+              + " password=\(Self.masked(token)) (len \(token.count))"
+              + " expiresAt=\(expiresAt.map { "\($0)" } ?? "unknown")")
+        #endif
+        return RealtimeCredentials(
             token: token,
             userId: mqttUsername,
-            expiresAt: Self.jwtExpirationDate(from: token)
+            expiresAt: expiresAt
         )
+    }
+
+    /// The first and last four characters only, e.g. `eyJh…x9Qk`.
+    static func masked(_ token: String) -> String {
+        guard token.count > 12 else { return "***" }
+        return "\(token.prefix(4))…\(token.suffix(4))"
     }
 
     /// Decodes the `exp` claim from a JWT without verifying the signature.
