@@ -109,7 +109,7 @@ public final class WaanguChat: @unchecked Sendable {
         self.appSettings = settings
 
         // The chat session lasts 24 hours and cannot be refreshed: when it runs out, log in to
-        // chat again with the host's token. Used by the realtime connection and by the lifecycle.
+        // chat again with the host's token. Used by the lifecycle.
         let renewChatSession: @Sendable () async -> Bool = {
             guard let feature = try? await FeatureRegistry.shared.feature(ChatFeature.self),
                   let session = await feature.authRepository.authenticate() else { return false }
@@ -118,8 +118,10 @@ public final class WaanguChat: @unchecked Sendable {
             return true
         }
 
-        let authBridge = RealtimeAuthBridge(tokenManager: chatTokens, eventBus: EventBus.shared,
-                                            reauthenticate: renewChatSession)
+        // MQTT password: the host's token, the one chat login sends as `Bearer` (not the
+        // chat session it returns). MQTT username: `chat-<userId>`.
+        let authBridge = RealtimeAuthBridge(tokenManager: tokenManager, eventBus: EventBus.shared,
+                                            userId: configuration.userId)
         let deviceContext = deviceInfoProvider.captureDeviceContext()
         let deviceTier = DeviceTier(
             deviceInfoSnapshot: deviceInfoProvider.captureSnapshot(),

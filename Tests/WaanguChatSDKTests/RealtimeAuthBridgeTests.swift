@@ -93,51 +93,44 @@ final class RealtimeAuthBridgeTests: XCTestCase {
         }
     }
 
+    // MARK: MQTT username
+
+    func test_theMqttUsername_isChatDashTheHostUserId() async throws {
+        let bridge = RealtimeAuthBridge(
+            tokenManager: ScriptedChatTokens(accessValid: true, refreshValid: true, token: "t"),
+            eventBus: EventBus.shared,
+            userId: "611768bb8b70e0c342bedd7b")
+
+        let credentials = try await bridge.realtimeClientNeedsToken()
+
+        XCTAssertEqual(credentials.userId, "chat-611768bb8b70e0c342bedd7b")
+        XCTAssertEqual(credentials.token, "t", "the token stays the password")
+    }
+
+    func test_noHostUserId_givesNoMqttUsername() {
+        XCTAssertNil(RealtimeAuthBridge.mqttUsername(for: nil))
+        XCTAssertNil(RealtimeAuthBridge.mqttUsername(for: "  "))
+        XCTAssertEqual(RealtimeAuthBridge.mqttUsername(for: " 42 "), "chat-42")
+    }
+
     func test_refreshesNinetySecondsBeforeExpiry() {
         XCTAssertEqual(bridge(accessValid: true, refreshValid: true, token: "t").tokenRefreshThreshold, 90)
     }
 
-    // MARK: Expired chat session, renewed by logging in again
+    // MARK: The host's token is the password
 
-    func test_anExpiredSession_isRenewed_whenTheHostCanLogInAgain() async throws {
-        let tokens = RenewableChatTokens()
-        let bridge = RealtimeAuthBridge(tokenManager: tokens, eventBus: EventBus.shared,
-                                        reauthenticate: { await tokens.renew(to: "new-session") })
+    func test_thePassword_isTheHostToken_thatChatLoginSendsAsBearer() async throws {
+        let hostToken = jwt(exp: 1_900_000_000)
+        let bridge = RealtimeAuthBridge(
+            tokenManager: ScriptedChatTokens(accessValid: true, refreshValid: true, token: hostToken),
+            eventBus: EventBus.shared,
+            userId: "42")
 
         let credentials = try await bridge.realtimeClientNeedsToken()
 
-        XCTAssertEqual(credentials.token, "new-session")
+        XCTAssertEqual(credentials.token, hostToken)
+        XCTAssertEqual(credentials.userId, "chat-42")
+        XCTAssertEqual(credentials.expiresAt, Date(timeIntervalSince1970: 1_900_000_000),
+                       "a JWT host token gives the early refresh its expiry")
     }
-
-    func test_anExpiredSession_staysExpired_whenTheNewLoginFails() async {
-        let tokens = RenewableChatTokens()
-        let bridge = RealtimeAuthBridge(tokenManager: tokens, eventBus: EventBus.shared,
-                                        reauthenticate: { false })
-        do {
-            _ = try await bridge.realtimeClientNeedsToken()
-            XCTFail("a failed login must not connect")
-        } catch let error as RealtimeError {
-            guard case .authenticationFailed(let reason) = error else {
-                return XCTFail("wrong error: \(error)")
-            }
-            XCTAssertTrue(reason.contains("session expired"), reason)
-        } catch {
-            XCTFail("wrong error type: \(error)")
-        }
-    }
-}
-
-/// Chat tokens that start expired and become valid when `renew(to:)` runs, like a new chat login.
-private actor RenewableChatTokens: ChatTokenManagerProtocol {
-    private var token: String?
-
-    func renew(to newToken: String) -> Bool { token = newToken; return true }
-
-    func saveTokens(accessToken: String, accessTokenExpiration: Date,
-                    refreshToken: String, refreshTokenExpiration: Date) async throws {}
-    func clearTokens() async throws { token = nil }
-    func getAccessToken() async throws -> String? { token }
-    func getRefreshToken() async throws -> String? { nil }
-    func hasValidAccessToken() async -> Bool { token != nil }
-    func hasValidRefreshToken() async -> Bool { false }
 }

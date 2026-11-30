@@ -104,7 +104,9 @@ actor ChatReconnectSequence {
         var deltaSync: @Sendable () async throws -> Void
         var reconcileFinance: @Sendable () async -> Void
         var drainFinanceOutbox: @Sendable () async -> Void
-        var drainChatOutbox: @Sendable () async -> Void
+        /// Replays the chat actions still waiting for their acknowledgement and returns how
+        /// many it found. Zero is logged as « nothing pending », not « completed ».
+        var drainChatOutbox: @Sendable () async -> Int
     }
 
     private let steps: Steps
@@ -158,8 +160,7 @@ actor ChatReconnectSequence {
             for step in Step.allCases where step != .drainChatOutbox {
                 record(step, .skipped("startup: the chat start already does this"))
             }
-            await steps.drainChatOutbox()
-            record(.drainChatOutbox, .completed)
+            record(.drainChatOutbox, await drainChatOutbox())
             return Report(result: .finished, outcomes: outcomes)
         }
 
@@ -200,10 +201,15 @@ actor ChatReconnectSequence {
         // 5. Outboxes.
         await steps.drainFinanceOutbox()
         record(.drainFinanceOutbox, .completed)
-        await steps.drainChatOutbox()
-        record(.drainChatOutbox, .completed)
+        record(.drainChatOutbox, await drainChatOutbox())
 
         return Report(result: .finished, outcomes: outcomes)
+    }
+
+    /// `completed` only when there was something to replay: most reconnects find the outbox
+    /// empty, and « completed » there read as if actions had been sent.
+    private func drainChatOutbox() async -> Outcome {
+        await steps.drainChatOutbox() == 0 ? .skipped("nothing pending") : .completed
     }
 
     private func runWithTimeout(

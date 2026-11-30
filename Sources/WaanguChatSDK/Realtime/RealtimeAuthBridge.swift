@@ -9,14 +9,16 @@
 // MARK: - WaanguChatSDK/RealtimeAuthBridge.swift
 //
 // Module  : WaanguChatSDK (was: App Target)
-// Rôle    : Pont entre AuthKit (TokenManagerProtocol) et RealtimeKit (RealtimeAuthDelegate).
-//           L'App Target est le seul endroit qui connaît les deux modules.
+// Rôle    : Pont entre les tokens de l'hôte (TokenManagerProtocol) et RealtimeKit
+//           (RealtimeAuthDelegate).
 //
-// Adapté au TokenManagerProtocol réel :
-//   - pas de validToken() → on compose hasValidAccessToken() + getAccessToken()
+// MQTT login :
+//   - username → `chat-<userId de l'hôte>`
+//   - password → le token de l'hôte, celui que la connexion au chat envoie en
+//     `Authorization: Bearer` — pas le `sessionId` que cette connexion renvoie.
 //   - expiresAt décodé depuis le claim JWT `exp` pour le refresh proactif MQTT
-//   - pas de refreshToken() explicite → l'implémentation de getAccessToken()
-//     est responsable du refresh interne si le token est expiré
+//   - le bridge ne rafraîchit pas le token de l'hôte : c'est le client API qui le fait
+//     après un 401. Expiré, il échoue ; la reconnexion reprend le nouveau token.
 
 import Foundation
 import WaanguCoreKit
@@ -27,11 +29,12 @@ public final class RealtimeAuthBridge: RealtimeAuthDelegate, Sendable {
 
     // MARK: - Dependencies
 
-    private let tokenManager: any ChatTokenManagerProtocol
+    /// The host's login tokens: the same store chat login takes its `Bearer` token from.
+    private let tokenManager: any TokenManagerProtocol
     private let eventBus: any EventBusProtocol
-    /// Logs in to chat again when its session has expired; `true` when a new one was saved.
-    /// `nil` keeps the old behaviour: an expired session just fails.
-    private let reauthenticate: (@Sendable () async -> Bool)?
+    /// The MQTT username: `chat-` followed by the host's user id (`WaanguChatConfiguration.userId`).
+    /// Must not be `nil`: CocoaMQTT sends the password only alongside a username.
+    private let mqttUsername: String?
 
     // MARK: - Configuration
 
@@ -42,24 +45,33 @@ public final class RealtimeAuthBridge: RealtimeAuthDelegate, Sendable {
     // MARK: - Init
 
     public init(
-        tokenManager: any ChatTokenManagerProtocol,
+        tokenManager: any TokenManagerProtocol,
         eventBus: any EventBusProtocol,
-        reauthenticate: (@Sendable () async -> Bool)? = nil
+        userId: String? = nil
     ) {
         self.tokenManager = tokenManager
         self.eventBus = eventBus
-        self.reauthenticate = reauthenticate
+        self.mqttUsername = Self.mqttUsername(for: userId)
+    }
+
+    /// `chat-<userId>`, or `nil` when there is no user id.
+    static func mqttUsername(for userId: String?) -> String? {
+        guard let id = userId?.trimmingCharacters(in: .whitespacesAndNewlines), !id.isEmpty else {
+            return nil
+        }
+        return "chat-\(id)"
     }
 
     // MARK: - RealtimeAuthDelegate
 
-    /// Fournit un token JWT frais pour la connexion/re-auth temps réel.
+    /// Fournit le token de l'hôte pour la connexion/re-auth temps réel.
     ///
     /// Flow :
     ///   1. Access token valide → l'utiliser directement
     ///   2. Access token expiré + refresh token valide → getAccessToken()
-    ///      (le TokenManager gère le refresh en interne)
-    ///   3. Aucun token valide → throw (force re-login)
+    ///      (une implémentation de l'hôte peut rafraîchir en interne)
+    ///   3. Aucun token valide → throw ; la reconnexion réessaiera quand l'hôte
+    ///      aura un nouveau token
     public func realtimeClientNeedsToken() async throws -> RealtimeCredentials {
 
         // Cas 1 — access token encore valide.
@@ -83,13 +95,8 @@ public final class RealtimeAuthBridge: RealtimeAuthDelegate, Sendable {
             return makeCredentials(token: token)
         }
 
-        // Cas 3 — aucun token valide → session expirée. Une nouvelle connexion au chat,
-        // si l'hôte en fournit une, en crée une autre sans que l'utilisateur ne fasse rien.
-        if let reauthenticate, await reauthenticate(),
-           await tokenManager.hasValidAccessToken(),
-           let token = try await tokenManager.getAccessToken() {
-            return makeCredentials(token: token)
-        }
+        // Cas 3 — aucun token valide. Une nouvelle connexion au chat n'y changerait rien :
+        // elle serait envoyée avec ce même token expiré.
         throw RealtimeError.authenticationFailed(
             reason: "No valid token available — session expired"
         )
@@ -112,7 +119,7 @@ public final class RealtimeAuthBridge: RealtimeAuthDelegate, Sendable {
     private func makeCredentials(token: String) -> RealtimeCredentials {
         RealtimeCredentials(
             token: token,
-            userId: nil,
+            userId: mqttUsername,
             expiresAt: Self.jwtExpirationDate(from: token)
         )
     }

@@ -1664,17 +1664,19 @@ public final class ChatFeature: FeatureLoadable {
                 await self?.flushFinanceOutbox()
             },
             drainChatOutbox: { [weak self] in
-                await self?.sweepUnacknowledgedOutbox()
+                await self?.sweepUnacknowledgedOutbox() ?? 0
             }
         ),
         log: { message in debugLog(message, category: "sync") }
     )
 
-    private func sweepUnacknowledgedOutbox() async {
+    /// Returns how many waiting actions it found, so the reconnect log can say « nothing pending ».
+    @discardableResult
+    private func sweepUnacknowledgedOutbox() async -> Int {
         let stale = await dependencies.chatOutboxMaintenance.pending(
             olderThan: Self.outboxReplayGrace
         )
-        guard !stale.isEmpty else { return }
+        guard !stale.isEmpty else { return 0 }
 
         #if DEBUG
         print("[Outbox] Reconnected — replaying \(stale.count) unacknowledged action(s)")
@@ -1698,6 +1700,7 @@ public final class ChatFeature: FeatureLoadable {
                 )
             }
         }
+        return stale.count
     }
 
     /// Keeps the user inbox subscribed across disconnects and reconnects.

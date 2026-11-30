@@ -24,7 +24,8 @@ final class ChatReconnectSequenceTests: XCTestCase {
         deltaSync: (@Sendable () async throws -> Void)? = nil,
         minimumDeltaSyncInterval: TimeInterval = 30,
         deltaSyncTimeout: TimeInterval = 60,
-        now: @escaping @Sendable () -> Date = { Date() }
+        now: @escaping @Sendable () -> Date = { Date() },
+        chatOutboxPending: Int = 1
     ) -> ChatReconnectSequence {
         ChatReconnectSequence(
             steps: .init(
@@ -38,7 +39,10 @@ final class ChatReconnectSequenceTests: XCTestCase {
                 },
                 reconcileFinance: { await recorder.add("refreshFinancialState") },
                 drainFinanceOutbox: { await recorder.add("drainFinanceOutbox") },
-                drainChatOutbox: { await recorder.add("drainChatOutbox") }
+                drainChatOutbox: {
+                    await recorder.add("drainChatOutbox")
+                    return chatOutboxPending
+                }
             ),
             minimumDeltaSyncInterval: minimumDeltaSyncInterval,
             deltaSyncTimeout: deltaSyncTimeout,
@@ -93,6 +97,18 @@ final class ChatReconnectSequenceTests: XCTestCase {
         let calls = await recorder.calls
         XCTAssertEqual(calls, ["drainChatOutbox"], "the chat start already syncs and reconciles")
         XCTAssertEqual(report?.result, .finished)
+    }
+
+    func test_anEmptyChatOutbox_isLoggedAsNothingPending() async {
+        for trigger in [ChatReconnectSequence.Trigger.startup, .reconnect] {
+            let report = await makeSequence(recorder: Recorder(), chatOutboxPending: 0).run(trigger)
+            XCTAssertEqual(report?.outcome(of: .drainChatOutbox), .skipped("nothing pending"), "\(trigger)")
+        }
+    }
+
+    func test_aChatOutboxWithWaitingActions_isCompleted() async {
+        let report = await makeSequence(recorder: Recorder(), chatOutboxPending: 3).run(.reconnect)
+        XCTAssertEqual(report?.outcome(of: .drainChatOutbox), .completed)
     }
 
     func test_aSessionThatNeedsReauthentication_stopsTheRoutine() async {

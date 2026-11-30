@@ -7,8 +7,9 @@ import Foundation
 import WaanguCoreKit
 import WaanguFeatureChat
 
-/// Chat tokens whose presence and value the test decides.
-actor ScriptedChatTokens: ChatTokenManagerProtocol {
+/// Tokens whose presence and value the test decides. Both protocols: the chat's own store
+/// and the host's (which the realtime bridge reads).
+actor ScriptedChatTokens: ChatTokenManagerProtocol, TokenManagerProtocol {
     private let accessValid: Bool
     private let refreshValid: Bool
     private let token: String?
