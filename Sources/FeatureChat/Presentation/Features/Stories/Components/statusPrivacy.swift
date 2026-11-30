@@ -86,7 +86,7 @@ struct StatusPrivacyView: View {
                         isSelected: selectedOption == .myContactsExcept,
                         title: t(ChatTranslationKeys.STORIES_MY_CONTACTS_EXCEPT),
                         count: excludedContacts.count,
-                        countColor: .green,
+                        countColor: ChatColors.primary,
                         showExcluded: true,
                         translationService: translationService,
                         onTap: {
@@ -100,7 +100,7 @@ struct StatusPrivacyView: View {
                         isSelected: selectedOption == .onlyShareWith,
                         title: t(ChatTranslationKeys.STORIES_ONLY_SHARE_WITH),
                         count: includedContacts.count,
-                        countColor: .green,
+                        countColor: ChatColors.primary,
                         showExcluded: false,
                         translationService: translationService,
                         onTap: {
@@ -182,7 +182,7 @@ struct AllowSharingRow: View {
             // Toggle
             Toggle("", isOn: $isEnabled)
                            .labelsHidden()
-                           .tint(isEnabled ? .green : Color(red: 0.3, green: 0.3, blue: 0.3))
+                           .tint(isEnabled ? ChatColors.primary : Color(red: 0.3, green: 0.3, blue: 0.3))
         }
         .padding(.horizontal, 24)
         .padding(.vertical, 12)
@@ -199,7 +199,7 @@ struct PrivacyOptionRow: View {
     let isSelected: Bool
     let title: String
     let count: Int?
-    var countColor: Color = .green
+    var countColor: Color = ChatColors.primary
     var showExcluded: Bool = false
     let translationService: (any TranslationServiceProtocol)?
     let onTap: () -> Void
@@ -208,7 +208,7 @@ struct PrivacyOptionRow: View {
         isSelected: Bool,
         title: String,
         count: Int?,
-        countColor: Color = .green,
+        countColor: Color = ChatColors.primary,
         showExcluded: Bool = false,
         translationService: (any TranslationServiceProtocol)? = nil,
         onTap: @escaping () -> Void
@@ -228,12 +228,12 @@ struct PrivacyOptionRow: View {
                 // Radio button
                 ZStack {
                     Circle()
-                        .strokeBorder(isSelected ? Color.green : Color.gray.opacity(0.5), lineWidth: 2)
+                        .strokeBorder(isSelected ? ChatColors.primary : Color.gray.opacity(0.5), lineWidth: 2)
                         .frame(width: 24, height: 24)
                     
                     if isSelected {
                         Circle()
-                            .fill(Color.green)
+                            .fill(ChatColors.primary)
                             .frame(width: 14, height: 14)
                     }
                 }
@@ -448,12 +448,12 @@ struct ContactRow: View {
                 // Checkmark
                 ZStack {
                     Circle()
-                        .strokeBorder(isSelected ? Color.green : Color.gray.opacity(0.5), lineWidth: 2)
+                        .strokeBorder(isSelected ? ChatColors.primary : Color.gray.opacity(0.5), lineWidth: 2)
                         .frame(width: 24, height: 24)
                     
                     if isSelected {
                         Image(systemName: "checkmark")
-                            .foregroundColor(.green)
+                            .foregroundColor(ChatColors.primary)
                             .font(.system(size: 12, weight: .bold))
                     }
                 }

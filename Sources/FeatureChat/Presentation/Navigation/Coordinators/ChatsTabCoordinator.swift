@@ -36,6 +36,17 @@ public final class ChatsTabCoordinator: TabStackCoordinator {
     public var onCrossFeature: ((NavigationIntent) -> Void)?
     public var onExitToMainApp: (() -> Void)?
     public var pendingAction: (() -> Void)?
+
+    /// Shows a community that belongs to the Communities tab — one the user just created from
+    /// the new-chat sheet. `ChatCoordinator` switches tab and pushes it there, the same way
+    /// `CommunitiesTabCoordinator.onOpenConversation` works the other way round. Unset when
+    /// the communities module is off, and then nothing happens.
+    public var onOpenCommunity: ((String) -> Void)?
+
+    public func openCommunity(_ communityId: String) {
+        guard !communityId.isEmpty else { return }
+        onOpenCommunity?(communityId)
+    }
     
     public let feature: ChatFeature
 

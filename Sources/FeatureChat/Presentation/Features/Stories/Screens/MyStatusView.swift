@@ -269,7 +269,7 @@ struct StatusListView: View {
                             VStack(alignment: .leading, spacing: 4) {
                                 HStack(spacing: 6) {
                                     Image(systemName: "checkmark.circle.fill")
-                                        .foregroundColor(.green)
+                                        .foregroundColor(ChatColors.primary)
                                         .font(.subheadline)
                                     Text(t(ChatTranslationKeys.STORIES_VIEWS, args: ["\(stori.viewCount)"]))
                                         .bold()
@@ -301,7 +301,7 @@ struct StatusListView: View {
                                             .foregroundStyle(.red)
                                     case .synced:
                                         Image(systemName: "checkmark.circle.fill")
-                                            .foregroundColor(.green)
+                                            .foregroundColor(ChatColors.primary)
                                             .font(.subheadline)
                                         Text(t(ChatTranslationKeys.STORIES_SENT))
                                             .bold()

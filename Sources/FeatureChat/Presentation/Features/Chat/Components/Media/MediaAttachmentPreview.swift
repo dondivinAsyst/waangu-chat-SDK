@@ -86,7 +86,7 @@ struct MediaAttachmentPreview: View {
     
     private func audioAttachmentPreview(_ attachment: MediaAttachment) -> some View {
         ZStack {
-            LinearGradient(colors: [.green, .green.opacity(0.8), .teal], startPoint: .topLeading, endPoint: .bottomTrailing)
+            LinearGradient(colors: [ChatColors.primary, ChatColors.primary.opacity(0.8)], startPoint: .topLeading, endPoint: .bottomTrailing)
             playButton("mic.fill", attachment: attachment)
         }
         .frame(width: Constants.imageDimension * 2, height: Constants.imageDimension)

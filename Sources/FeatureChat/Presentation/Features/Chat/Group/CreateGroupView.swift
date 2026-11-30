@@ -166,7 +166,7 @@ struct CreateGroupView: View {
 
                         if viewModel.isSelected(contact) {
                             Image(systemName: "checkmark.circle.fill")
-                                .foregroundStyle(.green)
+                                .foregroundStyle(ChatColors.primary)
                         }
                     }
                 }

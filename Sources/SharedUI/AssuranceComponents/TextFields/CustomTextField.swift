@@ -30,12 +30,13 @@ public struct CustomTextField: View {
     @Binding var text: String
     @State private var isSecureVisible = false
     @FocusState private var isFocused: Bool
+    @Environment(\.appPrimaryColor) private var primary
 
     private var hasError: Bool { errorMessage != nil }
 
     private var borderColor: Color {
         if hasError { return errorTint }
-        if isFocused { return .brandPrimary }
+        if isFocused { return primary }
         return .appBorder
     }
     
@@ -76,7 +77,7 @@ public struct CustomTextField: View {
             if !label.isEmpty {
                 Text(label)
                     .font(.appInputLabel)
-                    .foregroundStyle(hasError ? errorTint : Color.brandPrimary)
+                    .foregroundStyle(hasError ? errorTint : primary)
                     .padding(.leading, 10)
             }
 
@@ -222,6 +223,7 @@ struct OTPField: View {
     let length: Int
     @Binding var code: String
     var onComplete: ((String) -> Void)? = nil
+    @Environment(\.appPrimaryColor) private var primary
 
     @FocusState private var isFocused: Bool
 
@@ -254,7 +256,7 @@ struct OTPField: View {
                             RoundedRectangle(cornerRadius: AppCornerRadius.md)
                                 .stroke(
                                     index == code.count && isFocused
-                                        ? Color.brandPrimary
+                                        ? primary
                                         : Color.appBorder,
                                     lineWidth: index == code.count && isFocused ? 2 : 1
                                 )

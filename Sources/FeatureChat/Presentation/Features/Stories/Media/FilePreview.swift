@@ -450,7 +450,7 @@ struct FilePreview: View {
                                                                 .font(.caption)
                                                         }.padding(.vertical,8)
                                                         Spacer()
-                                                    }.frame(maxWidth: /*@START_MENU_TOKEN@*/.infinity/*@END_MENU_TOKEN@*/).background(.green.opacity(0.9))
+                                                    }.frame(maxWidth: /*@START_MENU_TOKEN@*/.infinity/*@END_MENU_TOKEN@*/).background(ChatColors.primary.opacity(0.9))
                                                   
                                                 }.frame(width: geometry.size.width , height: geometry.size.height)
                                                 
@@ -466,7 +466,7 @@ struct FilePreview: View {
                                     Text("\(description)").padding(.leading,12).foregroundColor(.white)
                                                                                  Spacer()
                                                                                  
-                                                                             }.frame(maxWidth: /*@START_MENU_TOKEN@*/.infinity/*@END_MENU_TOKEN@*/ ,maxHeight: 200).background(.green).cornerRadius(12).padding(.leading,100)
+                                                                             }.frame(maxWidth: /*@START_MENU_TOKEN@*/.infinity/*@END_MENU_TOKEN@*/ ,maxHeight: 200).background(ChatColors.primary).cornerRadius(12).padding(.leading,100)
                             }
                             
                            

@@ -86,6 +86,21 @@ public final class ChatCoordinator: ObservableObject {
             }
         }
         updatesTabCoordinator.onOpenConversation = openConversation
+
+        chatsTabCoordinator.onOpenCommunity = { [weak self] communityId in
+            self?.openCommunity(communityId)
+        }
+    }
+
+    /// Shows a community in the Communities tab — same move as `openConversation`: switch
+    /// tab, then push on the next main-actor turn so the switch lands first.
+    private func openCommunity(_ communityId: String) {
+        guard Tab.communities.isEnabled(in: feature.enabledModules) else { return }
+        selectedTab = .communities
+        communitiesTabCoordinator.popToRoot()
+        Task { @MainActor [weak self] in
+            self?.communitiesTabCoordinator.push(CommunitiesTabRoute.communityDetail(communityId: communityId))
+        }
     }
 
     /// Shows a conversation opened from another tab — a community group, a

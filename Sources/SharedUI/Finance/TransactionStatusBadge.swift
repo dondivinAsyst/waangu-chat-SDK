@@ -24,14 +24,17 @@ public enum FinanceColorToken: CaseIterable, Sendable {
     case elevatedSurface
 
     public var color: Color {
+        color(primary: AppColors.primary)
+    }
+
+    /// The token's colour when the screen's primary is `primary` (a host theme, read
+    /// from ``SwiftUI/EnvironmentValues/appPrimaryColor``). Every status is drawn in the
+    /// primary — see ``AppColors/statusSuccess`` — so they all follow it.
+    public func color(primary: Color) -> Color {
         switch self {
-        case .primary:         return AppColors.primary
+        case .primary, .success, .warning, .danger, .pending, .blocked:
+            return primary
         case .secondary:       return AppColors.statusNeutral
-        case .success:         return AppColors.statusSuccess
-        case .warning:         return AppColors.statusWarning
-        case .danger:          return AppColors.statusDanger
-        case .pending:         return AppColors.statusWarning
-        case .blocked:         return AppColors.statusDanger
         case .surface:         return AppColors.walletCanvas
         case .elevatedSurface: return AppColors.cardBackground
         }
@@ -118,7 +121,9 @@ public struct TransactionStatusBadge: View {
         self.tone = tone
     }
 
-    private var color: Color { (tone ?? state.tone).color }
+    @Environment(\.appPrimaryColor) private var primary
+
+    private var color: Color { (tone ?? state.tone).color(primary: primary) }
 
     public var body: some View {
         HStack(spacing: 4) {

@@ -271,6 +271,11 @@ private struct GlobalChatAppearanceModifier: ViewModifier {
     @ObservedObject private var store = ChatAppearanceStore.shared
 
     func body(content: Content) -> some View {
-        content.preferredColorScheme(store.defaultAppearance.preferredColorScheme)
+        content
+            .preferredColorScheme(store.defaultAppearance.preferredColorScheme)
+            // SharedUI components (CustomButton, BrandedToggle, CustomDialog…) draw with
+            // this colour: the host's `ChatTheme.primary` when it gave one, ours otherwise.
+            // Applied here because the root and every chat sheet and cover pass through it.
+            .appPrimaryColor(ChatColors.primary)
     }
 }

@@ -16,6 +16,7 @@ import SwiftUI
 /// ce que l'utilisateur lit est exactement ce qu'il a tapé, et c'est ce qui
 /// partira au devis.
 public struct AmountDisplay: View {
+    @Environment(\.appPrimaryColor) private var primary
 
     /// Chiffres saisis, sans séparateur — « 4000 ».
     public let digits: String
@@ -58,7 +59,7 @@ public struct AmountDisplay: View {
 
             Text(currencyCode)
                 .font(.system(size: 22, weight: .semibold))
-                .foregroundStyle(AppColors.primary)
+                .foregroundStyle(primary)
         }
         .lineLimit(1)
         .minimumScaleFactor(0.5)

@@ -32,19 +32,19 @@ public enum DialogStyle {
     case success
     case warning
     
-    var titleColor: Color {
+    func titleColor(primary: Color) -> Color {
         switch self {
         case .standard, .destructive: return AppColors.textPrimary
-        case .success: return AppColors.primary
+        case .success: return primary
         case .warning: return .orange
         }
     }
 
     /// Teinte de l'icône d'en-tête. Le rouge système signale le destructif ;
     /// le reste vient du jeu de jetons.
-    var iconTint: Color {
+    func iconTint(primary: Color) -> Color {
         switch self {
-        case .standard, .success: return AppColors.primary
+        case .standard, .success: return primary
         case .destructive: return .red
         case .warning: return .orange
         }
@@ -79,19 +79,19 @@ public struct DialogButton: Identifiable {
         case destructive
         case cancel
         
-        var backgroundColor: Color {
+        func backgroundColor(primary: Color) -> Color {
             switch self {
-            case .standard, .cancel: return AppColors.primary.opacity(0.10)
-            case .primary: return AppColors.primary
+            case .standard, .cancel: return primary.opacity(0.10)
+            case .primary: return primary
             // Teinte légère plutôt qu'un aplat rouge : l'action destructive se
             // lit sans devenir le bouton le plus attirant du dialogue.
             case .destructive: return Color.red.opacity(0.12)
             }
         }
 
-        var foregroundColor: Color {
+        func foregroundColor(primary: Color) -> Color {
             switch self {
-            case .standard, .cancel: return AppColors.primary
+            case .standard, .cancel: return primary
             case .primary: return .white
             case .destructive: return .red
             }
@@ -157,6 +157,7 @@ public struct CustomDialog: View {
     @Binding var isPresented: Bool
     @State private var animateContent = false
     @State private var backgroundOpacity = 0.0
+    @Environment(\.appPrimaryColor) private var primary
 
     public init(configuration: DialogConfiguration, isPresented: Binding<Bool>) {
         self.configuration = configuration
@@ -176,13 +177,13 @@ public struct CustomDialog: View {
                     if let icon = configuration.style.iconName {
                         Image(systemName: icon)
                             .font(.system(size: 22, weight: .semibold))
-                            .foregroundStyle(configuration.style.iconTint)
+                            .foregroundStyle(configuration.style.iconTint(primary: primary))
                             .padding(.bottom, 2)
                     }
 
                     Text(configuration.title)
                         .font(.system(size: 18, weight: .semibold))
-                        .foregroundStyle(configuration.style.titleColor)
+                        .foregroundStyle(configuration.style.titleColor(primary: primary))
                         .fixedSize(horizontal: false, vertical: true)
 
                     if let message = configuration.message {
@@ -202,9 +203,9 @@ public struct CustomDialog: View {
                         } label: {
                             Text(button.title)
                                 .font(.system(size: 16, weight: .semibold))
-                                .foregroundStyle(button.role.foregroundColor)
+                                .foregroundStyle(button.role.foregroundColor(primary: primary))
                                 .frame(maxWidth: .infinity, minHeight: 48)
-                                .background(button.role.backgroundColor, in: Capsule())
+                                .background(button.role.backgroundColor(primary: primary), in: Capsule())
                                 .contentShape(Capsule())
                         }
                         .buttonStyle(DialogButtonStyle())

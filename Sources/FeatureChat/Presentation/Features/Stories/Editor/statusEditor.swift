@@ -1796,14 +1796,14 @@ struct FilterThumbnailView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 12))
                     .overlay(
                         RoundedRectangle(cornerRadius: 12)
-                            .stroke(isSelected ? Color.green : Color.clear, lineWidth: 3)
+                            .stroke(isSelected ? ChatColors.primary : Color.clear, lineWidth: 3)
                     )
             }
             
             Text(filter.name)
                 .font(.caption)
                 .fontWeight(isSelected ? .semibold : .regular)
-                .foregroundColor(isSelected ? .green : .white)
+                .foregroundColor(isSelected ? ChatColors.primary : .white)
         }
     }
     

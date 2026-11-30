@@ -331,7 +331,7 @@ struct ReplyViewSwiftUI: View {
         case .MISSING_CALL_AUDIO, .MISSING_CALL_VIDEO:
             return .red
         case .ISMONEY:
-            return .green
+            return ChatColors.primary
         default:
             return .gray
         }

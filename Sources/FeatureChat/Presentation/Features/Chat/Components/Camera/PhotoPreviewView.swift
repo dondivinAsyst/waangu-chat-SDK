@@ -158,7 +158,7 @@ struct PhotoPreviewView: View {
                         .font(.system(size: 17))
                         .foregroundStyle(.white)
                         .frame(width: 46, height: 46)
-                        .background(Circle().fill(Color.green))
+                        .background(Circle().fill(ChatColors.primary))
                 }
                 .padding(.trailing, 14)
             }

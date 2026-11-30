@@ -17,6 +17,7 @@ import SwiftUI
 /// Des points et non un paragraphe : chaque ligne est une conséquence distincte,
 /// et un bloc de texte sur un écran de paiement ne se lit pas.
 public struct FinanceInfoCard: View {
+    @Environment(\.appPrimaryColor) private var primary
 
     public let symbol: String
     public let title: String
@@ -33,7 +34,7 @@ public struct FinanceInfoCard: View {
             HStack(spacing: 9) {
                 Image(systemName: symbol)
                     .font(.system(size: 18))
-                    .foregroundStyle(AppColors.primary)
+                    .foregroundStyle(primary)
                 Text(title)
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(AppColors.textPrimary)
@@ -47,7 +48,7 @@ public struct FinanceInfoCard: View {
                         // Puce dessinée plutôt qu'un « • » textuel : alignée sur
                         // la première ligne quelle que soit la taille de police.
                         Circle()
-                            .fill(AppColors.primary.opacity(0.45))
+                            .fill(primary.opacity(0.45))
                             .frame(width: 5, height: 5)
                             .padding(.top, 7)
 
@@ -61,11 +62,11 @@ public struct FinanceInfoCard: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(AppColors.primary.opacity(0.07),
+        .background(primary.opacity(0.07),
                     in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .stroke(AppColors.primary.opacity(0.18), lineWidth: 0.5)
+                .stroke(primary.opacity(0.18), lineWidth: 0.5)
         )
         .accessibilityElement(children: .combine)
         .accessibilityLabel(([title] + points).joined(separator: ". "))

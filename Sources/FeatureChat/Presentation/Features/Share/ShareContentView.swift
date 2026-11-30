@@ -57,7 +57,7 @@ struct ShareContentView: View {
                     VStack(spacing: 16) {
                         Image(systemName: "checkmark.circle.fill")
                             .font(.largeTitle)
-                            .foregroundColor(.green)
+                            .foregroundColor(ChatColors.primary)
                         
                         Text(t(ChatTranslationKeys.SHARE_SUCCESS_TITLE))
                             .font(.headline)

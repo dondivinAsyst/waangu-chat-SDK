@@ -81,7 +81,7 @@ struct SettingsTabScreen: View {
                         Button(action: onExitToMainApp) {
                             HStack(spacing: 12) {
                                 Image(systemName: "house.fill")
-                                    .foregroundStyle(.green)
+                                    .foregroundStyle(ChatColors.primary)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(t(ChatTranslationKeys.SETTINGS_BACK_TO_WAANGU))
                                     Text(t(ChatTranslationKeys.SETTINGS_RETURN_TO_APP))

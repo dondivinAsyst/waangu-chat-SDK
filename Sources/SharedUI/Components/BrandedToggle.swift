@@ -14,6 +14,7 @@ public struct BrandedToggle: View {
     private let label: AnyView
     private let labelColor: Color?
     private let iconColor: Color?
+    @Environment(\.appPrimaryColor) private var primary
     
     // MARK: - Simple Text Label
     
@@ -97,7 +98,7 @@ public struct BrandedToggle: View {
         Toggle(isOn: $isOn) {
             label
         }
-        .tint(AppColors.primary)
+        .tint(primary)
     }
 }
 

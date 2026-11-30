@@ -322,7 +322,7 @@ struct LocationMapViewer: View {
                     HStack {
                         Image(systemName: "map.circle.fill")
                             .font(.title2)
-                            .foregroundColor(.green)
+                            .foregroundColor(ChatColors.primary)
                             .frame(width: 50)
                         
                         VStack(alignment: .leading) {

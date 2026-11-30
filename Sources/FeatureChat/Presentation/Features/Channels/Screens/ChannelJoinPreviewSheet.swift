@@ -194,7 +194,7 @@ struct ChannelJoinPreviewSheet: View {
         VStack(spacing: 20) {
             Image(systemName: "checkmark.circle.fill")
                 .font(.system(size: 60))
-                .foregroundColor(.green)
+                .foregroundColor(ChatColors.primary)
             
             Text(viewModel.wasAlreadySubscribed ? "You're Already a Member" : "Welcome to the Channel!")
                 .font(.title2)

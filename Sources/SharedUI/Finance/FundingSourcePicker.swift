@@ -17,6 +17,7 @@ import SwiftUI
 /// Les sources indisponibles restent **listées et grisées**, avec leur motif :
 /// une source absente se cherche, une source expliquée se comprend.
 public struct FundingSourcePicker<Source: Identifiable & Equatable>: View {
+    @Environment(\.appPrimaryColor) private var primary
 
     /// Ce que la vue a besoin de savoir d'une source, sans connaître son type.
     ///
@@ -84,7 +85,7 @@ public struct FundingSourcePicker<Source: Identifiable & Equatable>: View {
         HStack(spacing: 10) {
             Image(systemName: selection.map { describe($0).symbol } ?? "wallet.bifold")
                 .font(.system(size: 17))
-                .foregroundStyle(AppColors.primary)
+                .foregroundStyle(primary)
                 .frame(width: 22)
 
             VStack(alignment: .leading, spacing: 1) {

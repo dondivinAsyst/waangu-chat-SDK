@@ -18,6 +18,7 @@ import SwiftUI
 /// Les glyphes sont des SF Symbols et non les vecteurs exportés du kit, pour la
 /// même raison — un pictogramme dessiné pour une autre marque reste sa marque.
 public struct FinanceQuickActions: View {
+    @Environment(\.appPrimaryColor) private var primary
 
     public struct Action: Identifiable {
         public let id: String
@@ -63,7 +64,7 @@ public struct FinanceQuickActions: View {
                         ZStack {
                             Circle()
                                 .fill(action.isEnabled
-                                      ? AppColors.primary
+                                      ? primary
                                       : AppColors.subtitleGray.opacity(0.35))
                                 .frame(width: Metrics.circle, height: Metrics.circle)
 
@@ -79,7 +80,7 @@ public struct FinanceQuickActions: View {
                             .font(.system(size: 14, weight: .bold))
                             .tracking(-0.2)
                             .foregroundStyle(action.isEnabled
-                                             ? AppColors.primary
+                                             ? primary
                                              : AppColors.subtitleGray)
                             // Corps **fixe**, et deux lignes autorisées.
                             //

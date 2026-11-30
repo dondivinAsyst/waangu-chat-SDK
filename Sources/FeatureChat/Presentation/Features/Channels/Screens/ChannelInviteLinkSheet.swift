@@ -80,14 +80,14 @@ struct ChannelInviteLinkSheet: View {
             // Status Badge
             HStack {
                 Image(systemName: "checkmark.circle.fill")
-                    .foregroundColor(.green)
+                    .foregroundColor(ChatColors.primary)
                 Text("Active Link")
                     .font(.headline)
-                    .foregroundColor(.green)
+                    .foregroundColor(ChatColors.primary)
             }
             .padding()
             .frame(maxWidth: .infinity)
-            .background(Color.green.opacity(0.1))
+            .background(ChatColors.primary.opacity(0.1))
             .cornerRadius(12)
             
             // Link URL Display

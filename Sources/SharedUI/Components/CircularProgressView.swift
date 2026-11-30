@@ -15,6 +15,7 @@
 import SwiftUI
 
 public struct CircularProgressView: View {
+    @Environment(\.appPrimaryColor) private var primary
     var size: CGFloat = 40
     var lineWidth: CGFloat = 3
     var color: Color = .accentColor
@@ -53,13 +54,13 @@ public struct CircularProgressView: View {
                     Circle()
                         .stroke(lineWidth: 3)
                         .opacity(0.3)
-                        .foregroundColor(AppColors.primary)
+                        .foregroundColor(primary)
                         .padding(5)
                     
                     Circle()
                         .trim(from: 0.0, to: CGFloat(progress))
                         .stroke(style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
-                        .foregroundColor(AppColors.primary)
+                        .foregroundColor(primary)
                         .rotationEffect(.degrees(-90))
                         .animation(.easeInOut(duration: 0.3), value: progress)
                         .padding(5)

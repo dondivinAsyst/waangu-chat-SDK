@@ -274,6 +274,8 @@
       "chat_list_deleted_list": "\"%1$s\" supprimée",
       "chat_list_deletion_failed": "Échec de la suppression",
       "chat_list_empty_filter": "Aucune discussion dans \"%1$s\"",
+      "chat_list_intro_body": "Écrivez à vos contacts. Vos discussions s'afficheront ici.",
+      "chat_list_intro_title": "Commencez une discussion",
       "chat_list_list_name": "Nom de la liste",
       "chat_list_messages": "Messages",
       "chat_list_new_list": "Nouvelle liste",

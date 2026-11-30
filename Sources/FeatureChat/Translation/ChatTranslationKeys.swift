@@ -905,6 +905,8 @@ public struct ChatTranslationKeys {
     public static let CHAT_LIST_SEARCH_PLACEHOLDER     = "chat_list_search_placeholder"
     public static let CHAT_LIST_SEARCH_IN_LIST         = "chat_list_search_in_list"
     public static let CHAT_LIST_EMPTY_FILTER           = "chat_list_empty_filter"
+    public static let CHAT_LIST_INTRO_TITLE            = "chat_list_intro_title"
+    public static let CHAT_LIST_INTRO_BODY             = "chat_list_intro_body"
     public static let CHAT_LIST_DELETED_LIST           = "chat_list_deleted_list"
     public static let CHAT_LIST_ADDED_TO_LIST          = "chat_list_added_to_list"
     public static let CHAT_LIST_REMOVED_FROM_LIST      = "chat_list_removed_from_list"

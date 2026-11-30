@@ -31,17 +31,23 @@ public struct QRScanReticle: View {
 
     /// Teinte des équerres et du balayage.
     ///
-    /// ``AppColors/primary`` par défaut. Sur une scène sombre elle reste moins
-    /// lumineuse qu'un blanc pur : les traits portent donc une ombre noire, qui
-    /// les détache d'un fond clair sans altérer la teinte.
-    public let tint: Color
+    /// `nil` par défaut : la couleur principale de l'environnement
+    /// (``SwiftUI/EnvironmentValues/appPrimaryColor``, ``AppColors/primary`` sans
+    /// thème). Sur une scène sombre elle reste moins lumineuse qu'un blanc pur :
+    /// les traits portent donc une ombre noire, qui les détache d'un fond clair
+    /// sans altérer la teinte.
+    private let tintOverride: Color?
+
+    @Environment(\.appPrimaryColor) private var primary
+
+    private var tint: Color { tintOverride ?? primary }
 
     public init(side: CGFloat = 260,
                 verticalOffset: CGFloat = -50,
-                tint: Color = AppColors.primary) {
+                tint: Color? = nil) {
         self.side = side
         self.verticalOffset = verticalOffset
-        self.tint = tint
+        self.tintOverride = tint
     }
 
     /// Le balayage s'arrête si le système demande moins de mouvement.

@@ -260,7 +260,7 @@ struct CameraTabView: View {
                 VStack(spacing: 20) {
                     Image(systemName: "video.fill")
                         .font(.system(size: 60))
-                        .foregroundColor(.green)
+                        .foregroundColor(ChatColors.primary)
                     
                     Text(t(ChatTranslationKeys.STORIES_VIDEO_RECORDED))
                         .font(.system(size: 16))

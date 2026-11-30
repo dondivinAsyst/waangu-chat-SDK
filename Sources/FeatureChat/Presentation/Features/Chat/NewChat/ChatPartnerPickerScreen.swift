@@ -7,12 +7,18 @@
 
 import SwiftUI
 import WaanguCoreKit
+import WaanguSharedUI
 
 @available(iOS 16.0, *)
 struct ChatPartnerPickerScreen: View {
     
     @State private var searchText = ""
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.chatEnabledModules) private var enabledModules
+    @State private var showNewContact = false
+    @State private var showCreateCommunity = false
+    /// The phone contact « Inviter » was tapped on; its share sheet is up while set.
+    @State private var inviteTarget: UserContactProps?
     @ObservedObject var viewModel : ChatPartnerPickerViewModel
     let translationService: (any TranslationServiceProtocol)?
     var onCreate: (_ newChannel: ChannelItem) -> Void
@@ -49,6 +55,26 @@ struct ChatPartnerPickerScreen: View {
                     handleOnAppear()
                 }
         }
+        .chatAppearanceSheet(isPresented: $showNewContact, onDismiss: refreshContacts) {
+            NewContactView(translationService: translationService)
+        }
+        .chatAppearanceSheet(isPresented: $showCreateCommunity) {
+            CommunityCreateFlowSheet(
+                viewModel: navigationCoord.feature.makeCommunitiesViewModel(),
+                onCreated: { community in
+                    // Closing the picker closes this sheet with it; then the new community
+                    // opens in the Communities tab underneath.
+                    dismiss()
+                    navigationCoord.openCommunity(community.id)
+                },
+                onDismiss: { showCreateCommunity = false }
+            )
+        }
+        .chatAppearanceSheet(item: $inviteTarget) { _ in
+            ActivityShareSheet(
+                activityItems: [t(ChatTranslationKeys.CONTACT_INFO_INVITE_MESSAGE)]
+            )
+        }
     }
     
     @ViewBuilder
@@ -66,7 +92,7 @@ struct ChatPartnerPickerScreen: View {
     
     @ViewBuilder
     private var headerOptionsSection: some View {
-        ForEach(ChatPartnerPickerOption.allCases) { item in
+        ForEach(headerOptions) { item in
             HeaderItemView(item: item, translationService: translationService) {
                 handleHeaderItemTap(item)
             }
@@ -111,18 +137,34 @@ struct ChatPartnerPickerScreen: View {
     private func deviceContactRow(_ user: UserContactProps) -> some View {
         ChatPartnerRowView(user: user, trailingItems: {
             Button {
-                // Invite action
+                inviteTarget = user
             } label: {
                 Text(t(ChatTranslationKeys.NEW_CHAT_INVITE))
             }
         })
     }
     
-    private func handleHeaderItemTap(_ item: ChatPartnerPickerOption) {
-        guard item == ChatPartnerPickerOption.newGroup else {
-            return
+    /// « Nouvelle communauté » only when the host turned communities on.
+    private var headerOptions: [ChatPartnerPickerOption] {
+        ChatPartnerPickerOption.allCases.filter { option in
+            option != .newCommunity || Tab.communities.isEnabled(in: enabledModules)
         }
-        viewModel.navStack.append(.groupPartnerPicker)
+    }
+
+    private func handleHeaderItemTap(_ item: ChatPartnerPickerOption) {
+        switch item {
+        case .newGroup:
+            viewModel.navStack.append(.groupPartnerPicker)
+        case .newContact:
+            showNewContact = true
+        case .newCommunity:
+            showCreateCommunity = true
+        }
+    }
+
+    /// A contact just saved to the phone shows up in the lists once they are read again.
+    private func refreshContacts() {
+        Task { await viewModel.refreshContactsFromServer() }
     }
     
     private func handleWaanguUserTap(_ user: UserContactProps) {
@@ -226,6 +268,7 @@ extension ChatPartnerPickerScreen {
             HStack {
                 Image(systemName: item.imageName)
                     .font(.footnote)
+                    .foregroundStyle(ChatColors.primary)
                     .frame(width: 40, height: 40)
                     .background(Color(.systemGray6))
                     .clipShape(Circle())

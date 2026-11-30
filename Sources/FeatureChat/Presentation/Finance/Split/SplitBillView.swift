@@ -970,7 +970,7 @@ struct SplitConsentBadge: View {
 
     private var tint: Color {
         switch consent {
-        case .accepted: return .green
+        case .accepted: return ChatColors.primary
         case .pending:  return ChatColors.primary
         default:        return .secondary
         }

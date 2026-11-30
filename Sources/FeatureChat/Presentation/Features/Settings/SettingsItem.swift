@@ -131,7 +131,7 @@ extension SettingsItem {
     
     static let mute = SettingsItem(
         imageName: "speaker.wave.2.fill",
-        backgroundColor: .green,
+        backgroundColor: ChatColors.primary,
         titleKey: ChatTranslationKeys.CONTACT_INFO_MUTE_NOTIFICATIONS
     )
     

@@ -274,6 +274,8 @@
       "chat_list_deleted_list": "Deleted \"%1$s\"",
       "chat_list_deletion_failed": "Deletion Failed",
       "chat_list_empty_filter": "No chats in \"%1$s\"",
+      "chat_list_intro_body": "Message your contacts. Your chats will show up here.",
+      "chat_list_intro_title": "Start a conversation",
       "chat_list_list_name": "List name",
       "chat_list_messages": "Messages",
       "chat_list_new_list": "New List",

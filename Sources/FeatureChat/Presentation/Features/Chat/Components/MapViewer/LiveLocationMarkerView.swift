@@ -38,7 +38,7 @@ struct LiveLocationMarkerView: View {
         ZStack {
             if showsPulse {
                 Circle()
-                    .fill(Color.brandPrimary.opacity(0.35))
+                    .fill(ChatColors.primary.opacity(0.35))
                     .frame(width: diameter, height: diameter)
                     .scaleEffect(pulsing ? 2.1 : 1)
                     .opacity(pulsing ? 0 : 1)
@@ -59,7 +59,7 @@ struct LiveLocationMarkerView: View {
                 .clipShape(Circle())
                 .overlay {
                     Circle()
-                        .strokeBorder(isLive ? Color.brandPrimary : Color.white, lineWidth: 2.5)
+                        .strokeBorder(isLive ? ChatColors.primary : Color.white, lineWidth: 2.5)
                 }
                 .shadow(color: .black.opacity(0.35), radius: 4, y: 2)
         }

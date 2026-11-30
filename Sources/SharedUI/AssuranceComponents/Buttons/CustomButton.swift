@@ -63,6 +63,8 @@ public struct CustomButton: View {
     var isDisabled: Bool = false
     let action: () -> Void
 
+    @Environment(\.appPrimaryColor) private var primary
+
     public enum IconPosition {
         case leading, trailing
     }
@@ -124,17 +126,17 @@ public struct CustomButton: View {
     private var foregroundColor: Color {
         switch style {
         case .primary: return .white
-        case .secondary: return .brandPrimary
-        case .outline: return .brandPrimary
+        case .secondary: return primary
+        case .outline: return primary
         case .destructive: return .white
-        case .ghost: return .brandPrimary
+        case .ghost: return primary
         }
     }
 
     private var backgroundColor: Color {
         switch style {
-        case .primary: return .brandPrimary
-        case .secondary: return .brandPrimary.opacity(0.12)
+        case .primary: return primary
+        case .secondary: return primary.opacity(0.12)
         case .outline: return .clear
         case .destructive: return .appError
         case .ghost: return .clear
@@ -143,7 +145,7 @@ public struct CustomButton: View {
 
     private var borderColor: Color {
         switch style {
-        case .outline: return .brandPrimary
+        case .outline: return primary
         default: return .clear
         }
     }

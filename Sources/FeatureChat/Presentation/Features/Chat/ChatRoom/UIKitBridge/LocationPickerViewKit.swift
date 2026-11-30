@@ -238,7 +238,7 @@ class ParallaxMapContainerViewController: UIViewController, UIScrollViewDelegate
                 icon: action.icon,
                 name: action.name,
                 location: action.location,
-                color: action.action == .sendCurrentLocation ? UIColor(ChatColors.primary) : .systemGreen
+                color: UIColor(ChatColors.primary)
             )
             
             row.onTap = {

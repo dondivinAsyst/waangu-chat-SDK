@@ -378,7 +378,7 @@ struct MessageListView: View {
         .ifCondition(isHighlighted) { view in
             view.overlay(
                 RoundedRectangle(cornerRadius: 16)
-                    .fill(Color.green.opacity(highlightOpacity(for: id)))
+                    .fill(ChatColors.primary.opacity(highlightOpacity(for: id)))
                     .animation(.easeInOut(duration: 0.7), value: highlightOpacity)
             )
         }

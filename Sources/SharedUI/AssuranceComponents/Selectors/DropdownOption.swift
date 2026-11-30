@@ -21,6 +21,7 @@ public struct DropdownOption: Identifiable, Equatable {
 // MARK: - Dropdown Panel (floating overlay)
 
 public struct DropdownPanel: View {
+    @Environment(\.appPrimaryColor) private var primary
     let options: [DropdownOption]
     let selected: [String]
     let isMulti: Bool
@@ -101,7 +102,7 @@ public struct DropdownPanel: View {
                         .padding(.vertical, 7)
                         .background(
                             LinearGradient(
-                                colors: [.brandPrimary, .brandPrimary.opacity(0.5)],
+                                colors: [primary, primary.opacity(0.5)],
                                 startPoint: .topLeading,
                                 endPoint: .bottomTrailing
                             )
@@ -129,6 +130,7 @@ public struct DropdownPanel: View {
 // MARK: - SelectDropdown
 
 public struct SelectDropdown: View {
+    @Environment(\.appPrimaryColor) private var primary
     let options: [DropdownOption]
     let label: String
     let placeholder: String
@@ -169,7 +171,7 @@ public struct SelectDropdown: View {
             HStack(spacing: 8) {
                 Text(label)
                     .font(.appInputLabel)
-                    .foregroundStyle(hasError ? Color.appError : Color.brandPrimary)
+                    .foregroundStyle(hasError ? Color.appError : primary)
 //                    .tracking(0.5)
                     .padding(.leading, 10)
 
@@ -177,8 +179,8 @@ public struct SelectDropdown: View {
                     .font(.system(size: 11, weight: .bold))
                     .padding(.horizontal, 8)
                     .padding(.vertical, 3)
-                    .background( Color.brandPrimary.opacity(0.12) )
-                    .foregroundColor(.brandPrimary )
+                    .background( primary.opacity(0.12) )
+                    .foregroundColor(primary )
                     .clipShape(Capsule())
             }
 
@@ -252,7 +254,7 @@ public struct SelectDropdown: View {
                     RoundedRectangle(cornerRadius: 14)
                         .fill(.ultraThinMaterial)
                         .shadow(
-                            color: isOpen ? Color.brandPrimary.opacity(0.15) : Color.black.opacity(0.06),
+                            color: isOpen ? primary.opacity(0.15) : Color.black.opacity(0.06),
                             radius: isOpen ? 16 : 8,
                             y: 3
                         )
@@ -260,7 +262,7 @@ public struct SelectDropdown: View {
                 .overlay(
                     RoundedRectangle(cornerRadius: 14)
                         .stroke(
-                            hasError ? Color.appError : (isOpen ? Color.brandPrimary.opacity(0.6) : Color(.systemGray4).opacity(0.8)),
+                            hasError ? Color.appError : (isOpen ? primary.opacity(0.6) : Color(.systemGray4).opacity(0.8)),
                             lineWidth: hasError ? 1.5 : 1.5
                         )
                 )
@@ -335,6 +337,7 @@ public struct SelectDropdown: View {
 // MARK: - OptionRow
 
 public struct OptionRow: View {
+    @Environment(\.appPrimaryColor) private var primary
     let option: DropdownOption
     let isSelected: Bool
     let index: Int
@@ -375,7 +378,7 @@ public struct OptionRow: View {
                 ZStack {
                     Circle()
                         .fill(isSelected
-                              ? LinearGradient(colors: [.brandPrimary, .brandPrimary.opacity(0.5)],
+                              ? LinearGradient(colors: [primary, primary.opacity(0.5)],
                                                startPoint: .topLeading, endPoint: .bottomTrailing)
                               : LinearGradient(colors: [Color(.systemGray5), Color(.systemGray5)],
                                                startPoint: .top, endPoint: .bottom))
@@ -397,7 +400,7 @@ public struct OptionRow: View {
             .padding(.vertical, 10)
             .background(
                 RoundedRectangle(cornerRadius: 10)
-                    .fill(isSelected ? Color.brandPrimary.opacity(0.09) : Color.clear)
+                    .fill(isSelected ? primary.opacity(0.09) : Color.clear)
             )
             .contentShape(Rectangle())
         }
@@ -415,6 +418,7 @@ public struct OptionRow: View {
 // MARK: - TagView
 
 struct TagView: View {
+    @Environment(\.appPrimaryColor) private var primary
     let option: DropdownOption
     let onRemove: () -> Void
 
@@ -436,14 +440,14 @@ struct TagView: View {
         .padding(.vertical, 5)
         .background(
             LinearGradient(
-                colors: [.brandPrimary,.brandPrimary.opacity(0.5)],
+                colors: [primary,primary.opacity(0.5)],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )
         )
         .foregroundColor(.white)
         .clipShape(Capsule())
-        .shadow(color: Color.brandPrimary.opacity(0.3), radius: 4, y: 2)
+        .shadow(color: primary.opacity(0.3), radius: 4, y: 2)
         .scaleEffect(appeared ? 1 : 0.5)
         .opacity(appeared ? 1 : 0)
         .onAppear {

@@ -97,6 +97,17 @@ struct ChatListNativeView:  View {
         return t(ChatTranslationKeys.CHAT_LIST_EMPTY_FILTER, args: [filterName])
     }
 
+    /// The inbox has loaded and holds nothing at all: no chat under « Tous », none archived,
+    /// no group being created. Not in a team inbox, which has no "new chat" of its own.
+    private var showsInboxIntro: Bool {
+        teamMode == nil
+            && viewModel.hasLoadedDiscussions
+            && viewModel.selectedDiscussionFilter == .all
+            && viewModel.visibleDiscussions.isEmpty
+            && viewModel.archivedDiscussions.isEmpty
+            && viewModel.pendingGroups.isEmpty
+    }
+
     private var searchPlaceholder: String {
         if case .customList(_, let name) = viewModel.selectedDiscussionFilter {
             return t(ChatTranslationKeys.CHAT_LIST_SEARCH_IN_LIST, args: [name])
@@ -211,6 +222,19 @@ struct ChatListNativeView:  View {
                         .scrollIndicators(.hidden)
                         .scrollPosition(id: $scrollTracker.scrollPosition)
                         .contentMargins(.bottom, 80, for: .scrollContent)
+                        .overlay {
+                            if showsInboxIntro {
+                                ChatListIntroView(
+                                    title: t(ChatTranslationKeys.CHAT_LIST_INTRO_TITLE),
+                                    message: t(ChatTranslationKeys.CHAT_LIST_INTRO_BODY),
+                                    actionTitle: t(ChatTranslationKeys.NEW_CHAT_TITLE),
+                                    onStartChat: { viewModel.showChatPartnerPickerView = true }
+                                )
+                                // Sits a little above centre, clear of the floating tab bar.
+                                .padding(.bottom, 80)
+                                .transition(.opacity)
+                            }
+                        }
                         .onChange(of: viewModel.visibleDiscussions) { oldValue, newValue in
                             // Compare against the OLD top item — this is the bug fix.
                             // Comparing against the new top item (the previous
