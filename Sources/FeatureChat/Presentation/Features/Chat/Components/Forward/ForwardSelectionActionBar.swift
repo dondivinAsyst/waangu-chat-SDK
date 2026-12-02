@@ -47,7 +47,7 @@ struct ForwardSelectionActionBar: View {
                 .padding(.horizontal, 20)
                 .padding(.vertical, 10)
                 .background(ChatColors.primary)
-                .cornerRadius(20)
+                .cornerRadius(AppCornerRadius.xl)
             }
             .buttonStyle(.plain)
             .disabled(selectedCount == 0)
@@ -65,11 +65,7 @@ struct ForwardSelectionActionBar: View {
     }
 
     private func t(_ key: String, args: [String] = []) -> String {
-        translationService?.resolve(
-            key: key,
-            module: ChatTranslationKeys.MODULE,
-            args: args
-        ).value ?? key
+        translationService.chatText(key, args: args)
     }
 }
 

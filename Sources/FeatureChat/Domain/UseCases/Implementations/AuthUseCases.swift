@@ -23,7 +23,8 @@ class AuthenticateUseCase: AuthenticateUseCaseProtocol {
         
         // Update AppSettings with session data
         if let session = session {
-            appSettings.chatSessionID = session.sessionId
+            // Not in UserDefaults: the repository saved it in the keychain. In memory for requests.
+            CurrentSessionInfo.shared.sessionId = session.sessionId
             appSettings.chatSessionExpireDate = session.expiresAt
             appSettings.currentUserId = session.userId
             appSettings.currentUserPhone = session.phone

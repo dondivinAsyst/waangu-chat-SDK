@@ -51,6 +51,28 @@ final class CommandRefusalTests: XCTestCase {
         XCTAssertEqual(payload(of: event)["operation"] as? String, MessageCommandOperation.votePoll)
     }
 
+    /// Core answers `send-message` with `operation: "SEND"` (1 Dec 2026). It fell through to the
+    /// generic command answer, so the message never showed as failed and could not be retried.
+    func test_aRefusedSend_marksTheMessageFailed() {
+        let event = ChatMqttEventParser.parse(data: json([
+            "eventType": "ACK", "payload": NSNull(), "operation": "SEND", "status": "ERROR",
+            "codeMessage": "m1", "conversationId": "c1", "oldConversationId": NSNull(),
+            "userId": "u1", "error": "UNKNOWN: Application error processing RPC",
+            "timestamp": 1_796_138_716_280
+        ]))
+
+        XCTAssertEqual(event?.type, "send_failed")
+        XCTAssertEqual(event?.referenceId, "m1")
+        XCTAssertEqual(event?.conversationId, "c1")
+    }
+
+    func test_anAcceptedSend_isASentReceipt() {
+        let event = ChatMqttEventParser.parse(data: json([
+            "eventType": "ACK", "operation": "SEND", "status": "SUCCESS", "codeMessage": "m1"
+        ]))
+        XCTAssertEqual(event?.type, "sent_receipt")
+    }
+
     /// `ERROR` was not read as a failure: a refused edit went unnoticed.
     func test_anEditRefusedWithError_isAModifyFailure() {
         let event = ChatMqttEventParser.parse(data: json([

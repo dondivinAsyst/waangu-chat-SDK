@@ -74,7 +74,7 @@ struct BubblePollView: View {
                     }
 
                     Text("\(poll.voterCount) \(t(ChatTranslationKeys.POLL_VOTES_COUNT))")
-                        .font(.system(size: 12))
+                        .font(.appCaption1)
                         .foregroundColor(ChatBubbleStyle.secondaryForeground(for: colorScheme))
                         .padding(.trailing, 72)
                 }
@@ -139,7 +139,7 @@ struct BubblePollView: View {
                             : ChatBubbleStyle.foreground(for: colorScheme).opacity(0.4))
 
                     Text(option.text)
-                        .font(.system(size: 15))
+                        .font(.appSubheadline)
                         .foregroundColor(ChatBubbleStyle.foreground(for: colorScheme))
                         .fixedSize(horizontal: false, vertical: true)
                         .multilineTextAlignment(.leading)
@@ -177,7 +177,7 @@ struct BubblePollView: View {
     }
 
     private func t(_ key: String, args: [String] = []) -> String {
-        chatVM.translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        chatVM.translationService.chatText(key, args: args)
     }
 }
 

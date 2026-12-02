@@ -44,6 +44,7 @@ struct MediaInfo: Identifiable ,Equatable{
     var selectedFontIndex : Int
     var currentLine: Line?
     var lines: [Line]
+    var stickers: [EditorSticker] = []
     var drawSelectedColor: Color
     var selectedLineWidth : CGFloat
     

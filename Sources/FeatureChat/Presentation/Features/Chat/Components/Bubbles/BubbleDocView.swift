@@ -108,11 +108,11 @@ struct BubbleDocumentView: View {
                         .padding(.bottom, 6)
                 }
                 .background(message.backgroundColor)
-                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: AppCornerRadius.md, style: .continuous))
                 .applyStrokeOnBubbleView()
                 .applyTailView(message.direction)
                 .shadow(color: Color(.systemGray3).opacity(0.1), radius: 5, x: 0, y: 20)
-                .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .contentShape(RoundedRectangle(cornerRadius: AppCornerRadius.md, style: .continuous))
                 .frame(maxWidth: canShowRichPreview ? UIScreen.main.bounds.width * 0.75 : 300, alignment: message.alignment)
                 .frame(maxWidth: .infinity, alignment: message.alignment)
                 .onTapGesture {
@@ -218,7 +218,7 @@ struct BubbleDocumentView: View {
             pdfInfoBar(url: url)
         }
         .background(Color(UIColor.systemGray6))
-        .cornerRadius(8)
+        .cornerRadius(AppCornerRadius.sm)
         .padding(8)
     }
 

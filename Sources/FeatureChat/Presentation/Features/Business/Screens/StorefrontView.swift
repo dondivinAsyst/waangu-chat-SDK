@@ -136,7 +136,7 @@ struct StorefrontView: View {
             .businessRise(0)
 
             Text(BusinessStrings.storeClosedDetail)
-                .font(.system(size: 15))
+                .font(.appSubheadline)
                 .lineSpacing(5)
                 .foregroundStyle(ChatColors.primaryText.opacity(0.8))
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -240,8 +240,8 @@ struct StorefrontView: View {
             }
         }
         .frame(width: 68, height: 68)
-        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(ChatColors.cardBackground, lineWidth: 4))
+        .clipShape(RoundedRectangle(cornerRadius: AppCornerRadius.xl, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: AppCornerRadius.xl, style: .continuous).strokeBorder(ChatColors.cardBackground, lineWidth: 4))
         .shadow(color: .black.opacity(0.08), radius: 7, y: 4)
         .accessibilityHidden(true)
     }
@@ -636,7 +636,7 @@ private struct LocationSheet: View {
                     .frame(width: 32)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(location.name)
-                        .font(.system(size: 20, weight: .semibold))
+                        .font(.appTitle3)
                         .foregroundStyle(ChatColors.primaryText)
                     if let status = location.hours?.status {
                         Text(BusinessStrings.hoursStatus(status))
@@ -659,7 +659,7 @@ private struct LocationSheet: View {
             .font(.system(size: 15))
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
-            .background(ChatColors.cardBackground, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .background(ChatColors.cardBackground, in: RoundedRectangle(cornerRadius: AppCornerRadius.xl, style: .continuous))
 
             HStack(spacing: 10) {
                 Button(action: onCall) {

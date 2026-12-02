@@ -10,12 +10,12 @@ struct DraggableCompass: View {
     var limit: Double = 90
 
     @State private var isDragging = false
-    @State private var dragStartAngle: Angle = .zero
+
+    /// Radius of the drawn wheel (`CompassBody` is 300 wide).
+    private let wheelRadius: CGFloat = 150
 
     var body: some View {
         GeometryReader { proxy in
-            let center = CGPoint(x: proxy.size.width / 2, y: proxy.size.height / 2)
-
             ZStack {
                 VStack {
                     CompassBody(limit: self.limit)
@@ -37,15 +37,12 @@ struct DraggableCompass: View {
                                 if !isDragging {
                                     isDragging = true
                                     onBegin()
-                                    dragStartAngle = angle(from: center, to: value.startLocation)
                                     viewModel.startRotation = viewModel.rotateCompass
                                 }
 
-                                let currentAngle = angle(from: center, to: value.location)
-                                var delta = currentAngle - dragStartAngle
-
-                                while delta.degrees > 180 { delta -= .degrees(360) }
-                                while delta.degrees < -180 { delta += .degrees(360) }
+                                // The rim follows the finger. Only the wheel's lower edge
+                                // shows, so moving right turns it counter-clockwise.
+                                let delta = Angle.radians(-Double(value.translation.width / wheelRadius))
 
                                 var proposedRotation = viewModel.startRotation + delta
 
@@ -69,12 +66,6 @@ struct DraggableCompass: View {
             .contentShape(Rectangle())
         }
         .frame(maxWidth: .infinity, maxHeight: 100)
-    }
-
-    private func angle(from center: CGPoint, to point: CGPoint) -> Angle {
-        let dx = point.x - center.x
-        let dy = point.y - center.y
-        return .radians(atan2(dy, dx))
     }
 }
 

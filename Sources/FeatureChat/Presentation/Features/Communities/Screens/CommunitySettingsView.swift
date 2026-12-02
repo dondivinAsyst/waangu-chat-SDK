@@ -74,12 +74,10 @@ struct CommunitySettingsView: View {
     }
 
     private func t(_ key: String, args: [String] = []) -> String {
-        viewModel.translationService?
-            .resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        viewModel.translationService.chatText(key, args: args)
     }
 
     private func common(_ key: String) -> String {
-        viewModel.translationService?
-            .resolve(key: key, module: ChatTranslationKeys.COMMON_MODULE).value ?? key.capitalized
+        viewModel.translationService.commonText(key)
     }
 }

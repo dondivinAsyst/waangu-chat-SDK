@@ -201,7 +201,7 @@ struct MerchantCatalogView: View {
                 Color.secondary.opacity(0.15)
             }
             .frame(width: 48, height: 48)
-            .clipShape(RoundedRectangle(cornerRadius: 8))
+            .clipShape(RoundedRectangle(cornerRadius: AppCornerRadius.sm))
         } else {
             Image(systemName: "shippingbox")
                 .font(.title3).foregroundStyle(.secondary)

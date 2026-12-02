@@ -392,15 +392,11 @@ struct StatusEditor: View {
                             // The display uses: centered in screen + .offset(textOffset)
                             // textPosition is set during drag = screenCenter + textOffset
                             // If user never dragged, textPosition is .zero → compute from offset
+                            // Now always from the offset, relative to the video: both share
+                            // the same centre.
                             let mediaInfo = currentMediaState[index]
-                            var textCenter = mediaInfo.textPosition
-                            if textCenter == .zero {
-                                textCenter = CGPoint(
-                                    x: self.rect.size.width / 2 + mediaInfo.textOffset.width,
-                                    y: self.rect.size.height / 2 + mediaInfo.textOffset.height
-                                )
-                            }
-                            
+                            let textCenter = mediaInfo.textCenter(in: mediaInfo.overlaySize(in: self.rect.size))
+
                             textOverlays.append(
                                 TextOverlay(
                                     text: mediaInfo.overLayText,
@@ -425,7 +421,7 @@ struct StatusEditor: View {
                                 videoURL: outputURL,
                                 drawings: drawingLines,
                                 textOverlays: textOverlays,
-                                screenSize: self.rect.size,
+                                screenSize: currentMediaState[index].overlaySize(in: self.rect.size),
                                 outputURL: outputURL1,
                                 onProgress: { progress in
                                     self.exportProgress = progress
@@ -589,6 +585,15 @@ struct StatusEditor: View {
         }
     }
 
+    /// Pages share one `currentInfo`: only the page of that info's own video sizes it.
+    private func refreshVideoSize(_ asset: PHAsset, owner: MediaInfo, container: CGSize) {
+        guard owner.media?.PHMedia?.asset.localIdentifier == asset.localIdentifier else { return }
+        currentInfo.updateRenderedSize(MediaInfo.videoRenderedSize(
+            videoSize: CGSize(width: asset.pixelWidth, height: asset.pixelHeight),
+            containerSize: container
+        ))
+    }
+
     @ViewBuilder
     private func statusEditorMediaPage(at index: Int, geo: GeometryProxy) -> some View {
         switch loadedMedia[index]?.type {
@@ -627,31 +632,15 @@ struct StatusEditor: View {
                         },
                         translationService: translationService
                     )
-                    .padding(.vertical, 70)
+                    .padding(.vertical, MediaInfo.videoVerticalInset)
                     .tag(index)
                     .allowsHitTesting(!self.drawOnImage && !self.addTextOnImage)
 
-                    Canvas { context, size in
-                        for line in currentInfo.lines {
-                            var path = Path()
-                            path.addLines(line.points)
-                            context.stroke(
-                                path,
-                                with: .color(line.color),
-                                lineWidth: line.lineWidth
-                            )
-                        }
-
-                        if let currentLine = currentInfo.currentLine {
-                            var path = Path()
-                            path.addLines(currentLine.points)
-                            context.stroke(
-                                path,
-                                with: .color(currentLine.color),
-                                lineWidth: currentLine.lineWidth
-                            )
-                        }
-                    }
+                    StrokeCanvas(lines: currentInfo.lines, currentLine: currentInfo.currentLine)
+                    .frame(
+                        width: currentInfo.overlaySize(in: geo.size).width,
+                        height: currentInfo.overlaySize(in: geo.size).height
+                    )
                     .allowsHitTesting(false)
                     .zIndex(4)
 
@@ -677,6 +666,9 @@ struct StatusEditor: View {
                 }
                 .zIndex(3)
                 .compositingGroup()
+                .onAppear { refreshVideoSize(pHAsset, owner: currentInfo, container: geo.size) }
+                .onChange(of: geo.size) { refreshVideoSize(pHAsset, owner: currentInfo, container: $0) }
+                .onChange(of: currentInfo.id) { _ in refreshVideoSize(pHAsset, owner: currentInfo, container: geo.size) }
             } else {
                 Color.black
                     .overlay(
@@ -826,7 +818,7 @@ struct StatusEditor: View {
                                 .font(.title3)
                                 .padding(8)
                                 .background(Color(.systemBackground))
-                                .cornerRadius(24)
+                                .cornerRadius(AppCornerRadius.xxl)
                                 .bold()
                                 .foregroundColor(.primary)
                             
@@ -842,7 +834,7 @@ struct StatusEditor: View {
                                 .font(.title3)
                                 .padding(8)
                                 .background(Color(.systemBackground))
-                                .cornerRadius(24)
+                                .cornerRadius(AppCornerRadius.xxl)
                                 .foregroundColor(.primary)
                             
                                 .onTapGesture {
@@ -968,7 +960,7 @@ struct StatusEditor: View {
                                             Text(t(ChatTranslationKeys.STORIES_STATUS_PRIVACY))
                                                 .font(.headline)
                                                 .foregroundColor(.white)
-                                        }.padding(8).background(.white.opacity(0.2)).cornerRadius(16)
+                                        }.padding(8).background(.white.opacity(0.2)).cornerRadius(AppCornerRadius.lg)
                                             .onTapGesture {
                                                 withAnimation{
                                                     showStatusPrivacy = true
@@ -1149,10 +1141,10 @@ struct StatusEditor: View {
                                                                 //                                                            }
                                                             }
                                                             .overlay(
-                                                                RoundedRectangle(cornerRadius: 12)
+                                                                RoundedRectangle(cornerRadius: AppCornerRadius.md)
                                                                     .stroke(Color.white, lineWidth: currentIndex == index ? 8 : 0)
                                                             )
-                                                            .cornerRadius(12)
+                                                            .cornerRadius(AppCornerRadius.md)
                                                             //                                                        .onAppear {
                                                             //                                                            if loadedImages[selectedImages[index]] == nil,
                                                             //                                                               let url = getSelectedFileURL(from: selectedImages[index]) {
@@ -1339,7 +1331,7 @@ struct StatusEditor: View {
                                 }
                                 .padding(.horizontal,30)
                                 .background(Color.black.opacity(0.8))
-                                .cornerRadius(16)
+                                .cornerRadius(AppCornerRadius.lg)
                             }
                             .zIndex(9999)
                         }
@@ -1410,11 +1402,11 @@ struct StatusEditor: View {
     }
 
     private func t(_ key: String, args: [String] = []) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        translationService.chatText(key, args: args)
     }
 
     private func common(_ key: String) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.COMMON_MODULE).value ?? key.capitalized
+        translationService.commonText(key)
     }
 }
 
@@ -1493,7 +1485,7 @@ struct TextOnImage : View {
                            .font(.title3)
                            .padding(8)
                            .background(Color(.systemBackground))
-                           .cornerRadius(24)
+                           .cornerRadius(AppCornerRadius.xxl)
                            .bold()
                            .foregroundColor(.primary)
                        
@@ -1511,7 +1503,7 @@ struct TextOnImage : View {
                            .font(.title3)
                            .padding(8)
                            .background(Color(.systemBackground))
-                           .cornerRadius(24)
+                           .cornerRadius(AppCornerRadius.xxl)
                            .foregroundColor(.primary)
                        
                            .onTapGesture {
@@ -1557,7 +1549,7 @@ struct TextOnImage : View {
                             .padding(.vertical, 8)
                             .background(
                                 normalizedBG
-                                    .cornerRadius(8)
+                                    .cornerRadius(AppCornerRadius.sm)
                             )
                             .fixedSize(horizontal: false, vertical: true)
                             .padding(.horizontal, 50)
@@ -1596,12 +1588,12 @@ struct TextOnImage : View {
     }
 
     private func t(_ key: String, args: [String] = []) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        translationService.chatText(key, args: args)
     }
 }
 
 // MARK: - Background color that stays near selectedTextColor but keeps contrast
-private func adjustedBackground(forTextColor textColor: Color) -> Color {
+func adjustedBackground(forTextColor textColor: Color) -> Color {
     // Try to find a nearby shade that achieves at least this contrast.
     let targetContrast: CGFloat = 4.5
     
@@ -1647,7 +1639,7 @@ private func adjustedBackground(forTextColor textColor: Color) -> Color {
 }
 
 // Enforce exact rule for pure black/white text choices
-private func normalizeBackgroundForEdges(_ bg: Color, forTextColor textColor: Color) -> Color {
+func normalizeBackgroundForEdges(_ bg: Color, forTextColor textColor: Color) -> Color {
     // If text is exactly black or very close → background must be white
     if textColor.isNearlyBlack {
         return .white
@@ -1660,7 +1652,7 @@ private func normalizeBackgroundForEdges(_ bg: Color, forTextColor textColor: Co
 }
 
 // Decide the most readable text color on a given background (white on dark, black on light)
-private func readableTextColor(forBackground bg: Color) -> Color {
+func readableTextColor(forBackground bg: Color) -> Color {
     bg.relativeLuminance() > 0.5 ? .black : .white
 }
 
@@ -1793,9 +1785,9 @@ struct FilterThumbnailView: View {
                     .resizable()
                     .scaledToFill()
                     .frame(width: 80, height: 80)
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
+                    .clipShape(RoundedRectangle(cornerRadius: AppCornerRadius.md))
                     .overlay(
-                        RoundedRectangle(cornerRadius: 12)
+                        RoundedRectangle(cornerRadius: AppCornerRadius.md)
                             .stroke(isSelected ? ChatColors.primary : Color.clear, lineWidth: 3)
                     )
             }
@@ -1910,25 +1902,47 @@ struct FilteredImageView: View {
     
     @State private var uiImage: UIImage? = nil
     @State private var isLoading = false
-    @State private var imageRenderingSize : CGSize = .zero
     
     // Helper binding to simplify access
     private var currentInfoBinding: Binding<MediaInfo> { $currentInfo }
 
-    private var resolvedImage: UIImage? {
-        if let session = currentInfo.cropSession,
-           let original = currentInfo.originalMedia?.image,
-           geo.size.width > 0,
-           let preview = MediaCropRenderer.previewImage(
-               source: original,
-               session: session,
-               containerSize: geo.size
-           ) {
-            return preview
+    /// The photo to show. After a crop, `PhotoCropEditor` has already stored the
+    /// cropped picture here. Rebuilding it from the original on each redraw was slow,
+    /// and gave another crop whenever this container's shape differed from the crop
+    /// screen's.
+    private var resolvedImage: UIImage? { path }
+
+    @State private var filterMemo = FilterMemo()
+
+    /// What decides where the photo sits. Passed into `onChange` by value: that
+    /// closure still sees the previous view, with the previous photo.
+    private struct Placement: Equatable {
+        let photo: UIImage?
+        let container: CGSize
+        let current: UIImage?
+
+        var size: CGSize {
+            MediaEditorBridge.fittedImageRect(forImageSize: photo?.size ?? .zero, inFrameSize: container).size
         }
-        return path
     }
-    
+
+    private var placement: Placement {
+        Placement(photo: path, container: geo.size, current: currentInfo.media?.image)
+    }
+
+    private var imageRenderingSize: CGSize { placement.size }
+
+    private func refreshRenderedSize(_ placement: Placement) {
+        guard let image = placement.photo else { return }
+        // Pages of the stories editor share one `currentInfo`; only the page showing
+        // that info's own photo may resize what is placed on it.
+        guard placement.current == nil || placement.current === image else { return }
+        if currentInfo.imageOriginalSize != image.size { currentInfo.imageOriginalSize = image.size }
+        if currentInfo.imageRenderedSize != placement.size {
+            currentInfo.updateRenderedSize(placement.size)
+        }
+    }
+
     var body: some View {
 //        GeometryReader { geo in
             
@@ -1936,7 +1950,7 @@ struct FilteredImageView: View {
                 // Image or placeholder
                 Group {
                     if let image = resolvedImage {
-                        Image(uiImage: applyFilter(to: image, filter: filter))
+                        Image(uiImage: filterMemo.filtered(image, filter: filter))
                             .resizable()
                             .scaledToFit()
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -1945,28 +1959,8 @@ struct FilteredImageView: View {
 //                             height: imageRenderingSize.height
 //                         )
                             .background(Color.black)
-                            .onAppear {
-                                      let containerSize = geo.size
-                                      let imageSize = image.size
-
-                                      let scale = min(
-                                          containerSize.width / imageSize.width,
-                                          containerSize.height / imageSize.height
-                                      )
-
-                                      let renderedWidth  = imageSize.width * scale
-                                      let renderedHeight = imageSize.height * scale
-
-                                      currentInfo.imageOriginalSize = imageSize
-                                imageRenderingSize = CGSize(
-                                    width: renderedWidth,
-                                    height: renderedHeight
-                                )
-                                      currentInfo.imageRenderedSize = imageRenderingSize
-                                    
-
-                                      
-                                  }
+                            .onAppear { refreshRenderedSize(placement) }
+                            .onChange(of: placement) { refreshRenderedSize($0) }
                     } else if isLoading {
                         ProgressView(common("loading"))
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -1978,29 +1972,9 @@ struct FilteredImageView: View {
                             .background(Color.black)
                     }
                 }
-                .ignoresSafeArea()
                 if !self.hideCanvas {
-                    Canvas { context, size in
-                                       for line in currentInfo.lines {
-                                           var path = Path()
-                                           path.addLines(line.points)
-                                           context.stroke(
-                                               path,
-                                               with: .color(line.color),
-                                               lineWidth: line.lineWidth
-                                           )
-                                       }
-                                       
-                                       if let currentLine = currentInfo.currentLine {
-                                           var path = Path()
-                                           path.addLines(currentLine.points)
-                                           context.stroke(
-                                               path,
-                                               with: .color(currentLine.color),
-                                               lineWidth: currentLine.lineWidth
-                                           )
-                                       }
-                                   }.frame(
+                    StrokeCanvas(lines: currentInfo.lines, currentLine: currentInfo.currentLine)
+                                   .frame(
                                     width: imageRenderingSize.width,
                                     height: imageRenderingSize.height
                                 )
@@ -2051,11 +2025,29 @@ struct FilteredImageView: View {
 //    }
     
     private func t(_ key: String, args: [String] = []) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        translationService.chatText(key, args: args)
     }
 
     private func common(_ key: String) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.COMMON_MODULE).value ?? key.capitalized
+        translationService.commonText(key)
+    }
+}
+
+/// Keeps the last filtered photo, so drawing over it does not re-run the filter on
+/// every finger movement.
+private final class FilterMemo {
+    private var source: UIImage?
+    private var filter: ImageFilterType = .none
+    private var result: UIImage?
+
+    func filtered(_ image: UIImage, filter: ImageFilterType) -> UIImage {
+        guard filter != .none else { return image }
+        if let result, source === image, self.filter == filter { return result }
+        let output = applyFilter(to: image, filter: filter)
+        source = image
+        self.filter = filter
+        result = output
+        return output
     }
 }
 
@@ -2085,7 +2077,7 @@ struct TextOverlayView: View {
                     .foregroundStyle(visibleTextColor)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 8)
-                    .background(normalizedBG.cornerRadius(8))
+                    .background(normalizedBG.cornerRadius(AppCornerRadius.sm))
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 50)
                     .frame(maxWidth: .infinity, alignment: .center)
@@ -2265,7 +2257,12 @@ private extension Color {
 }
 extension View {
     func asUIImage(size: CGSize) -> UIImage {
-        let controller = UIHostingController(rootView: self)
+        // The snapshot has no status bar or home indicator: honouring their insets
+        // pushed the photo down, leaving a black strip and strokes off their spot.
+        let controller = UIHostingController(rootView: self.ignoresSafeArea())
+        if #available(iOS 16.4, *) {
+            controller.safeAreaRegions = []
+        }
         controller.view.bounds = CGRect(origin: .zero, size: size)
         controller.view.backgroundColor = .clear
 

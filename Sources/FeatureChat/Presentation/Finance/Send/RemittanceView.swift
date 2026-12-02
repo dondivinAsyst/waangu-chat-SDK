@@ -613,7 +613,7 @@ struct FinanceMessage: View {
                 .foregroundStyle(ChatColors.secondaryText)
                 .accessibilityHidden(true)
             Text(text)
-                .font(.system(size: 15))
+                .font(.appSubheadline)
                 .foregroundStyle(ChatColors.secondaryText)
                 .multilineTextAlignment(.center)
                 .lineSpacing(2)
@@ -639,7 +639,7 @@ struct FinanceRecipientRow: View {
                     // « À » devant le nom : la ligne répond à « à qui ? », et
                     // sans le mot elle se lit comme un simple en-tête.
                     Text(FinanceStrings.recipientTo)
-                        .font(.system(size: 15))
+                        .font(.appSubheadline)
                         .foregroundStyle(ChatColors.secondaryText)
                     Text(recipient.actor.displayName).font(.body.weight(.semibold))
                     if recipient.actor.verification.showsTrustBadge {

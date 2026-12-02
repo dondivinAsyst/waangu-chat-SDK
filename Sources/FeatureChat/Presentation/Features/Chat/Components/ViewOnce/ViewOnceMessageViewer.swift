@@ -65,8 +65,6 @@ struct ViewOnceMessageViewer<Content: View>: View {
     }
 
     private func t(_ key: String, fallback: String) -> String {
-        translationService?
-            .resolve(key: key, module: ChatTranslationKeys.MODULE)
-            .value ?? fallback
+        translationService.chatText(key, fallback: fallback)
     }
 }

@@ -61,9 +61,7 @@ enum CallMqttEventParser {
             return timestamp(from: Double(millis))
         }
         if let iso = raw as? String {
-            let formatter = ISO8601DateFormatter()
-            formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-            return formatter.date(from: iso) ?? ISO8601DateFormatter().date(from: iso)
+            return LenientISO8601.date(from: iso)
         }
         return nil
     }

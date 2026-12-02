@@ -522,7 +522,7 @@ struct TopUpView: View {
                 .padding(.horizontal, 12)
                 .padding(.vertical, 10)
                 .background(ChatColors.cardBackground,
-                            in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            in: RoundedRectangle(cornerRadius: AppCornerRadius.md, style: .continuous))
                 .accessibilityElement(children: .combine)
             }
         }
@@ -555,7 +555,7 @@ struct TopUpView: View {
                     .foregroundStyle(ChatColors.primaryText)
                 if let operatorName = products.first?.operatorName {
                     Text(operatorName)
-                        .font(.system(size: 13))
+                        .font(.appFootnote)
                         .foregroundStyle(ChatColors.secondaryText)
                 }
             }
@@ -911,7 +911,7 @@ private struct TopUpProductTile: View {
                 }
 
                 Text(FinanceLocalization.string(product.labelKey, fallback: product.labelKey))
-                    .font(.system(size: 13))
+                    .font(.appFootnote)
                     .foregroundStyle(ChatColors.secondaryText)
                     .multilineTextAlignment(.leading)
                     .lineLimit(2)

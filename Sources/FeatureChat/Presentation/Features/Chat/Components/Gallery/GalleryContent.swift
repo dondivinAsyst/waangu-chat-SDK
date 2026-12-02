@@ -191,7 +191,7 @@ struct GalleryView: View {
     }
 
     private func t(_ key: String, args: [String] = []) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        translationService.chatText(key, args: args)
     }
 }
 
@@ -284,7 +284,7 @@ struct GalleryMediaCell: View {
             .padding(.horizontal, 6)
             .padding(.vertical, 2)
             .background(Color.black.opacity(0.7))
-            .cornerRadius(4)
+            .cornerRadius(AppCornerRadius.xs)
             .padding(4)
         }
     }
@@ -367,19 +367,19 @@ struct AlbumMenuItems: View {
                     .aspectRatio(contentMode: .fill)
                     .frame(width: 40, height: 40)
                     .clipped()
-                    .cornerRadius(4)
+                    .cornerRadius(AppCornerRadius.xs)
             } else {
                 Rectangle()
                     .fill(Color.gray.opacity(0.3))
                     .frame(width: 40, height: 40)
-                    .cornerRadius(4)
+                    .cornerRadius(AppCornerRadius.xs)
             }
             
             VStack(alignment: .leading) {
                 Text(title)
                     .font(.system(size: 14, weight: .medium))
                 Text("\(count)")
-                    .font(.system(size: 12))
+                    .font(.appCaption1)
                     .foregroundColor(.gray)
             }
             

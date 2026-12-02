@@ -268,8 +268,7 @@ struct ChatRoomScreen: View {
     /// rather than filled with a guess.
     private var headerPresenceText: String? {
         if user.onlineStatus.status == .online {
-            return viewModel.translationService?
-                .resolve(key: ChatTranslationKeys.CHAT_ONLINE, module: ChatTranslationKeys.MODULE, args: []).value ?? "Online"
+            return viewModel.translationService.chatText(ChatTranslationKeys.CHAT_ONLINE, args: [], fallback: "Online")
         }
         let lastSeen = user.onlineStatus.lastSeen
         return lastSeen.isEmpty ? nil : lastSeen
@@ -290,8 +289,7 @@ struct ChatRoomScreen: View {
             $viewModel.mediaViewerRequest,
             userName: user.name ?? "",
             translate: { key, args in
-                viewModel.translationService?
-                    .resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+                viewModel.translationService.chatText(key, args: args)
             },
             onDelete: { item, onlyMe in
                 viewModel.deleteMediaItem(item, onlyMe: onlyMe)
@@ -459,6 +457,7 @@ struct ChatRoomScreen: View {
                 root: .orderEvent(conversationId: conversationId, orderRequestId: target.orderRequestId))
         }
         .chatAppearanceSheet(isPresented: $viewModel.showPhotoPicker, onDismiss: {
+            viewModel.presentPendingGalleryEditor()
             guard let entry = pendingFinanceSelection else { return }
             pendingFinanceSelection = nil
             viewModel.onSelectFinanceEntry(entry)
@@ -641,7 +640,9 @@ struct ChatRoomScreen: View {
                 onDismiss: { viewModel.showVideoNoteRecorder = false }
             )
         }
-        .chatAppearanceFullScreenCover(isPresented: galleryEditorCoverBinding) {
+        .chatAppearanceFullScreenCover(isPresented: galleryEditorCoverBinding, onDismiss: {
+            viewModel.galleryEditorDidClose()
+        }) {
             galleryEditorCover
         }
         .chatAppearanceSheet(isPresented: $viewModel.showDocumentPreview) {
@@ -972,6 +973,7 @@ struct ChatRoomScreen: View {
                 )
             },
             financeSurface: viewModel.financeSurface,
+            showsWalletTab: enabledModules.contains(.payments) && !viewModel.isTeamConversation,
             financeContext: viewModel.financeContext,
             onSelectFinanceEntry: { entry in
                 // Keep the existing Wallet menu; open its selected task only
@@ -1035,8 +1037,7 @@ struct ChatRoomScreen: View {
                     viewModel.closeGalleryMediaEditor()
                 },
                 onAddMoreMedia: {
-                    viewModel.closeGalleryMediaEditor()
-                    viewModel.showPhotoPicker = true
+                    viewModel.addMoreMediaFromEditor()
                 },
                 onSendViewOnce: { caption, result in
                     viewModel.sendEditedMedia(result, caption: caption, viewOnce: true)
@@ -1224,7 +1225,7 @@ extension ChatRoomScreen {
             if viewModel.messageAction == .delete {
                 if conversationType.isGroup {
                     ZStack {
-                        RoundedRectangle(cornerRadius: 16)
+                        RoundedRectangle(cornerRadius: AppCornerRadius.lg)
                             .fill(Color.gray.opacity(0.2))
                             .frame(width: 50, height: 50)
                         
@@ -1237,7 +1238,7 @@ extension ChatRoomScreen {
                                 .indicator(.activity)
                                 .scaledToFill()
                                 .frame(width: 50, height: 50)
-                                .clipShape(RoundedRectangle(cornerRadius: 16))
+                                .clipShape(RoundedRectangle(cornerRadius: AppCornerRadius.lg))
                         } else {
                             HStack{
                                 Image(systemName: "person.3.fill")
@@ -1346,7 +1347,7 @@ extension ChatRoomScreen {
                     VStack(alignment: .leading, spacing: 2) {
                         HStack(spacing: 6) {
                             Text(headerDisplayName)
-                                .font(.system(size: 17, weight: .semibold))
+                                .font(.appHeadline)
                                 .foregroundStyle(ChatColors.primaryText)
                                 .lineLimit(1)
 
@@ -1632,11 +1633,11 @@ extension ChatRoomScreen {
     }
 
     private func t(_ key: String, args: [String] = []) -> String {
-        viewModel.translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        viewModel.translationService.chatText(key, args: args)
     }
     
     private func common(_ key: String) -> String {
-        viewModel.translationService?.resolve(key: key, module: ChatTranslationKeys.COMMON_MODULE).value ?? key.capitalized
+        viewModel.translationService.commonText(key)
     }
 
     /// Active group members except this device — maps directly to call invitees,

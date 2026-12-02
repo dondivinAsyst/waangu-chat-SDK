@@ -57,8 +57,8 @@ actor BusinessInboxRepository: BusinessInboxRepositoryProtocol {
                 continue
             }
             // The position is final only once the last page is written.
-            newest = data.nextSinceCursor.flatMap { ISO8601Timestamp.date(from: $0) }
-                ?? ISO8601Timestamp.date(from: data.serverTime)
+            newest = data.nextSinceCursor.flatMap { LenientISO8601.date(from: $0) }
+                ?? LenientISO8601.date(from: data.serverTime)
             break
         }
         if let newest { conversationsSince[businessId] = newest }
@@ -70,7 +70,7 @@ actor BusinessInboxRepository: BusinessInboxRepositoryProtocol {
            existing.isPersonal {
             return
         }
-        let activity = ISO8601Timestamp.date(from: dto.lastActivityAt) ?? Date()
+        let activity = LenientISO8601.date(from: dto.lastActivityAt) ?? Date()
         var preview: String?
         var previewType: MessageTypeModel?
         if let last = dto.messages, var message = MessageModelMapper.toModel(from: last, fieldCrypto: fieldCrypto) {
@@ -153,11 +153,11 @@ actor BusinessInboxRepository: BusinessInboxRepositoryProtocol {
             }
             let more = response.hasMore ?? data.hasMore ?? false
             if more, let text = response.nextSince ?? data.nextSince,
-               let next = ISO8601Timestamp.date(from: text), next != since {
+               let next = LenientISO8601.date(from: text), next != since {
                 since = next
                 continue
             }
-            finalPosition = response.timestamp.flatMap { ISO8601Timestamp.date(from: $0) }
+            finalPosition = response.timestamp.flatMap { LenientISO8601.date(from: $0) }
             break
         }
         if let finalPosition { messagesSince[conversationId] = finalPosition }
@@ -165,7 +165,7 @@ actor BusinessInboxRepository: BusinessInboxRepositoryProtocol {
 
     private func saveCommerceLine(_ timeline: TimelineMessageDTO, conversationId: String) async throws {
         guard case .commerceOrder(let event) = ConversationSystemRecord.kind(content: timeline.content) else { return }
-        let sentAt = ISO8601Timestamp.date(from: timeline.sentAt) ?? Date()
+        let sentAt = LenientISO8601.date(from: timeline.sentAt) ?? Date()
         let metadata = ConversationSystemRecord.commerceMetadata(event)
         try await database.save(ChatActionModel(
             id: timeline.codeMessage, conversationId: conversationId,

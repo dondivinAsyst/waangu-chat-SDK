@@ -1,12 +1,7 @@
 import Foundation
 
 class FileUploadMapper {
-    private let dateFormatter: ISO8601DateFormatter
-    
-    init() {
-        self.dateFormatter = ISO8601DateFormatter()
-        self.dateFormatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-    }
+    init() {}
     
     // MARK: - Response to Domain
     func toDomain(from response: PresignedURLResponse) -> PresignedUpload {

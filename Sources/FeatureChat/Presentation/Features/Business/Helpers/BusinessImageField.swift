@@ -63,7 +63,7 @@ struct BusinessImagePreview: View {
     var body: some View {
         let shape = kind == .logo
             ? AnyShape(Circle())
-            : AnyShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+            : AnyShape(RoundedRectangle(cornerRadius: AppCornerRadius.sm, style: .continuous))
         Group {
             if let url, let link = URL(string: url) {
                 AsyncImage(url: link) { $0.resizable().scaledToFill() } placeholder: { ChatColors.primary.opacity(0.12) }

@@ -97,7 +97,8 @@ struct ChannelDetailView: View {
                 ChannelInviteLinkSheet(
                     viewModel: ChannelInviteLinkViewModel(
                         channel: channel,
-                        channelUseCases: viewModel.channelUseCases
+                        channelUseCases: viewModel.channelUseCases,
+                        translationService: viewModel.translationService
                     )
                 )
             }
@@ -341,7 +342,7 @@ struct ChannelDetailView: View {
             .frame(maxWidth: .infinity)
             .padding(.vertical, 14)
             .background(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                RoundedRectangle(cornerRadius: AppCornerRadius.md, style: .continuous)
                     .fill(ChatColors.primary.opacity(0.10))
             )
         }
@@ -377,13 +378,11 @@ struct ChannelDetailView: View {
     }
 
     private func t(_ key: String, args: [String] = []) -> String {
-        viewModel.translationService?
-            .resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        viewModel.translationService.chatText(key, args: args)
     }
 
     /// Shared strings live in the common module, not the chat one.
     private func common(_ key: String) -> String {
-        viewModel.translationService?
-            .resolve(key: key, module: ChatTranslationKeys.COMMON_MODULE).value ?? key.capitalized
+        viewModel.translationService.commonText(key)
     }
 }

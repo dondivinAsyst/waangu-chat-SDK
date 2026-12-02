@@ -114,11 +114,11 @@ struct ContactMedia: View {
                         .padding(0)
                       }
                     } else if selected == 1 {
-                        Text(translationService?.resolve(key: ChatTranslationKeys.SHARED_MEDIA_TAB_LINKS, module: ChatTranslationKeys.MODULE).value ?? "Links")
+                        Text(translationService.chatText(ChatTranslationKeys.SHARED_MEDIA_TAB_LINKS, fallback: "Links"))
                             .font(.title)
                             .padding()
                     } else if selected == 2 {
-                        Text(translationService?.resolve(key: ChatTranslationKeys.SHARED_MEDIA_TAB_DOCS, module: ChatTranslationKeys.MODULE).value ?? "Docs")
+                        Text(translationService.chatText(ChatTranslationKeys.SHARED_MEDIA_TAB_DOCS, fallback: "Docs"))
                             .font(.title)
                             .padding()
                     }
@@ -141,9 +141,9 @@ struct ContactMedia: View {
             .toolbar {
                 ToolbarItem(placement: .principal) {
                     Picker("Options", selection: $selected) {
-                        Text(translationService?.resolve(key: ChatTranslationKeys.GALLERY_MEDIA, module: ChatTranslationKeys.MODULE).value ?? "Media").tag(0)
-                        Text(translationService?.resolve(key: ChatTranslationKeys.GALLERY_LINKS, module: ChatTranslationKeys.MODULE).value ?? "Links").tag(1)
-                        Text(translationService?.resolve(key: ChatTranslationKeys.GALLERY_DOCS, module: ChatTranslationKeys.MODULE).value ?? "Docs").tag(2)
+                        Text(translationService.chatText(ChatTranslationKeys.GALLERY_MEDIA, fallback: "Media")).tag(0)
+                        Text(translationService.chatText(ChatTranslationKeys.GALLERY_LINKS, fallback: "Links")).tag(1)
+                        Text(translationService.chatText(ChatTranslationKeys.GALLERY_DOCS, fallback: "Docs")).tag(2)
                     }
                     .pickerStyle(.segmented)
                     .padding()

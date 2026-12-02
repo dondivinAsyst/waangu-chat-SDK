@@ -428,7 +428,8 @@ struct VideoCallView: View {
                     onOpenChat()
                 },
                 showsFlipCamera: showsLocalPrimaryFlipButton,
-                onFlipCamera: flipLocalCamera
+                onFlipCamera: flipLocalCamera,
+                translationService: translationService
             )
             .padding(.top, safeAreaInsets.top + 8)
 
@@ -510,7 +511,7 @@ struct VideoCallView: View {
     }
 
     private func t(_ key: String, args: [String] = []) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        translationService.chatText(key, args: args)
     }
 }
 

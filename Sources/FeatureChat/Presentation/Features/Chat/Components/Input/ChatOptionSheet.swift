@@ -170,7 +170,7 @@ struct ChatOptionSheet: View {
                        
                     }
                     .background(Color(.systemBackground))
-                    .clipShape(RoundedRectangle(cornerRadius: 16))
+                    .clipShape(RoundedRectangle(cornerRadius: AppCornerRadius.lg))
 
                     Spacer().frame(height: 12)
 
@@ -220,7 +220,7 @@ struct ChatOptionSheet: View {
                         }
                     }
                     .background(Color(.systemBackground))
-                    .clipShape(RoundedRectangle(cornerRadius: 16))
+                    .clipShape(RoundedRectangle(cornerRadius: AppCornerRadius.lg))
                 }
             }
 
@@ -244,15 +244,15 @@ struct ChatOptionSheet: View {
                    
                 }
                 .background(Color(.systemBackground))
-                .clipShape(RoundedRectangle(cornerRadius: 16))
+                .clipShape(RoundedRectangle(cornerRadius: AppCornerRadius.lg))
             }
 
     private func t(_ key: String, args: [String] = []) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        translationService.chatText(key, args: args)
     }
 
     private func common(_ key: String) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.COMMON_MODULE).value ?? key.capitalized
+        translationService.commonText(key)
     }
 }
 

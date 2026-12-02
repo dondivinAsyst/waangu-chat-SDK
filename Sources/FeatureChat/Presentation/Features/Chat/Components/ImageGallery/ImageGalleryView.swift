@@ -113,8 +113,7 @@ struct ImageGallery: View {
             $mediaViewerRequest,
             userName: userName,
             translate: { key, args in
-                chatRoomVM.translationService?
-                    .resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+                chatRoomVM.translationService.chatText(key, args: args)
             },
             onDelete: { item, onlyMe in
                 guard let message = contactVM.mediaMessages.first(where: { $0.codeMessage == item.id }) else { return }
@@ -176,7 +175,7 @@ struct ImageGallery: View {
                     HStack(spacing: 2) {
                         Image(systemName: "video.fill")
                         if let duration, duration > 0 {
-                            Text(String(format: "%d:%02d", Int(duration) / 60, Int(duration) % 60))
+                            Text(duration.clockDuration)
                         }
                     }
                     .font(.system(size: 10, weight: .bold))
@@ -228,7 +227,7 @@ struct ImageGallery: View {
                             .foregroundStyle(ChatColors.primary)
                             .frame(width: 40, height: 40)
                             .background(Color(.systemGray6))
-                            .clipShape(RoundedRectangle(cornerRadius: 8))
+                            .clipShape(RoundedRectangle(cornerRadius: AppCornerRadius.sm))
 
                         VStack(alignment: .leading, spacing: 4) {
                             Text(msg.message.fileName ?? t(ChatTranslationKeys.GALLERY_DOCUMENT))
@@ -362,7 +361,7 @@ struct ImageGallery: View {
     }
 
     private func t(_ key: String, args: [String] = []) -> String {
-        chatRoomVM.translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        chatRoomVM.translationService.chatText(key, args: args)
     }
 }
 
@@ -382,9 +381,9 @@ private struct LinkRowView: View {
                     .resizable()
                     .aspectRatio(contentMode: .fill)
                     .frame(width: 56, height: 56)
-                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                    .clipShape(RoundedRectangle(cornerRadius: AppCornerRadius.sm))
             } else {
-                RoundedRectangle(cornerRadius: 8)
+                RoundedRectangle(cornerRadius: AppCornerRadius.sm)
                     .fill(Color(.systemGray5))
                     .frame(width: 56, height: 56)
                     .overlay {

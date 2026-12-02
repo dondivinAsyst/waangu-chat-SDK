@@ -32,9 +32,9 @@ struct AutoMessagesView: View {
                 BusinessRowsCard {
                     HStack(spacing: 12) {
                         VStack(alignment: .leading, spacing: 1) {
-                            Text(BusinessStrings.hoursActive).font(.system(size: 16)).foregroundStyle(ChatColors.primaryText)
+                            Text(BusinessStrings.hoursActive).font(.appCallout).foregroundStyle(ChatColors.primaryText)
                             Text(viewModel.isActive ? BusinessStrings.hoursOn : BusinessStrings.hoursOff)
-                                .font(.system(size: 13)).foregroundStyle(ChatColors.secondaryText)
+                                .font(.appFootnote).foregroundStyle(ChatColors.secondaryText)
                                 .contentTransition(.opacity)
                         }
                         Spacer()
@@ -131,7 +131,7 @@ struct AutoMessagesView: View {
                         .foregroundStyle(result.isWelcome ? ChatColors.primary : AppColors.statusWarning)
                 }
                 Text(result.text.isEmpty ? BusinessStrings.notSet : result.text)
-                    .font(.system(size: 15))
+                    .font(.appSubheadline)
                     .foregroundStyle(ChatColors.primaryText.opacity(0.8))
             }
             .id("\(moment)")
@@ -152,7 +152,7 @@ private struct DaysSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(BusinessStrings.workingDays).font(.system(size: 20, weight: .semibold)).padding(.horizontal, 4).padding(.bottom, 14)
+            Text(BusinessStrings.workingDays).font(.appTitle3).padding(.horizontal, 4).padding(.bottom, 14)
             BusinessWrapLayout(spacing: 8) {
                 ForEach(AutoMessagesViewModel.dayCodes, id: \.self) { code in
                     BusinessChip(title: BusinessStrings.dayShort(code), isOn: selected.contains(code)) {
@@ -177,14 +177,14 @@ private struct HolidaysSheet: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                Text(BusinessStrings.holidaysTitle).font(.system(size: 20, weight: .semibold)).padding(.horizontal, 4).padding(.bottom, 14)
+                Text(BusinessStrings.holidaysTitle).font(.appTitle3).padding(.horizontal, 4).padding(.bottom, 14)
                 VStack(spacing: 0) {
                     if viewModel.holidays.isEmpty { BusinessEmptyText(text: BusinessStrings.noHolidays) }
                     ForEach(Array(viewModel.holidays.enumerated()), id: \.element.id) { index, holiday in
                         if index > 0 { BusinessDivider() }
                         HStack {
                             VStack(alignment: .leading, spacing: 1) {
-                                Text(holiday.name).font(.system(size: 16)).foregroundStyle(ChatColors.primaryText)
+                                Text(holiday.name).font(.appCallout).foregroundStyle(ChatColors.primaryText)
                                 Text(holiday.date).font(.system(size: 13).monospacedDigit()).foregroundStyle(ChatColors.secondaryText)
                             }
                             Spacer()
@@ -199,7 +199,7 @@ private struct HolidaysSheet: View {
                         .transition(.opacity.combined(with: .scale(scale: 0.96)))
                     }
                 }
-                .background(ChatColors.cardBackground, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .background(ChatColors.cardBackground, in: RoundedRectangle(cornerRadius: AppCornerRadius.xl, style: .continuous))
                 .animation(.businessEase(0.35), value: viewModel.holidays.map(\.id))
 
                 BusinessFieldLabel(text: BusinessStrings.addHoliday)
@@ -208,7 +208,7 @@ private struct HolidaysSheet: View {
                     .padding(.horizontal, 12)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .frame(height: 50)
-                    .background(ChatColors.cardBackground, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .background(ChatColors.cardBackground, in: RoundedRectangle(cornerRadius: AppCornerRadius.lg, style: .continuous))
                 BusinessTextField(placeholder: BusinessStrings.holidayName, text: $name).padding(.top, 8)
                 BusinessPrimaryButton(title: BusinessStrings.addHoliday, icon: "plus", isWorking: viewModel.isSaving) {
                     Task {
@@ -234,7 +234,7 @@ struct MessageSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(title).font(.system(size: 20, weight: .semibold)).padding(.horizontal, 4).padding(.bottom, 14)
+            Text(title).font(.appTitle3).padding(.horizontal, 4).padding(.bottom, 14)
             BusinessTextField(placeholder: title, text: $text, multiline: true)
             BusinessPrimaryButton(title: BusinessStrings.save, icon: "checkmark") { onSave(text) }
                 .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)

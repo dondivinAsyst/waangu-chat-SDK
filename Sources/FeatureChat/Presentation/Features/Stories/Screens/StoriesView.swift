@@ -157,7 +157,7 @@ struct StoriesView: View {
                                             if lastStatus?.type == .text {
                                                 TextStatusViewComponent(
                                                     text: lastStatus?.content ?? "",
-                                                    backgroundColor: Color(hex:lastStatus?.background ?? "#00000"),
+                                                    backgroundColor: Color(hex:lastStatus?.background ?? "#000000"),
                                                     width: 100,
                                                     height: 170,
                                                     cornerRadius: 16
@@ -172,7 +172,7 @@ struct StoriesView: View {
                                                     isImageDataUrl: preview.isImageDataUrl,
                                                     width: 100,
                                                     height: 170,
-                                                    cornerRadius: 16,
+                                                    cornerRadius: AppCornerRadius.lg,
                                                     isFromDisk: preview.usesDisk,
                                                     imageFromDisk: preview.diskImage,
                                                     zoomIn: 3
@@ -206,8 +206,8 @@ struct StoriesView: View {
                                         }
                                         .frame(width: 100, height: 170)
                                         .background(.red.opacity(0.5))
-                                        .clipShape(RoundedRectangle(cornerRadius: 16))
-                                        .contentShape(RoundedRectangle(cornerRadius: 16))
+                                        .clipShape(RoundedRectangle(cornerRadius: AppCornerRadius.lg))
+                                        .contentShape(RoundedRectangle(cornerRadius: AppCornerRadius.lg))
                                         .onTapGesture {
                                             statusStore.openMyStatusList(coord: navigationCoordinator)
                                         }
@@ -236,8 +236,8 @@ struct StoriesView: View {
                                         .frame(width: 100, height: 170)
                                         // A soft card like the others in the strip, not a thick blue frame.
                                         .background(Color(.secondarySystemBackground),
-                                                    in: RoundedRectangle(cornerRadius: 16))
-                                        .contentShape(RoundedRectangle(cornerRadius: 16))
+                                                    in: RoundedRectangle(cornerRadius: AppCornerRadius.lg))
+                                        .contentShape(RoundedRectangle(cornerRadius: AppCornerRadius.lg))
                                         .onTapGesture {
                                             statusStore.openMyStatusList(coord: navigationCoordinator)
                                         }
@@ -290,8 +290,8 @@ struct StoriesView: View {
                                             .allowsHitTesting(false)
                                         }
                                         .frame(width: 100, height: 170)
-                                        .clipShape(RoundedRectangle(cornerRadius: 16))
-                                        .contentShape(RoundedRectangle(cornerRadius: 16))
+                                        .clipShape(RoundedRectangle(cornerRadius: AppCornerRadius.lg))
+                                        .contentShape(RoundedRectangle(cornerRadius: AppCornerRadius.lg))
                                         .transition(
                                             .asymmetric(
                                                 insertion: .opacity
@@ -632,7 +632,7 @@ struct ContactStatusPreviewer:View {
                 if lastItem.type == .text {
                     TextStatusViewComponent(
                         text: lastItem.content ?? "",
-                        backgroundColor: Color(hex: lastItem.background ?? "#00000"),
+                        backgroundColor: Color(hex: lastItem.background ?? "#000000"),
                         width: 100,
                         height: 170,
                         cornerRadius: 16
@@ -647,7 +647,7 @@ struct ContactStatusPreviewer:View {
                         isImageDataUrl: preview.isImageDataUrl,
                         width: 100,
                         height: 170,
-                        cornerRadius: 16,
+                        cornerRadius: AppCornerRadius.lg,
                         name: story?.userName ?? "user",
                         isFromDisk: preview.usesDisk,
                         imageFromDisk: preview.diskImage,
@@ -775,7 +775,7 @@ extension StoriesView {
     }
 
     private func t(_ key: String, args: [String] = []) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        translationService.chatText(key, args: args)
     }
 
     /// What the user was heading for when the explainer got in the way.

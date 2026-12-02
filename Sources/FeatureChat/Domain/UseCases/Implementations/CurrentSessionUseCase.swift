@@ -13,9 +13,12 @@ import WaanguCoreKit
 /// DEPRECATED: Use AppSettings directly for new code
 public final class CurrentSessionUseCase: CurrentSessionUseCaseProtocol {
     private var appSettings: any AppSettingsProtocol
+    /// Where chat login saved the session id: the keychain. Read to restore a saved session.
+    private let chatTokens: (any ChatTokenManagerProtocol)?
 
-    public init(appSettings: any AppSettingsProtocol) {
+    public init(appSettings: any AppSettingsProtocol, chatTokens: (any ChatTokenManagerProtocol)? = nil) {
         self.appSettings = appSettings
+        self.chatTokens = chatTokens
     }
 
     public func saveAuthenticatedSession(_ authInfo: AuthSessionInfo) async throws -> CurrentSession {
@@ -28,7 +31,6 @@ public final class CurrentSessionUseCase: CurrentSessionUseCaseProtocol {
         appSettings.currentUserOrganisationId = authInfo.organisationId
         appSettings.currentUserCountry = authInfo.country.isEmpty ? nil : authInfo.country
         appSettings.currentUserType = authInfo.typeUser
-        appSettings.chatSessionID = authInfo.sessionId
         appSettings.chatSessionExpireDate = authInfo.expiresAt
         appSettings.lastLoginDate = Date()
         appSettings.isAuthenticated = true
@@ -55,18 +57,20 @@ public final class CurrentSessionUseCase: CurrentSessionUseCaseProtocol {
 
     public func loadCurrentSession() async throws -> CurrentSession? {
         // Check AppSettings for session data
+        // The session id comes from the keychain, the only place it is stored.
+        let sessionId = (try? await chatTokens?.getAccessToken()) ?? ""
         guard appSettings.isAuthenticated,
               let userId = appSettings.currentUserId,
               !userId.isEmpty,
-              !appSettings.chatSessionID.isEmpty else {
-            debugLog("No valid session found in AppSettings (session empty: \(appSettings.chatSessionID.isEmpty))")
+              !sessionId.isEmpty else {
+            debugLog("No valid session found (session empty: \(sessionId.isEmpty))")
             return nil
         }
 
         // Build CurrentSession from AppSettings data
         let session = CurrentSession(
             redirectUrl: "",  // Not persisted in AppSettings
-            sessionId: appSettings.chatSessionID,
+            sessionId: sessionId,
             appId: "",       // Not persisted in AppSettings
             userId: userId,
             email: "",       // Not persisted in AppSettings

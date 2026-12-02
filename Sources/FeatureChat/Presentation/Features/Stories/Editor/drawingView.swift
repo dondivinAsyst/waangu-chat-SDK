@@ -8,6 +8,27 @@ struct Line :Hashable {
     var lineWidth: CGFloat
 }
 
+/// The one renderer for strokes on screen. Round caps match the exported image and
+/// make a single tap leave a visible dot.
+struct StrokeCanvas: View {
+    let lines: [Line]
+    let currentLine: Line?
+
+    var body: some View {
+        Canvas { context, _ in
+            for line in lines + [currentLine].compactMap({ $0 }) {
+                var path = Path()
+                path.addLines(line.points.count == 1 ? line.points + line.points : line.points)
+                context.stroke(
+                    path,
+                    with: .color(line.color),
+                    style: StrokeStyle(lineWidth: line.lineWidth, lineCap: .round, lineJoin: .round)
+                )
+            }
+        }
+    }
+}
+
 struct DrawingView: View {
     @Binding var lines: [Line]
     @Binding  var currentLine: Line?
@@ -72,27 +93,8 @@ struct DrawingView: View {
 //                .aspectRatio(contentMode: .fit)
             VStack{
                 // Drawing Canvas
-                Canvas { context, size in
-                    for line in lines {
-                        var path = Path()
-                        path.addLines(line.points)
-                        context.stroke(
-                            path,
-                            with: .color(line.color),
-                            lineWidth: line.lineWidth
-                        )
-                    }
-                    
-                    if let currentLine = currentLine {
-                        var path = Path()
-                        path.addLines(currentLine.points)
-                        context.stroke(
-                            path,
-                            with: .color(currentLine.color),
-                            lineWidth: currentLine.lineWidth
-                        )
-                    }
-                }
+                StrokeCanvas(lines: lines, currentLine: currentLine)
+                .contentShape(Rectangle())
                 .gesture(
                     DragGesture(minimumDistance: 0)
                         .onChanged { value in
@@ -106,7 +108,9 @@ struct DrawingView: View {
 //                            }
                         }
                         .onEnded { _ in
-                            if let line = currentLine {
+                            if var line = currentLine {
+                                // Two points, so a tap is a dot in every renderer.
+                                if line.points.count == 1 { line.points += line.points }
                                 lines.append(line)
                                 currentLine = nil
                             }
@@ -259,7 +263,7 @@ struct DrawingView: View {
     }
 
     private func t(_ key: String, args: [String] = []) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        translationService.chatText(key, args: args)
     }
 }
 

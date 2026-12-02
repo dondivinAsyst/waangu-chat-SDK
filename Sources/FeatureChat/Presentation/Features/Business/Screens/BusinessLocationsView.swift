@@ -98,7 +98,7 @@ struct BusinessLocationsView: View {
                     .foregroundStyle(ChatColors.primaryText)
                 if !location.addressLine.isEmpty {
                     Text(location.addressLine)
-                        .font(.system(size: 13))
+                        .font(.appFootnote)
                         .foregroundStyle(ChatColors.secondaryText)
                 }
                 Text(BusinessStrings.todayHours(HoursText.today(location.hours)))
@@ -219,7 +219,7 @@ private struct LocationSheet: View {
                     .buttonStyle(ScaleButtonStyle())
                 }
             }
-            .background(ChatColors.cardBackground, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .background(ChatColors.cardBackground, in: RoundedRectangle(cornerRadius: AppCornerRadius.xl, style: .continuous))
             BusinessButtonPair(
                 secondary: BusinessSecondaryButton(title: BusinessStrings.close, action: onClose),
                 primary: BusinessPrimaryButton(title: BusinessStrings.nameAndAddress, icon: "pencil") { step = .edit })
@@ -254,7 +254,7 @@ private struct LocationSheet: View {
                 }
                 if slots.isEmpty {
                     Text(BusinessStrings.closedThisDay)
-                        .font(.system(size: 15))
+                        .font(.appSubheadline)
                         .foregroundStyle(ChatColors.secondaryText)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, 16)
@@ -273,7 +273,7 @@ private struct LocationSheet: View {
                 .buttonStyle(ScaleButtonStyle())
             }
             .padding(.vertical, 4)
-            .background(ChatColors.cardBackground, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .background(ChatColors.cardBackground, in: RoundedRectangle(cornerRadius: AppCornerRadius.xl, style: .continuous))
             .animation(.businessEase(0.35), value: slots.map(\.id))
             if let message = hours.errorMessage {
                 Label(message, systemImage: "exclamationmark.circle")
@@ -316,7 +316,7 @@ private struct LocationSheet: View {
 
     private func title(_ title: String, _ subtitle: String) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(title).font(.system(size: 20, weight: .semibold)).foregroundStyle(ChatColors.primaryText)
+            Text(title).font(.appTitle3).foregroundStyle(ChatColors.primaryText)
             if !subtitle.isEmpty {
                 Text(subtitle).font(.system(size: 14)).foregroundStyle(ChatColors.secondaryText)
             }
@@ -343,7 +343,7 @@ private struct LocationForm: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(location == nil ? BusinessStrings.addLocation : BusinessStrings.editLocation)
-                .font(.system(size: 20, weight: .semibold))
+                .font(.appTitle3)
                 .padding(.horizontal, 4)
             BusinessFieldLabel(text: BusinessStrings.nameLabel)
             BusinessTextField(placeholder: BusinessStrings.locationNamePlaceholder, text: $name)

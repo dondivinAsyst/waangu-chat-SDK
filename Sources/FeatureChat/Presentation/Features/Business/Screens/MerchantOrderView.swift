@@ -33,7 +33,7 @@ struct MerchantOrderView: View {
                     trackCard.businessRise(1)
                     linesCard(request).padding(.top, 12).businessRise(2)
                     Text(BusinessStrings.pickupCodeNeverShown)
-                        .font(.system(size: 13))
+                        .font(.appFootnote)
                         .foregroundStyle(ChatColors.secondaryText)
                         .padding(.horizontal, 32)
                         .padding(.top, 10)
@@ -165,7 +165,7 @@ struct MerchantOrderView: View {
                     Image(systemName: "shippingbox")
                         .foregroundStyle(ChatColors.primary)
                         .frame(width: 48, height: 48)
-                        .background(ChatColors.primary.opacity(0.14), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .background(ChatColors.primary.opacity(0.14), in: RoundedRectangle(cornerRadius: AppCornerRadius.md, style: .continuous))
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 0) {
                         Text(line.title.isEmpty ? line.productRef : line.title)
@@ -232,7 +232,7 @@ struct MerchantOrderView: View {
     }
 
     private static func time(_ iso: String?) -> String? {
-        guard let iso, let date = ISO8601DateFormatter().date(from: iso) else { return nil }
+        guard let date = LenientISO8601.date(from: iso) else { return nil }
         return date.formatted(date: .omitted, time: .shortened)
     }
 }

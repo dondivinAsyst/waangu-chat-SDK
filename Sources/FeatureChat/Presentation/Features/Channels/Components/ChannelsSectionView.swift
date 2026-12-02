@@ -107,29 +107,9 @@ struct ChannelsSectionView: View {
     /// The list could not be read: say so where the list would be, with a way
     /// to try again — not a modal over the whole tab.
     private func loadErrorRow(_ message: String) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: "exclamationmark.icloud")
-                .font(.system(size: 20))
-                .foregroundStyle(.secondary)
-                .accessibilityHidden(true)
-
-            Text(message)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-
-            Spacer(minLength: 8)
-
-            Button(common("retry")) {
-                Task { await viewModel.load() }
-            }
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(ChatColors.primary)
-            .buttonStyle(.borderless)
+        ChannelLoadErrorRow(message: message, translationService: viewModel.translationService) {
+            Task { await viewModel.load() }
         }
-        .padding(.horizontal)
-        .padding(.vertical, 12)
-        .transition(.opacity)
     }
 
     @ViewBuilder
@@ -177,12 +157,11 @@ struct ChannelsSectionView: View {
     }
 
     private func t(_ key: String, args: [String] = []) -> String {
-        viewModel.translationService?
-            .resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        viewModel.translationService.chatText(key, args: args)
     }
 
     /// Shared strings live in the common module, not the chat one.
     private func common(_ key: String) -> String {
-        viewModel.translationService?.resolve(key: key, module: ChatTranslationKeys.COMMON_MODULE).value ?? key.capitalized
+        viewModel.translationService.commonText(key)
     }
 }

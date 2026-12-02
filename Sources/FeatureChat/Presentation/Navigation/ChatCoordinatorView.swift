@@ -287,7 +287,8 @@ public struct ChatCoordinatorView: View {
             ChannelJoinPreviewSheet(
                 viewModel: ChannelJoinViewModel(
                     inviteCode: invite.inviteCode,
-                    channelUseCases: coordinator.feature.channelUseCases
+                    channelUseCases: coordinator.feature.channelUseCases,
+                    translationService: coordinator.feature.translationService
                 )
             )
         }
@@ -370,9 +371,7 @@ public struct ChatCoordinatorView: View {
         case .chats: ChatTranslationKeys.CHAT_LIST_TITLE
         case .settings: ChatTranslationKeys.SETTINGS_TITLE
         }
-        return coordinator.feature.translationService?
-            .resolve(key: key, module: ChatTranslationKeys.MODULE)
-            .value ?? tab.rawValue.capitalized
+        return coordinator.feature.translationService.chatText(key, fallback: tab.rawValue.capitalized)
     }
 }
 

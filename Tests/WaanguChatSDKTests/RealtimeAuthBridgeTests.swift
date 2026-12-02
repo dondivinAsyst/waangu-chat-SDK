@@ -95,7 +95,7 @@ final class RealtimeAuthBridgeTests: XCTestCase {
 
     // MARK: MQTT username
 
-    func test_theMqttUsername_isChatDashTheHostUserId() async throws {
+    func test_theMqttUsername_isTheHostUserId() async throws {
         let bridge = RealtimeAuthBridge(
             tokenManager: ScriptedChatTokens(accessValid: true, refreshValid: true, token: "t"),
             eventBus: EventBus.shared,
@@ -103,34 +103,114 @@ final class RealtimeAuthBridgeTests: XCTestCase {
 
         let credentials = try await bridge.realtimeClientNeedsToken()
 
-        XCTAssertEqual(credentials.userId, "chat-611768bb8b70e0c342bedd7b")
+        XCTAssertEqual(credentials.userId, "611768bb8b70e0c342bedd7b")
         XCTAssertEqual(credentials.token, "t", "the token stays the password")
     }
 
     func test_noHostUserId_givesNoMqttUsername() {
         XCTAssertNil(RealtimeAuthBridge.mqttUsername(for: nil))
         XCTAssertNil(RealtimeAuthBridge.mqttUsername(for: "  "))
-        XCTAssertEqual(RealtimeAuthBridge.mqttUsername(for: " 42 "), "chat-42")
+        XCTAssertEqual(RealtimeAuthBridge.mqttUsername(for: " 42 "), "42")
     }
 
     func test_refreshesNinetySecondsBeforeExpiry() {
         XCTAssertEqual(bridge(accessValid: true, refreshValid: true, token: "t").tokenRefreshThreshold, 90)
     }
 
-    // MARK: The host's token is the password
+    // MARK: The chat session id is the password
 
-    func test_thePassword_isTheHostToken_thatChatLoginSendsAsBearer() async throws {
-        let hostToken = jwt(exp: 1_900_000_000)
+    func test_thePassword_isTheChatSessionId_thatChatLoginReturns() async throws {
         let bridge = RealtimeAuthBridge(
-            tokenManager: ScriptedChatTokens(accessValid: true, refreshValid: true, token: hostToken),
+            tokenManager: ScriptedChatTokens(accessValid: true, refreshValid: true, token: "session-123"),
             eventBus: EventBus.shared,
             userId: "42")
 
         let credentials = try await bridge.realtimeClientNeedsToken()
 
-        XCTAssertEqual(credentials.token, hostToken)
-        XCTAssertEqual(credentials.userId, "chat-42")
-        XCTAssertEqual(credentials.expiresAt, Date(timeIntervalSince1970: 1_900_000_000),
-                       "a JWT host token gives the early refresh its expiry")
+        XCTAssertEqual(credentials.token, "session-123")
+        XCTAssertEqual(credentials.userId, "42")
+        XCTAssertNil(credentials.expiresAt, "a session id is not a JWT: its expiry is unknown")
+    }
+
+    // MARK: The session's saved expiry
+
+    func test_aSessionId_takesItsExpiry_fromTheDateSavedAtChatLogin() async throws {
+        let saved = Date(timeIntervalSince1970: 1_900_000_000)
+        let bridge = RealtimeAuthBridge(
+            tokenManager: ScriptedChatTokens(accessValid: true, refreshValid: true, token: "session-123"),
+            eventBus: EventBus.shared,
+            sessionExpiry: { saved })
+
+        let credentials = try await bridge.realtimeClientNeedsToken()
+
+        XCTAssertEqual(credentials.expiresAt, saved, "MQTT refreshes 90s before this date")
+    }
+
+    func test_aJWT_keepsItsOwnExpiry_overTheSavedDate() async throws {
+        let bridge = RealtimeAuthBridge(
+            tokenManager: ScriptedChatTokens(accessValid: true, refreshValid: true, token: jwt(exp: 1_900_000_000)),
+            eventBus: EventBus.shared,
+            sessionExpiry: { Date(timeIntervalSince1970: 1) })
+
+        let credentials = try await bridge.realtimeClientNeedsToken()
+
+        XCTAssertEqual(credentials.expiresAt, Date(timeIntervalSince1970: 1_900_000_000))
+    }
+
+    // MARK: An expired chat session logs in again
+
+    func test_anExpiredSession_logsInToChatAgain_andUsesTheNewSessionId() async throws {
+        let logins = LoginCounter()
+        let bridge = RealtimeAuthBridge(
+            tokenManager: ScriptedChatTokens(accessValid: false, refreshValid: false, token: "new-session"),
+            eventBus: EventBus.shared,
+            userId: "42",
+            reauthenticate: { await logins.loggedIn() })
+
+        let credentials = try await bridge.realtimeClientNeedsToken()
+
+        XCTAssertEqual(credentials.token, "new-session")
+        let count = await logins.count
+        XCTAssertEqual(count, 1)
+    }
+
+    func test_aValidSession_doesNotLogInAgain() async throws {
+        let logins = LoginCounter()
+        let bridge = RealtimeAuthBridge(
+            tokenManager: ScriptedChatTokens(accessValid: true, refreshValid: true, token: "session"),
+            eventBus: EventBus.shared,
+            reauthenticate: { await logins.loggedIn() })
+
+        _ = try await bridge.realtimeClientNeedsToken()
+
+        let count = await logins.count
+        XCTAssertEqual(count, 0)
+    }
+
+    func test_aFailedChatLogin_failsAsAnExpiredSession() async {
+        let bridge = RealtimeAuthBridge(
+            tokenManager: ScriptedChatTokens(accessValid: false, refreshValid: false, token: "stale"),
+            eventBus: EventBus.shared,
+            reauthenticate: { false })
+        do {
+            _ = try await bridge.realtimeClientNeedsToken()
+            XCTFail("a failed chat login must not connect")
+        } catch let error as RealtimeError {
+            guard case .authenticationFailed(let reason) = error else {
+                return XCTFail("wrong error: \(error)")
+            }
+            XCTAssertTrue(reason.contains("session expired"), reason)
+        } catch {
+            XCTFail("wrong error type: \(error)")
+        }
+    }
+}
+
+/// Counts chat logins and reports each one as successful.
+private actor LoginCounter {
+    private(set) var count = 0
+    func loggedIn() -> Bool {
+        count += 1
+        return true
     }
 }

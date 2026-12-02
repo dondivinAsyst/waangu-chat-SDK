@@ -107,10 +107,10 @@ struct CommunityPreviewStack: View {
     }
 
     private var cardShape: some View {
-        RoundedRectangle(cornerRadius: 20, style: .continuous)
+        RoundedRectangle(cornerRadius: AppCornerRadius.xl, style: .continuous)
             .fill(Color(UIColor.secondarySystemGroupedBackground))
             .overlay(
-                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                RoundedRectangle(cornerRadius: AppCornerRadius.xl, style: .continuous)
                     .strokeBorder(Color(UIColor.separator).opacity(0.4), lineWidth: 0.5)
             )
     }

@@ -88,7 +88,7 @@ struct ArchiveChatList: View {
             onDeleteLocally: { viewModel.confirmPostLeaveDeleteLocally() }
         )
         .alert(
-            viewModel.translationService?.resolve(key: ChatTranslationKeys.CHAT_LIST_DELETION_FAILED, module: ChatTranslationKeys.MODULE).value ?? "Deletion Failed",
+            viewModel.translationService.chatText(ChatTranslationKeys.CHAT_LIST_DELETION_FAILED, fallback: "Deletion Failed"),
             isPresented: Binding(
                 get: { viewModel.deletionErrorMessage != nil },
                 set: { if !$0 { viewModel.deletionErrorMessage = nil } }
@@ -132,13 +132,13 @@ struct ArchiveChatList: View {
             }
                 
             ToolbarItem(placement: .principal) {
-                Text(viewModel.translationService?.resolve(key: ChatTranslationKeys.ARCHIVED_LABEL, module: ChatTranslationKeys.MODULE).value ?? "Archived")
+                Text(viewModel.translationService.chatText(ChatTranslationKeys.ARCHIVED_LABEL, fallback: "Archived"))
                     .font(.headline)
             }
             
             ToolbarItem(placement: .topBarTrailing) {
             
-                Button(viewModel.translationService?.resolve(key: ChatTranslationKeys.ARCHIVE_EDIT, module: ChatTranslationKeys.MODULE).value ?? "Edit"){
+                Button(viewModel.translationService.chatText(ChatTranslationKeys.ARCHIVE_EDIT, fallback: "Edit")){
                     
                 }
             }

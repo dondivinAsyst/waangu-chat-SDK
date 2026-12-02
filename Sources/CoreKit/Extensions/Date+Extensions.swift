@@ -8,20 +8,9 @@
 import Foundation
 
 public extension Date {
+    /// Same stamp as a chat-list row: see `ChatTimeFormatting.rowTime`.
     var dayOrTimeRepresentation: String {
-        let calendar = Calendar.current
-        let dateFormatter = DateFormatter()
-        
-        if calendar.isDateInToday(self) {
-            dateFormatter.dateFormat = "h:mm a"
-            let formattedDate = dateFormatter.string(from: self)
-            return formattedDate
-        } else if calendar.isDateInYesterday(self) {
-            return "Yesterday"
-        } else {
-            dateFormatter.dateFormat = "dd/MM/yyyy"
-            return dateFormatter.string(from: self)
-        }
+        ChatTimeFormatting.rowTime(self)
     }
     
     var formatToTime: String {

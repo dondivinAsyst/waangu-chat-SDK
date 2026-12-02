@@ -1,6 +1,7 @@
 import SwiftUI
 import UIKit
 import WaanguCoreKit
+import WaanguSharedUI
 
 // MARK: - Camera View for Photos
 struct CameraView1: UIViewControllerRepresentable {
@@ -85,19 +86,6 @@ struct VideoRecorderView: UIViewControllerRepresentable {
     }
 }
 
-// MARK: - Capture Mode Enum (Only Photo & Video)
-enum CaptureMode: String, CaseIterable {
-    case photo = "PHOTO"
-    case video = "VIDEO"
-    
-    var icon: String {
-        switch self {
-        case .photo: return "camera.fill"
-        case .video: return "video.fill"
-        }
-    }
-}
-
 // MARK: - Simple Tab Menu
 struct CameraTabMenu: View {
     @Binding var selectedMode: CaptureMode
@@ -143,12 +131,7 @@ struct CameraTabMenu: View {
     }
 
     private func title(for mode: CaptureMode) -> String {
-        switch mode {
-        case .photo:
-            return translationService?.resolve(key: ChatTranslationKeys.STORIES_PHOTO_LABEL, module: ChatTranslationKeys.MODULE).value ?? "PHOTO"
-        case .video:
-            return translationService?.resolve(key: ChatTranslationKeys.STORIES_VIDEO_LABEL, module: ChatTranslationKeys.MODULE).value ?? "VIDEO"
-        }
+        mode.title(using: translationService)
     }
 }
 
@@ -236,7 +219,7 @@ struct CameraTabView: View {
                     .resizable()
                     .scaledToFit()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .cornerRadius(12)
+                    .cornerRadius(AppCornerRadius.md)
                     .padding()
             } else {
                 VStack(spacing: 20) {
@@ -245,7 +228,7 @@ struct CameraTabView: View {
                         .foregroundColor(.white.opacity(0.3))
                     
                     Text(t(ChatTranslationKeys.STORIES_NO_PHOTO_CAPTURED))
-                        .font(.system(size: 16))
+                        .font(.appCallout)
                         .foregroundColor(.white.opacity(0.6))
                 }
             }
@@ -263,11 +246,11 @@ struct CameraTabView: View {
                         .foregroundColor(ChatColors.primary)
                     
                     Text(t(ChatTranslationKeys.STORIES_VIDEO_RECORDED))
-                        .font(.system(size: 16))
+                        .font(.appCallout)
                         .foregroundColor(.white.opacity(0.8))
                     
                     Text(url.lastPathComponent)
-                        .font(.system(size: 12))
+                        .font(.appCaption1)
                         .foregroundColor(.white.opacity(0.6))
                 }
             } else {
@@ -277,7 +260,7 @@ struct CameraTabView: View {
                         .foregroundColor(.white.opacity(0.3))
                     
                     Text(t(ChatTranslationKeys.STORIES_NO_VIDEO_RECORDED))
-                        .font(.system(size: 16))
+                        .font(.appCallout)
                         .foregroundColor(.white.opacity(0.6))
                 }
             }
@@ -290,7 +273,7 @@ struct CameraTabView: View {
     }
 
     private func t(_ key: String, args: [String] = []) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        translationService.chatText(key, args: args)
     }
 }
 

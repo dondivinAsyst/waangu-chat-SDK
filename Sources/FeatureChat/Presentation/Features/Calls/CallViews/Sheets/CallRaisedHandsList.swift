@@ -1,4 +1,5 @@
 import SwiftUI
+import WaanguSharedUI
 
 /// One person in the speaking queue.
 struct CallRaisedHandsEntry: Identifiable {
@@ -29,7 +30,7 @@ struct CallRaisedHandsList: View {
                         .frame(width: 20)
 
                     Text(entry.name)
-                        .font(.system(size: 15))
+                        .font(.appSubheadline)
                         .foregroundStyle(CallTheme.Palette.primaryText)
                         .lineLimit(1)
 

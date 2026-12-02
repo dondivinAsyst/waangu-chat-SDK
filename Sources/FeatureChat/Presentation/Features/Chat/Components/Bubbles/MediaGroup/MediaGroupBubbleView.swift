@@ -8,6 +8,7 @@
 
 import SwiftUI
 import AVFoundation
+import WaanguSharedUI
 
 
 // MARK: - Media Grid View (WhatsApp Style)
@@ -174,11 +175,11 @@ struct MediaGridBubbleView: View {
         }
         .frame(maxWidth: maxWidth)
         .background(firstMessage?.backgroundColor ?? ChatBubbleStyle.background(for: direction))
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: AppCornerRadius.lg, style: .continuous))
         .applyStrokeOnBubbleView()
         .applyTailView(direction)
         .shadow(color: Color(.systemGray3).opacity(0.1), radius: 5, x: 0, y: 20)
-        .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .contentShape(RoundedRectangle(cornerRadius: AppCornerRadius.lg, style: .continuous))
         .overlay {
             ZStack {
                 // One control for the whole batch — never one per tile. It used to
@@ -397,7 +398,7 @@ struct MediaGridBubbleView: View {
                         HStack(spacing: 3) {
                             Image(systemName: "video.fill")
                             if let d = message.message.videoDuration, d > 0 {
-                                Text(String(format: "%d:%02d", Int(d) / 60, Int(d) % 60))
+                                Text(d.clockDuration)
                             }
                         }
                         .font(.caption2).bold()

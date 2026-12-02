@@ -38,7 +38,7 @@ struct ChannelRow: View {
             
             VStack(alignment: .leading, spacing: 4) {
                 Text(name)
-                    .font(.system(size: 17, weight: .semibold))
+                    .font(.appHeadline)
                     .foregroundColor(Color.primary)
                 
                 HStack(spacing: 4) {
@@ -47,7 +47,7 @@ struct ChannelRow: View {
                         .foregroundColor(AppColors.background.opacity(0.3))
                     
                     Text(message)
-                        .font(.system(size: 15))
+                        .font(.appSubheadline)
                         .foregroundColor(AppColors.background.opacity(0.3))
                         .lineLimit(1)
                 }

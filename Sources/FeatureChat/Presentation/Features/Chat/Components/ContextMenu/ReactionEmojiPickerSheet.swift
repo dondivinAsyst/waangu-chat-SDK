@@ -63,7 +63,7 @@ struct ReactionEmojiPickerSheet: View {
                 .foregroundStyle(.secondary)
 
             TextField(searchPlaceholder, text: $searchText)
-                .font(.system(size: 16))
+                .font(.appCallout)
 
             if !searchText.isEmpty {
                 Button {
@@ -83,9 +83,7 @@ struct ReactionEmojiPickerSheet: View {
     }
 
     private var searchPlaceholder: String {
-        translationService?
-            .resolve(key: ChatTranslationKeys.STORIES_SEARCH, module: ChatTranslationKeys.MODULE)
-            .value ?? "Search"
+        translationService.chatText(ChatTranslationKeys.STORIES_SEARCH, fallback: "Search")
     }
 
     private var emojiScroll: some View {

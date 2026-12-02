@@ -1,5 +1,6 @@
 import SwiftUI
 import WaanguCoreKit
+import WaanguSharedUI
 
 // MARK: - Models
 struct Contact: Identifiable, Hashable {
@@ -46,7 +47,7 @@ struct StatusPrivacyView: View {
     
     var body: some View {
         ZStack {
-            Color(red: 0.07, green: 0.09, blue: 0.08)
+            AppColors.background
                 .ignoresSafeArea()
             
             VStack(spacing: 0) {
@@ -114,7 +115,7 @@ struct StatusPrivacyView: View {
                 // Allow Sharing Section
                      VStack(spacing: 0) {
                          Rectangle()
-                             .fill(Color(red: 0.12, green: 0.14, blue: 0.13))
+                             .fill(AppColors.cardBackground)
                              .frame(height: 12)
                          
                          AllowSharingRow(isEnabled: $allowSharing, translationService: translationService)
@@ -139,10 +140,12 @@ struct StatusPrivacyView: View {
                 translationService: translationService
             )
         }
+        // Always-dark screen: the AppColors tokens resolve to their dark values here.
+        .environment(\.colorScheme, .dark)
     }
 
     private func t(_ key: String, args: [String] = []) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        translationService.chatText(key, args: args)
     }
 }
 
@@ -168,7 +171,7 @@ struct AllowSharingRow: View {
             
             VStack(alignment: .leading, spacing: 4) {
                 Text(t(ChatTranslationKeys.STORIES_ALLOW_SHARING))
-                    .font(.system(size: 17))
+                    .font(.appBody)
                     .foregroundColor(.white)
                 
                 Text(t(ChatTranslationKeys.STORIES_ALLOW_SHARING_DESC))
@@ -182,14 +185,14 @@ struct AllowSharingRow: View {
             // Toggle
             Toggle("", isOn: $isEnabled)
                            .labelsHidden()
-                           .tint(isEnabled ? ChatColors.primary : Color(red: 0.3, green: 0.3, blue: 0.3))
+                           .tint(isEnabled ? ChatColors.primary : AppColors.subtitleGray)
         }
         .padding(.horizontal, 24)
         .padding(.vertical, 12)
     }
 
     private func t(_ key: String, args: [String] = []) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        translationService.chatText(key, args: args)
     }
 }
 
@@ -240,7 +243,7 @@ struct PrivacyOptionRow: View {
                 
                 // Title
                 Text(title)
-                    .font(.system(size: 17))
+                    .font(.appBody)
                     .foregroundColor(.white)
                 
                 Spacer()
@@ -262,7 +265,7 @@ struct PrivacyOptionRow: View {
     }
 
     private func t(_ key: String, args: [String] = []) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        translationService.chatText(key, args: args)
     }
 }
 
@@ -302,7 +305,7 @@ struct ContactSelectionView: View {
         NavigationView {
             if #available(iOS 16.0, *) {
                 ZStack {
-                    Color(red: 0.07, green: 0.09, blue: 0.08)
+                    AppColors.background
                         .ignoresSafeArea()
                     
                     VStack(spacing: 0) {
@@ -323,7 +326,7 @@ struct ContactSelectionView: View {
                             }
                         }
                         .padding(10)
-                        .background(Color(red: 0.12, green: 0.14, blue: 0.13))
+                        .background(AppColors.cardBackground)
                         .cornerRadius(10)
                         .padding(.horizontal)
                         .padding(.vertical, 12)
@@ -362,7 +365,7 @@ struct ContactSelectionView: View {
                 .navigationTitle(mode == .include ? t(ChatTranslationKeys.STORIES_SHARE_WITH) : t(ChatTranslationKeys.STORIES_EXCLUDE_FROM))
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbarColorScheme(.dark, for: .navigationBar)
-                .toolbarBackground(Color(red: 0.07, green: 0.09, blue: 0.08), for: .navigationBar)
+                .toolbarBackground(AppColors.background, for: .navigationBar)
                 .toolbarBackground(.visible, for: .navigationBar)
                 .toolbar {
                     ToolbarItem(placement: .navigationBarLeading) {
@@ -383,6 +386,8 @@ struct ContactSelectionView: View {
                 // Fallback on earlier versions
             }
         }
+        // Always-dark screen: the AppColors tokens resolve to their dark values here.
+        .environment(\.colorScheme, .dark)
     }
     
     private func toggleSelection(_ contact: Contact) {
@@ -407,11 +412,11 @@ struct ContactSelectionView: View {
     }
 
     private func t(_ key: String, args: [String] = []) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        translationService.chatText(key, args: args)
     }
 
     private func common(_ key: String) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.COMMON_MODULE).value ?? key.capitalized
+        translationService.commonText(key)
     }
 }
 
@@ -502,7 +507,7 @@ struct MentionPickerView: View {
     
     var body: some View {
         ZStack {
-            Color(red: 0.07, green: 0.09, blue: 0.08)
+            AppColors.background
                 .ignoresSafeArea()
             
             VStack(spacing: 0) {
@@ -537,7 +542,7 @@ struct MentionPickerView: View {
                     }
                 }
                 .padding(10)
-                .background(Color(red: 0.12, green: 0.14, blue: 0.13))
+                .background(AppColors.cardBackground)
                 .cornerRadius(10)
                 .padding(.horizontal)
                 .padding(.bottom, 12)
@@ -590,7 +595,7 @@ struct MentionPickerView: View {
     }
 
     private func t(_ key: String, args: [String] = []) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        translationService.chatText(key, args: args)
     }
 }
 
@@ -637,7 +642,7 @@ struct MentionGroupRow: View {
     var body: some View {
         Button(action: onTap) {
             HStack(spacing: 12) {
-                RoundedRectangle(cornerRadius: 8)
+                RoundedRectangle(cornerRadius: AppCornerRadius.sm)
                     .fill(group.avatarColor)
                     .frame(width: 50, height: 50)
                     .overlay(
@@ -665,7 +670,7 @@ struct MentionGroupRow: View {
     }
 
     private func t(_ key: String, args: [String] = []) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        translationService.chatText(key, args: args)
     }
 }
 

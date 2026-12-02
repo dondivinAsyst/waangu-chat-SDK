@@ -4,6 +4,7 @@ import SwiftUI
 import PhotosUI
 import AVKit
 import WaanguCoreKit
+import WaanguSharedUI
 
 @available(iOS 16.0, *)
 struct TrimmerTimeline: View {
@@ -115,7 +116,7 @@ struct TrimmerTimeline: View {
                 }
 
                 // ---- TRIM BORDER --------------------------------------------
-                RoundedRectangle(cornerRadius: 8)
+                RoundedRectangle(cornerRadius: AppCornerRadius.sm)
                     .stroke(Color.white, lineWidth: 2)
                     .frame(width: max(trimWidth, 1), height: thumbnailHeight)
                     .position(x: trimX + max(trimWidth, 1) / 2, y: thumbnailHeight / 2)
@@ -316,7 +317,7 @@ struct TrimmerTimeline: View {
     }
     
     private func t(_ key: String, args: [String] = []) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        translationService.chatText(key, args: args)
     }
     
 }
@@ -407,7 +408,8 @@ struct VideoTrimmerView: View {
                     isPHAsset: pHAsset != nil,
                     autoPlay: self.autoPlay,
                     fromServer: fromServer,
-                    contentMode: .fill,
+                    // The whole frame is what gets sent, so the whole frame is shown.
+                    contentMode: .fit,
                     loaderColor: .white,
                     OnStartPlaying: { _ in
                         self.currentPlayer = self.model.player ?? AVPlayer()
@@ -536,7 +538,7 @@ struct VideoTrimmerView: View {
         let secs = Int(seconds) % 60
         let ms = Int((seconds.truncatingRemainder(dividingBy: 1)) * 100)
 //        return String(format: "%d:%02d.%02d", mins, secs, ms)
-        return String(format: "%d:%02d", mins, secs)
+        return seconds.clockDuration
     }
 
     private func exportVideo() {
@@ -555,6 +557,6 @@ let cacheKey = ""
     }
 
     private func t(_ key: String, args: [String] = []) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        translationService.chatText(key, args: args)
     }
 }

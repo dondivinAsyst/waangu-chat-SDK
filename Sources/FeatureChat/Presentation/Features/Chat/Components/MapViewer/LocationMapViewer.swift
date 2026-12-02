@@ -275,7 +275,7 @@ struct LocationMapViewer: View {
         }
         .padding()
         .background(
-            RoundedRectangle(cornerRadius: 20)
+            RoundedRectangle(cornerRadius: AppCornerRadius.xl)
                 .fill(Color(UIColor.systemBackground))
                 .shadow(color: .black.opacity(0.1), radius: 10, y: -5)
         )
@@ -312,7 +312,7 @@ struct LocationMapViewer: View {
                     }
                     .padding()
                     .background(Color(UIColor.secondarySystemBackground))
-                    .cornerRadius(12)
+                    .cornerRadius(AppCornerRadius.md)
                 }
                 
                 Button {
@@ -340,7 +340,7 @@ struct LocationMapViewer: View {
                     }
                     .padding()
                     .background(Color(UIColor.secondarySystemBackground))
-                    .cornerRadius(12)
+                    .cornerRadius(AppCornerRadius.md)
                 }
                 
                 Spacer()
@@ -385,11 +385,11 @@ struct LocationMapViewer: View {
     }
 
     private func t(_ key: String, args: [String] = []) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        translationService.chatText(key, args: args)
     }
 
     private func common(_ key: String) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.COMMON_MODULE).value ?? key.capitalized
+        translationService.commonText(key)
     }
     
     private func openInGoogleMaps() {

@@ -58,7 +58,7 @@ struct BubbleViewOnceView: View {
         .padding(.bottom, 20)
         .fixedSize()
         .background(message.backgroundColor)
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: AppCornerRadius.lg, style: .continuous))
         .applyStrokeOnBubbleView()
         .applyTailView(message.direction)
         .overlay(alignment: .bottomTrailing) {
@@ -66,7 +66,7 @@ struct BubbleViewOnceView: View {
                 .padding(.trailing, 4)
                 .padding(.bottom, 2)
         }
-        .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .contentShape(RoundedRectangle(cornerRadius: AppCornerRadius.lg, style: .continuous))
         .onTapGesture {
             guard canOpen else { return }
             chatVM.openViewOnce(message)
@@ -140,8 +140,6 @@ struct BubbleViewOnceView: View {
     }
 
     private func t(_ key: String, fallback: String) -> String {
-        chatVM.translationService?
-            .resolve(key: key, module: ChatTranslationKeys.MODULE)
-            .value ?? fallback
+        chatVM.translationService.chatText(key, fallback: fallback)
     }
 }

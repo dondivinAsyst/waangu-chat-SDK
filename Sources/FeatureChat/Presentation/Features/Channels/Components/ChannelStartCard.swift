@@ -110,7 +110,7 @@ struct ChannelStartCard: View {
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 14)
                 .background(
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    RoundedRectangle(cornerRadius: AppCornerRadius.md, style: .continuous)
                         .fill(ChatColors.primary.opacity(0.12))
                 )
                 .foregroundStyle(ChatColors.primary)
@@ -119,7 +119,7 @@ struct ChannelStartCard: View {
     }
 
     private func t(_ key: String, args: [String] = []) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        translationService.chatText(key, args: args)
     }
 
 }

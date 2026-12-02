@@ -7,6 +7,7 @@
 
 import Foundation
 import Combine
+import WaanguCoreKit
 
 @MainActor
 final class ChannelJoinViewModel: ObservableObject {
@@ -23,6 +24,7 @@ final class ChannelJoinViewModel: ObservableObject {
     // MARK: - Properties
     
     let inviteCode: String
+    let translationService: (any TranslationServiceProtocol)?
     private let channelUseCases: ChannelUseCasesProtocol
     private var cancellables = Set<AnyCancellable>()
     
@@ -38,17 +40,32 @@ final class ChannelJoinViewModel: ObservableObject {
         } else if joinSuccessful {
             return "Joined"
         } else if isJoining {
-            return "Joining..."
+            return t(ChatTranslationKeys.CHANNELS_JOIN_JOINING)
         } else {
-            return "Join Channel"
+            return t(ChatTranslationKeys.CHANNELS_JOIN_BUTTON)
         }
     }
     
     // MARK: - Initialization
     
-    init(inviteCode: String, channelUseCases: ChannelUseCasesProtocol) {
+    init(
+        inviteCode: String,
+        channelUseCases: ChannelUseCasesProtocol,
+        translationService: (any TranslationServiceProtocol)? = nil
+    ) {
         self.inviteCode = inviteCode
         self.channelUseCases = channelUseCases
+        self.translationService = translationService
+    }
+
+    // MARK: - Translation
+
+    func t(_ key: String, args: [String] = []) -> String {
+        translationService.chatText(key, args: args)
+    }
+
+    func common(_ key: String) -> String {
+        translationService.commonText(key)
     }
     
     // MARK: - Actions

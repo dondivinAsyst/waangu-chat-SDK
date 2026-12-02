@@ -1,5 +1,6 @@
 import Combine
 import Foundation
+import WaanguSharedUI
 
 /// Follows one live location share for the views that draw it.
 ///
@@ -83,14 +84,7 @@ final class LiveLocationTracker: ObservableObject {
     /// `m:ss` under an hour, `h:mm:ss` over — the shortest form that stays
     /// unambiguous, given a share runs for anything from 15 minutes to 8 hours.
     static func countdown(_ remaining: TimeInterval) -> String {
-        let total = Int(remaining.rounded())
-        let hours = total / 3600
-        let minutes = (total % 3600) / 60
-        let seconds = total % 60
-        if hours > 0 {
-            return String(format: "%d:%02d:%02d", hours, minutes, seconds)
-        }
-        return String(format: "%d:%02d", minutes, seconds)
+        remaining.rounded().clockDuration
     }
 
     /// Recomputes what the views read, from the last tick and the clock.

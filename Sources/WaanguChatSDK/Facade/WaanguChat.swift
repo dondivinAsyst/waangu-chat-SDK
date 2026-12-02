@@ -109,7 +109,7 @@ public final class WaanguChat: @unchecked Sendable {
         self.appSettings = settings
 
         // The chat session lasts 24 hours and cannot be refreshed: when it runs out, log in to
-        // chat again with the host's token. Used by the lifecycle.
+        // chat again with the host's token. Used by the lifecycle and the realtime bridge.
         let renewChatSession: @Sendable () async -> Bool = {
             guard let feature = try? await FeatureRegistry.shared.feature(ChatFeature.self),
                   let session = await feature.authRepository.authenticate() else { return false }
@@ -118,10 +118,15 @@ public final class WaanguChat: @unchecked Sendable {
             return true
         }
 
-        // MQTT password: the host's token, the one chat login sends as `Bearer` (not the
-        // chat session it returns). MQTT username: `chat-<userId>`.
-        let authBridge = RealtimeAuthBridge(tokenManager: tokenManager, eventBus: EventBus.shared,
-                                            userId: configuration.userId)
+        // MQTT password: the chat session id that chat login returns, saved in `chatTokens`
+        // (not the host's `Bearer` token). MQTT username: the host's `userId`. When the session
+        // has run out, the bridge logs in to chat again and reads the new one.
+        let authBridge = RealtimeAuthBridge(tokenManager: chatTokens, eventBus: EventBus.shared,
+                                            userId: configuration.userId,
+                                            reauthenticate: renewChatSession,
+                                            // A session id is not a JWT: its expiry is the date
+                                            // chat login saved, so MQTT can refresh 90s before it.
+                                            sessionExpiry: { settings.chatSessionExpireDate })
         let deviceContext = deviceInfoProvider.captureDeviceContext()
         let deviceTier = DeviceTier(
             deviceInfoSnapshot: deviceInfoProvider.captureSnapshot(),

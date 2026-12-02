@@ -43,12 +43,12 @@ struct BusinessContactLinkView: View {
                         .padding(.top, 14)
                         .padding(.bottom, 6)
                     TextField(BusinessStrings.prefilledPlaceholder, text: $viewModel.text)
-                        .font(.system(size: 16))
+                        .font(.appCallout)
                         .submitLabel(.done)
                         .onSubmit { Task { await viewModel.generate() } }
                         .padding(.horizontal, 16)
                         .frame(height: 48)
-                        .background(ChatColors.cardBackground, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .background(ChatColors.cardBackground, in: RoundedRectangle(cornerRadius: AppCornerRadius.lg, style: .continuous))
                     if viewModel.isTextTooLong {
                         Text(BusinessStrings.characterCount(viewModel.text.count))
                             .font(.system(size: 12.5))
@@ -129,12 +129,12 @@ struct BusinessContactLinkView: View {
                     .frame(width: 200, height: 200)
                     .transition(.opacity.combined(with: .scale(scale: 0.96)))
             } else {
-                SkeletonView(width: 200, height: 200, cornerRadius: 12)
+                SkeletonView(width: 200, height: 200, cornerRadius: AppCornerRadius.md)
             }
         }
         .frame(maxWidth: .infinity)
         .padding(14)
-        .background(ChatColors.cardBackground, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .background(ChatColors.cardBackground, in: RoundedRectangle(cornerRadius: AppCornerRadius.xl, style: .continuous))
         .padding(.horizontal, 16)
         .animation(.businessEase(0.4), value: viewModel.qrImage != nil)
     }

@@ -77,12 +77,6 @@ public struct BackendMessageModifiedDTO: Codable, Sendable {
             return Date(timeIntervalSince1970: seconds)
         }
         guard let modifiedAt, !modifiedAt.isEmpty else { return nil }
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        if let date = formatter.date(from: modifiedAt) {
-            return date
-        }
-        formatter.formatOptions = [.withInternetDateTime]
-        return formatter.date(from: modifiedAt)
+        return LenientISO8601.date(from: modifiedAt)
     }
 }

@@ -11,6 +11,7 @@
 //
 
 import SwiftUI
+import WaanguCoreKit
 
 struct CallTopBar: View {
 
@@ -22,6 +23,11 @@ struct CallTopBar: View {
     /// Shown when the local camera fills the main stage.
     var showsFlipCamera: Bool = false
     var onFlipCamera: (() -> Void)? = nil
+    var translationService: (any TranslationServiceProtocol)? = nil
+
+    private func label(_ key: String, fallback: String) -> String {
+        translationService.chatText(key, fallback: fallback)
+    }
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
@@ -38,7 +44,7 @@ struct CallTopBar: View {
 
             VStack(spacing: 12) {
                 circleButton(icon: "person.badge.plus", action: onAddParticipant)
-                    .accessibilityLabel(Text("Add participant"))
+                    .accessibilityLabel(Text(label(ChatTranslationKeys.CALLS_ADD_PARTICIPANT, fallback: "Add participant")))
                 circleButton(icon: "message.fill", action: onOpenChat)
                     .accessibilityLabel(Text("Open chat"))
 
@@ -47,7 +53,7 @@ struct CallTopBar: View {
                         icon: "arrow.triangle.2.circlepath.camera",
                         action: onFlipCamera
                     )
-                    .accessibilityLabel(Text("Flip camera"))
+                    .accessibilityLabel(Text(label(ChatTranslationKeys.CALLS_FLIP_CAMERA, fallback: "Flip camera")))
                     .transition(
                         .opacity.combined(with: .scale(scale: 0.85, anchor: .top))
                     )

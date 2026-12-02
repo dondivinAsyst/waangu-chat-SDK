@@ -70,7 +70,7 @@ struct BusinessDirectoryView: View {
                 .font(.system(size: 16, weight: .medium))
                 .foregroundStyle(ChatColors.secondaryText)
             TextField(BusinessStrings.searchPrompt, text: $viewModel.query)
-                .font(.system(size: 16))
+                .font(.appCallout)
                 .foregroundStyle(ChatColors.primaryText)
                 .submitLabel(.search)
                 .autocorrectionDisabled()
@@ -146,7 +146,7 @@ struct BusinessDirectoryView: View {
     private var emptyCard: some View {
         VStack(spacing: 4) {
             Text(BusinessStrings.directoryEmpty)
-                .font(.system(size: 17, weight: .semibold))
+                .font(.appHeadline)
                 .foregroundStyle(ChatColors.primaryText)
             Text(BusinessStrings.directoryEmptyHint)
                 .font(.system(size: 14))
@@ -176,7 +176,7 @@ private struct DirectoryCard: View {
                 VStack(alignment: .leading, spacing: 0) {
                     HStack(spacing: 6) {
                         Text(business.displayName)
-                            .font(.system(size: 17, weight: .semibold))
+                            .font(.appHeadline)
                             .foregroundStyle(ChatColors.primaryText)
                             .lineLimit(1)
                         // Shown only when Identity returned `verified: true`.

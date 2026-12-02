@@ -100,7 +100,7 @@ struct ZoomableImageOverlay: View {
 
                         // Caption TextField at the bottom
                         HStack {
-                            TextField(translationService?.resolve(key: ChatTranslationKeys.FILE_ADD_CAPTION, module: ChatTranslationKeys.MODULE).value ?? "Add a caption...", text: $captionText)
+                            TextField(translationService.chatText(ChatTranslationKeys.FILE_ADD_CAPTION, fallback: "Add a caption..."), text: $captionText)
                                 .padding(12)
                                 .background(CaptionBlurView(style: .systemThinMaterialDark))
                                 .cornerRadius(25)

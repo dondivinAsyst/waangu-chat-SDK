@@ -20,8 +20,6 @@ class StatusMappers: StatusMappersProtocol {
     }
 
     func toDomain(from response: StatusItemDTO) -> StatusItem {
-        let dateFormatter = ISO8601DateFormatter()
-        dateFormatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
 
         let resolvedId = response.storyId ?? response.id ?? ""
         let resolvedUserId = response.creatorId ?? response.userId ?? ""
@@ -43,13 +41,13 @@ class StatusMappers: StatusMappersProtocol {
             fontText: parsedFont.text,
             fontSize: nil,
             fontWeight: parsedFont.weight ?? response.fontWeight,
-            lastStatusTime: response.lastStatusTime.flatMap { dateFormatter.date(from: $0) },
+            lastStatusTime: LenientISO8601.date(from: response.lastStatusTime),
             seenUsers: response.seenUsers?.map {
                 SeenUser(
                     userId: $0.userId,
                     username: $0.username,
                     image: $0.image,
-                    viewedAt: dateFormatter.date(from: $0.viewedAt) ?? Date(),
+                    viewedAt: LenientISO8601.date(from: $0.viewedAt) ?? Date(),
                     liked: $0.liked ?? false,
                     reaction: $0.reaction
                 )
@@ -63,8 +61,8 @@ class StatusMappers: StatusMappersProtocol {
             uploaded: true,
             uploadedUrl: response.content,
             isPublished: response.isPublished ?? true,
-            createdAt: dateFormatter.date(from: response.createdAt ?? "") ?? Date(),
-            expiresAt: response.expiresAt.flatMap { dateFormatter.date(from: $0) },
+            createdAt: LenientISO8601.date(from: response.createdAt) ?? Date(),
+            expiresAt: LenientISO8601.date(from: response.expiresAt),
             duration: 5.0,
             viewed: false,
             syncStatus: .synced,

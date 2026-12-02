@@ -29,10 +29,11 @@ enum ChatBubbleStyle {
     /// nothing from inside this package, and a colour that fails to resolve does
     /// not fall back or warn — it draws clear, so the mark simply vanishes.
     /// A host `ChatTheme.primary` replaces both values.
+    ///
+    /// Now read from `ChatColors.primary`: the same host override, falling back to
+    /// the code token `AppColors.primary`, which is light/dark aware and never draws
+    /// clear. A bubble's accent is therefore the same brand blue as the rest of chat.
     static func accent(for colorScheme: ColorScheme) -> Color {
-        if let primary = ChatThemeStore.shared.theme.primary { return primary }
-        return colorScheme == .dark
-            ? Color(hex: "#005BF3")
-            : Color(hex: "#0274FD")
+        ChatColors.primary
     }
 }

@@ -45,6 +45,6 @@ struct CommunityIntroSheet: View {
     }
 
     private func t(_ key: String) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE).value ?? key
+        translationService.chatText(key)
     }
 }

@@ -27,8 +27,8 @@ enum CommunityMapper {
             maxMembers: dto.maxMembers ?? Community.defaultMaxMembers,
             myRole: role(from: dto.myRole ?? dto.role),
             groups: sortedAnnouncementsFirst(groups),
-            createdAt: ISO8601Timestamp.date(from: dto.createdAt),
-            updatedAt: ISO8601Timestamp.date(from: dto.updatedAt)
+            createdAt: LenientISO8601.date(from: dto.createdAt),
+            updatedAt: LenientISO8601.date(from: dto.updatedAt)
         )
     }
 
@@ -58,7 +58,7 @@ enum CommunityMapper {
             avatar: dto.avatar,
             phone: dto.phone,
             role: role(from: dto.role) ?? .member,
-            joinedAt: ISO8601Timestamp.date(from: dto.joinedAt)
+            joinedAt: LenientISO8601.date(from: dto.joinedAt)
         )
     }
 

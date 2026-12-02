@@ -221,7 +221,7 @@ struct MyBusinessesView: View {
                             .font(.system(size: 15, weight: .semibold))
                             .foregroundStyle(ChatColors.primaryText)
                         Text(BusinessStrings.joinTeamRow)
-                            .font(.system(size: 13))
+                            .font(.appFootnote)
                             .foregroundStyle(ChatColors.secondaryText)
                     }
                     Spacer()
@@ -231,8 +231,8 @@ struct MyBusinessesView: View {
                 }
                 .padding(.horizontal, 14)
                 .padding(.vertical, 12)
-                .background(ChatColors.cardBackground, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Color.black.opacity(0.06), lineWidth: 0.5))
+                .background(ChatColors.cardBackground, in: RoundedRectangle(cornerRadius: AppCornerRadius.xl, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: AppCornerRadius.xl, style: .continuous).strokeBorder(Color.black.opacity(0.06), lineWidth: 0.5))
             }
             .buttonStyle(ScaleButtonStyle())
             .padding(.horizontal, 16)
@@ -273,8 +273,8 @@ struct MyBusinessesView: View {
                     BusinessEmptyText(text: BusinessStrings.noMatchingBusiness)
                 }
             }
-            .background(ChatColors.cardBackground, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Color.black.opacity(0.06), lineWidth: 0.5))
+            .background(ChatColors.cardBackground, in: RoundedRectangle(cornerRadius: AppCornerRadius.xl, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: AppCornerRadius.xl, style: .continuous).strokeBorder(Color.black.opacity(0.06), lineWidth: 0.5))
             .padding(.horizontal, 16)
             .animation(.businessEase(0.4), value: rows.map(\.id))
         }
@@ -287,7 +287,7 @@ struct MyBusinessesView: View {
                 .font(.system(size: 16, weight: .medium))
                 .foregroundStyle(ChatColors.secondaryText)
             TextField(BusinessStrings.searchMyBusinesses, text: $query)
-                .font(.system(size: 16))
+                .font(.appCallout)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
         }
@@ -311,7 +311,7 @@ struct MyBusinessesView: View {
                     .foregroundStyle(ChatColors.primaryText)
                     .padding(.top, 10)
                 Text(BusinessStrings.noBusinessYetDetail)
-                    .font(.system(size: 15))
+                    .font(.appSubheadline)
                     .lineSpacing(4)
                     .foregroundStyle(ChatColors.secondaryText)
                     .multilineTextAlignment(.center)
@@ -338,7 +338,7 @@ struct MyBusinessesView: View {
                             BusinessInitials(name: invitation.businessName, size: 44)
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(invitation.businessName)
-                                    .font(.system(size: 16))
+                                    .font(.appCallout)
                                     .foregroundStyle(ChatColors.primaryText)
                                 Text(BusinessStrings.invitesYouAs(BusinessStrings.role(invitation.role),
                                                                   location: invitation.locationName))
@@ -570,7 +570,7 @@ private struct CreateBusinessSheet: View {
                 }
                 if let message = viewModel.errorMessage {
                     Text(message)
-                        .font(.system(size: 13))
+                        .font(.appFootnote)
                         .foregroundStyle(AppColors.statusDanger)
                         .padding(.horizontal, 4)
                         .padding(.top, 10)
@@ -614,11 +614,11 @@ private struct MerchantNeededSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(BusinessStrings.merchantNeeded)
-                .font(.system(size: 20, weight: .semibold))
+                .font(.appTitle3)
                 .padding(.horizontal, 4)
                 .padding(.bottom, 4)
             Text(BusinessStrings.merchantNeededDetail)
-                .font(.system(size: 15))
+                .font(.appSubheadline)
                 .lineSpacing(4)
                 .foregroundStyle(ChatColors.primaryText.opacity(0.8))
                 .padding(.horizontal, 4)
@@ -645,7 +645,7 @@ private struct InvitationSheet: View {
                 BusinessInitials(name: invitation.businessName, size: 52)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(invitation.businessName.isEmpty ? BusinessStrings.joinTeamTitle : invitation.businessName)
-                        .font(.system(size: 20, weight: .semibold))
+                        .font(.appTitle3)
                     Text(BusinessStrings.proposedRole(role, location: invitation.locationName))
                         .font(.system(size: 14))
                         .foregroundStyle(ChatColors.secondaryText)
@@ -661,7 +661,7 @@ private struct InvitationSheet: View {
                 BusinessDivider(leading: 50)
                 info("rectangle.portrait.and.arrow.right", BusinessStrings.inviteFreeTitle, BusinessStrings.inviteFreeDetail)
             }
-            .background(ChatColors.cardBackground, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .background(ChatColors.cardBackground, in: RoundedRectangle(cornerRadius: AppCornerRadius.xl, style: .continuous))
 
             BusinessButtonPair(
                 secondary: BusinessSecondaryButton(title: BusinessStrings.decline, icon: "xmark",
@@ -683,7 +683,7 @@ private struct InvitationSheet: View {
                 .frame(width: 22)
             VStack(alignment: .leading, spacing: 1) {
                 Text(title).font(.system(size: 15, weight: .semibold)).foregroundStyle(ChatColors.primaryText)
-                Text(detail).font(.system(size: 13)).foregroundStyle(ChatColors.secondaryText)
+                Text(detail).font(.appFootnote).foregroundStyle(ChatColors.secondaryText)
             }
             Spacer(minLength: 0)
         }

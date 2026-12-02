@@ -40,7 +40,7 @@ struct VerificationView: View {
                     .businessRise(1)
                 } else {
                     Text(BusinessStrings.verificationIntro)
-                        .font(.system(size: 15))
+                        .font(.appSubheadline)
                         .lineSpacing(5)
                         .foregroundStyle(ChatColors.primaryText.opacity(0.8))
                         .padding(16)
@@ -84,7 +84,7 @@ struct CustomersView: View {
                     .businessRise(0)
                 HStack(spacing: 8) {
                     Image(systemName: "magnifyingglass").font(.system(size: 16, weight: .medium)).foregroundStyle(ChatColors.secondaryText)
-                    TextField(BusinessStrings.searchCustomers, text: $query).font(.system(size: 16))
+                    TextField(BusinessStrings.searchCustomers, text: $query).font(.appCallout)
                 }
                 .padding(.horizontal, 16)
                 .frame(height: 44)
@@ -141,8 +141,8 @@ struct AssistantView: View {
                 BusinessRowsCard {
                     HStack(spacing: 12) {
                         VStack(alignment: .leading, spacing: 1) {
-                            Text(BusinessStrings.assistantOfferTeam).font(.system(size: 16)).foregroundStyle(ChatColors.primaryText)
-                            Text(BusinessStrings.assistantOfferTeamSub).font(.system(size: 13)).foregroundStyle(ChatColors.secondaryText)
+                            Text(BusinessStrings.assistantOfferTeam).font(.appCallout).foregroundStyle(ChatColors.primaryText)
+                            Text(BusinessStrings.assistantOfferTeamSub).font(.appFootnote).foregroundStyle(ChatColors.secondaryText)
                         }
                         Spacer()
                         Toggle("", isOn: $offersTeam).labelsHidden().tint(ChatColors.primary)

@@ -60,7 +60,7 @@ struct FileView: View {
                     .onTapGesture { showFilePicker = true }
                 }
                 .background(Color(.systemBackground))
-                .cornerRadius(12)
+                .cornerRadius(AppCornerRadius.md)
                 .padding(.horizontal, 20)
 
                 Spacer().frame(height: 30)
@@ -72,7 +72,7 @@ struct FileView: View {
                                 ForEach(selectedFileURLs, id: \.self) { url in
                                     HStack {
                                         Spacer().frame(width: 10)
-                                        FileThumbnailView(fileURL: url, size: CGSize(width: 70, height: 70)).cornerRadius(12).clipped()
+                                        FileThumbnailView(fileURL: url, size: CGSize(width: 70, height: 70)).cornerRadius(AppCornerRadius.md).clipped()
                                         Spacer().frame(width: 16)
                                         VStack(alignment: .leading, spacing: 8) {
                                             Text(url.lastPathComponent.removingPercentEncoding ?? "")
@@ -108,7 +108,7 @@ struct FileView: View {
                     }
                 }
                 .background(Color(.systemBackground))
-                .cornerRadius(12)
+                .cornerRadius(AppCornerRadius.md)
 
                 if selectedFileURLs.isEmpty && recentDocuments.isEmpty {
                     VStack {
@@ -202,9 +202,9 @@ struct FileView: View {
 
             if kind.usesRichPreview, let url = resolvedURL {
                 FileThumbnailView(fileURL: url, size: CGSize(width: 70, height: 70))
-                    .cornerRadius(12).clipped()
+                    .cornerRadius(AppCornerRadius.md).clipped()
             } else {
-                RoundedRectangle(cornerRadius: 12)
+                RoundedRectangle(cornerRadius: AppCornerRadius.md)
                     .fill(Color(.systemGray5))
                     .frame(width: 70, height: 70)
                     .overlay(
@@ -267,11 +267,11 @@ struct FileView: View {
     }
 
     private func t(_ key: String, args: [String] = []) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        translationService.chatText(key, args: args)
     }
 
     private func common(_ key: String) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.COMMON_MODULE).value ?? key.capitalized
+        translationService.commonText(key)
     }
 }
 
@@ -373,11 +373,11 @@ struct DocumentFilePreview: View {
     }
 
     private func t(_ key: String, args: [String] = []) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        translationService.chatText(key, args: args)
     }
 
     private func common(_ key: String) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.COMMON_MODULE).value ?? key.capitalized
+        translationService.commonText(key)
     }
 }
 
@@ -421,6 +421,9 @@ struct SheetActionView: View {
 
     /// Faisceau financier de la conversation. `nil` ⇒ graphe sans finance.
     let financeSurface: ChatFinanceSurface?
+    /// The Waangu (payments) tab: shown only when the room allows payments — the host turned
+    /// `.payments` on and it is not a team conversation. Off by default, so channels never get it.
+    let showsWalletTab: Bool
 
     /// Le parcours financier ouvert **dans la feuille**.
     ///
@@ -461,6 +464,7 @@ struct SheetActionView: View {
         onSendLocation: ((ChatLocationItem) -> Void)? = nil,
         onSendPoll: ((_ question: String, _ options: [String], _ allowsMultipleAnswers: Bool) -> Void)? = nil,
         financeSurface: ChatFinanceSurface? = nil,
+        showsWalletTab: Bool = false,
         financeContext: ChatFinanceContext? = nil,
         onSelectFinanceEntry: ((FinanceCatalogEntry) -> Void)? = nil,
         financeEntry: Binding<FinanceCatalogEntry?>? = nil,
@@ -483,6 +487,7 @@ struct SheetActionView: View {
         self.onSendLocation = onSendLocation
         self.onSendPoll = onSendPoll
         self.financeSurface = financeSurface
+        self.showsWalletTab = showsWalletTab
         self.financeContext = financeContext
         self.onSelectFinanceEntry = onSelectFinanceEntry
         self.financeEntry = financeEntry
@@ -733,7 +738,7 @@ struct SheetActionView: View {
                 .padding(12)
                 .background(
                     BlurView(style: .systemMaterialDark)
-                        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                        .clipShape(RoundedRectangle(cornerRadius: AppCornerRadius.xl, style: .continuous))
                 )
                 .accentColor(.white)
                 .foregroundColor(.white)
@@ -766,10 +771,13 @@ struct SheetActionView: View {
         let business: [WTabItem<TabAction>] = businessShare == nil ? [] : [
             WTabItem(id: .business, title: BusinessStrings.shareTab, systemImage: "storefront.fill")
         ]
-        return [
-            WTabItem(id: .gallery, title: t(ChatTranslationKeys.SHEET_MEDIA), systemImage: "photo.fill"),
+        // The Waangu tab only where payments are allowed, like the composer's payments button.
+        let wallet: [WTabItem<TabAction>] = showsWalletTab ? [
             WTabItem(id: .wallet, title: t(ChatTranslationKeys.SHEET_WAANGU), systemImage: "w.circle.fill")
-        ] + business + [
+        ] : []
+        return [
+            WTabItem(id: .gallery, title: t(ChatTranslationKeys.SHEET_MEDIA), systemImage: "photo.fill")
+        ] + wallet + business + [
             WTabItem(id: .file, title: t(ChatTranslationKeys.SHEET_FILE), systemImage: "doc.text.fill"),
             WTabItem(id: .location, title: t(ChatTranslationKeys.SHEET_LOCATION), systemImage: "location.fill"),
             WTabItem(id: .contact, title: t(ChatTranslationKeys.SHEET_CONTACT), systemImage: "person.circle.fill"),
@@ -779,11 +787,11 @@ struct SheetActionView: View {
     }
 
     private func t(_ key: String, args: [String] = []) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        translationService.chatText(key, args: args)
     }
 
     private func common(_ key: String) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.COMMON_MODULE).value ?? key.capitalized
+        translationService.commonText(key)
     }
 }
 

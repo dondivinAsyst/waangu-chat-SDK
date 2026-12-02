@@ -64,11 +64,7 @@ struct SwitchToVideoDialog: View {
     let onCancel: () -> Void
 
     private func t(_ key: String) -> String {
-        translationService?.resolve(
-            key: key,
-            module: ChatTranslationKeys.MODULE,
-            args: []
-        ).value ?? key
+        translationService.chatText(key)
     }
 
     var body: some View {

@@ -106,12 +106,10 @@ struct ChannelInviteAdminsSheet: View {
     }
 
     private func t(_ key: String) -> String {
-        viewModel.translationService?
-            .resolve(key: key, module: ChatTranslationKeys.MODULE).value ?? key
+        viewModel.translationService.chatText(key)
     }
 
     private func common(_ key: String) -> String {
-        viewModel.translationService?
-            .resolve(key: key, module: ChatTranslationKeys.COMMON_MODULE).value ?? key.capitalized
+        viewModel.translationService.commonText(key)
     }
 }

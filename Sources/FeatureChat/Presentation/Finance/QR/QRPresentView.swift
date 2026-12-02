@@ -94,7 +94,7 @@ struct QRPresentView: View {
                     .scaledToFit()
                     .frame(maxWidth: 260, maxHeight: 260)
                     .padding(16)
-                    .background(.white, in: RoundedRectangle(cornerRadius: 16))
+                    .background(.white, in: RoundedRectangle(cornerRadius: AppCornerRadius.lg))
                     .accessibilityLabel(FinanceStrings.qrPresentAccessibility)
             } else {
                 // L'encodage a échoué : afficher un carré vide laisserait croire

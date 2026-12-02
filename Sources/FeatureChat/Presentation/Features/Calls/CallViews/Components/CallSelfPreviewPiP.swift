@@ -202,8 +202,8 @@ struct CallSelfPreviewPlaceholder: View {
         ZStack {
             LinearGradient(
                 colors: [
-                    Color(red: 0.19, green: 0.19, blue: 0.21),
-                    Color(red: 0.11, green: 0.11, blue: 0.13)
+                    CallTheme.Palette.selfPreviewTop,
+                    CallTheme.Palette.selfPreviewBottom
                 ],
                 startPoint: .top,
                 endPoint: .bottom

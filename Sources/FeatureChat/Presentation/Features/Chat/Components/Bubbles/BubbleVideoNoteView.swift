@@ -53,7 +53,7 @@ struct BubbleVideoNoteView: View {
             VStack(alignment: message.direction == .sent ? .trailing : .leading, spacing: 4) {
                 forwardedIndicator(
                     for: message,
-                    forwardedLabel: chatVM.translationService?.resolve(key: ChatTranslationKeys.FORWARDED, module: ChatTranslationKeys.MODULE).value ?? "Forwarded"
+                    forwardedLabel: chatVM.translationService.chatText(ChatTranslationKeys.FORWARDED, fallback: "Forwarded")
                 )
 
                 if case .message(let repliedMessage?) = message.reply {
@@ -67,7 +67,7 @@ struct BubbleVideoNoteView: View {
                     .frame(maxWidth: Self.diameter)
                     .padding(6)
                     .background(message.backgroundColor)
-                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: AppCornerRadius.md, style: .continuous))
                     .onTapGesture {
                         guard !isSelectionMode else { return }
                         chatVM.handleReplyPreviewTap(repliedMessage)
@@ -184,7 +184,7 @@ struct BubbleVideoNoteView: View {
         .overlay(alignment: .bottom) {
             HStack(spacing: 6) {
                 if let duration = message.message.videoDuration, duration > 0 {
-                    Text(formatDuration(duration))
+                    Text(duration.clockDuration)
                         .modifier(ConditionalFontModifier())
                         .foregroundColor(.white)
                         .padding(.horizontal, 8)
@@ -236,11 +236,5 @@ struct BubbleVideoNoteView: View {
             ) else { return }
             await MainActor.run { resolvedImage = prepared }
         }
-    }
-
-    private func formatDuration(_ seconds: TimeInterval) -> String {
-        let mins = Int(seconds) / 60
-        let secs = Int(seconds) % 60
-        return String(format: "%d:%02d", mins, secs)
     }
 }

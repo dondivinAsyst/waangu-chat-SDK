@@ -11,6 +11,7 @@
 
 import SwiftUI
 import WaanguCoreKit
+import WaanguSharedUI
 
 @available(iOS 16.0, *)
 struct LanguagePickerView: View {
@@ -90,7 +91,7 @@ struct LanguagePickerView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(language.displayName)
                         .foregroundStyle(.primary)
-                        .font(.system(size: 17))
+                        .font(.appBody)
                     Text(language.rawValue.uppercased())
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -111,6 +112,6 @@ struct LanguagePickerView: View {
     }
 
     private func t(_ key: String, args: [String] = []) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        translationService.chatText(key, args: args)
     }
 }

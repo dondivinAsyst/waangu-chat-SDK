@@ -32,7 +32,7 @@ struct ChatEncryptionNoticeView: View {
         .padding(.vertical, 12)
         .frame(maxWidth: .infinity)
         .background(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
+            RoundedRectangle(cornerRadius: AppCornerRadius.md, style: .continuous)
                 .fill(Color(.secondarySystemBackground))
         )
         .padding(.horizontal, 12)
@@ -40,7 +40,7 @@ struct ChatEncryptionNoticeView: View {
     }
 
     private func t(_ key: String) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE).value ?? key
+        translationService.chatText(key)
     }
 }
 
@@ -103,7 +103,7 @@ struct GroupChatTimelineIntroCard: View {
         .padding(.vertical, 24)
         .frame(maxWidth: .infinity)
         .background(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
+            RoundedRectangle(cornerRadius: AppCornerRadius.lg, style: .continuous)
                 .fill(Color(.secondarySystemBackground))
         )
         .padding(.horizontal, 12)
@@ -134,7 +134,7 @@ struct GroupChatTimelineIntroCard: View {
     }
 
     private func t(_ key: String, args: [String] = []) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        translationService.chatText(key, args: args)
     }
     
     private func introActionButton(
@@ -153,10 +153,10 @@ struct GroupChatTimelineIntroCard: View {
             .frame(maxWidth: .infinity)
             .padding(.vertical, 12)
             .background(
-                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                RoundedRectangle(cornerRadius: AppCornerRadius.xxl, style: .continuous)
                     .fill(Color(.systemBackground))
                     .overlay(
-                        RoundedRectangle(cornerRadius: 24, style: .continuous)
+                        RoundedRectangle(cornerRadius: AppCornerRadius.xxl, style: .continuous)
                             .stroke(ChatColors.primary.opacity(0.35), lineWidth: 1)
                     )
             )

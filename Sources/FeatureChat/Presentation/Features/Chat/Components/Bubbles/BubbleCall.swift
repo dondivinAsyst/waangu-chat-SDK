@@ -1,5 +1,6 @@
 import SwiftUI
 import WaanguCoreKit
+import WaanguSharedUI
 
 enum BubbleCallTone: Equatable {
     case neutral
@@ -197,9 +198,7 @@ struct BubbleCallView: View {
     }
 
     private func t(_ key: String, args: [String] = []) -> String {
-        chatVM.translationService?
-            .resolve(key: key, module: ChatTranslationKeys.MODULE, args: args)
-            .value ?? key
+        chatVM.translationService.chatText(key, args: args)
     }
 
     private var subtitle: String {
@@ -232,7 +231,7 @@ struct BubbleCallView: View {
             // Bubble content — background/clip applied here only, not to the outer HStack
             VStack(alignment: .leading, spacing: 0) {
                 // Forwarded indicator inside the bubble
-                forwardedIndicator(for: message, forwardedLabel: chatVM.translationService?.resolve(key: ChatTranslationKeys.FORWARDED, module: ChatTranslationKeys.MODULE).value ?? "Forwarded")
+                forwardedIndicator(for: message, forwardedLabel: chatVM.translationService.chatText(ChatTranslationKeys.FORWARDED, fallback: "Forwarded"))
 
                 HStack(spacing: 10) {
                     ZStack {
@@ -300,7 +299,7 @@ struct BubbleCallView: View {
                 .padding(.vertical, 5)
             }
             .background(message.backgroundColor)
-            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: AppCornerRadius.lg, style: .continuous))
             .applyStrokeOnBubbleView()
             .applyTailView(message.direction)
             .shadow(
@@ -309,7 +308,7 @@ struct BubbleCallView: View {
                 x: 0,
                 y: 6
             )
-            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: AppCornerRadius.lg, style: .continuous))
             // The whole bubble redials, not just the icon at its edge. The icon
             // stays as the affordance; it is a Button, so it keeps handling its
             // own taps and this gesture never sees them.

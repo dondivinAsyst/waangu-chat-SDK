@@ -36,7 +36,7 @@ struct CallMinimizedBanner: View {
                     .lineLimit(1)
 
                 Text(t(ChatTranslationKeys.CALLS_TAP_TO_RETURN))
-                    .font(.system(size: 11))
+                    .font(.appCaption2)
                     .foregroundStyle(.white.opacity(0.8))
                     .lineLimit(1)
             }
@@ -73,6 +73,6 @@ struct CallMinimizedBanner: View {
     }
 
     private func t(_ key: String, args: [String] = []) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        translationService.chatText(key, args: args)
     }
 }

@@ -1,4 +1,5 @@
 import SwiftUI
+import WaanguSharedUI
 
 struct CustomBottomSheet<Content: View>: View {
     @Binding var isOpen: Bool
@@ -33,7 +34,7 @@ struct CustomBottomSheet<Content: View>: View {
                 }
                 .frame(width: geometry.size.width, height: maxHeight, alignment: .top)
                 .background(Color(.systemBackground))
-                .cornerRadius(16)
+                .cornerRadius(AppCornerRadius.lg)
                 .offset(y: max(offset + translation, 0))
                 .animation(.interactiveSpring(), value: isOpen)
                 .gesture(

@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import WaanguCoreKit
 
 /// What a conversation contributes to a list row: the last thing said, when,
 /// and how much of it is unread.
@@ -45,25 +46,6 @@ extension ConversationPreview {
     /// the date beyond that.
     static func rowTime(_ date: Date?) -> String {
         guard let date else { return "" }
-        let calendar = Calendar.current
-        let formatter = DateFormatter()
-        formatter.locale = Locale.current
-
-        if calendar.isDateInToday(date) {
-            formatter.timeStyle = .short
-            formatter.dateStyle = .none
-        } else if calendar.isDateInYesterday(date) {
-            // `.doesRelativeDateFormatting` is what produces the localised
-            // "Yesterday" — hardcoding the word would ship English into four
-            // locales.
-            formatter.dateStyle = .short
-            formatter.timeStyle = .none
-            formatter.doesRelativeDateFormatting = true
-        } else {
-            formatter.dateStyle = .short
-            formatter.timeStyle = .none
-        }
-
-        return formatter.string(from: date)
+        return ChatTimeFormatting.rowTime(date)
     }
 }

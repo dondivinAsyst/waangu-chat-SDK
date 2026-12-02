@@ -73,6 +73,11 @@ public final class ChannelsViewModel: ObservableObject {
         discovered.filter { !$0.isSubscribed && !dismissedSuggestions.contains($0.id) }
     }
 
+    /// A channel already read for the list, so its room need not wait for the server.
+    func knownChannel(id: String) -> Channel? {
+        (subscribed + discovered).first { $0.id == id }
+    }
+
     func dismissSuggestion(_ channel: Channel) {
         dismissedSuggestions.insert(channel.id)
     }

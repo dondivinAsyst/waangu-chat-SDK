@@ -170,12 +170,17 @@ enum ChatMqttEventParser {
         let envelope = nested.map { _ in json } ?? json
         let messageBody = nested ?? json
 
-        let operation = (
+        let rawOperation = (
             (envelope["operation"] as? String)
                 ?? (messageBody["operation"] as? String)
         )?
             .uppercased()
             .replacingOccurrences(of: "_", with: "")
+        // `SEND` and `MESSAGESENT` both answer `send-message`: a refused `SEND` must mark the
+        // message failed (retry on the bubble), not fall through to the generic command answer.
+        let operation = rawOperation == ChatMqttEvents.AckOperation.send
+            ? ChatMqttEvents.AckOperation.messageSent
+            : rawOperation
 
         let status = (
             (envelope["status"] as? String)
@@ -576,13 +581,7 @@ enum ChatMqttEventParser {
         guard let iso = source["deliveredTimestamp"] as? String, !iso.isEmpty else {
             return nil
         }
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        if let date = formatter.date(from: iso) {
-            return date.timeIntervalSince1970
-        }
-        formatter.formatOptions = [.withInternetDateTime]
-        return formatter.date(from: iso)?.timeIntervalSince1970
+        return LenientISO8601.date(from: iso)?.timeIntervalSince1970
     }
 
     private static func numericTimestamp(_ value: Any?) -> Double? {
@@ -608,13 +607,7 @@ enum ChatMqttEventParser {
 
     private static func isoTimestamp(_ raw: String?) -> Double? {
         guard let raw, !raw.isEmpty else { return nil }
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        if let date = formatter.date(from: raw) {
-            return date.timeIntervalSince1970
-        }
-        formatter.formatOptions = [.withInternetDateTime]
-        return formatter.date(from: raw)?.timeIntervalSince1970
+        return LenientISO8601.date(from: raw)?.timeIntervalSince1970
     }
 }
 

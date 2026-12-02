@@ -104,7 +104,7 @@ struct RepliesView: View {
                                             .background(Capsule().fill(ChatColors.primary.opacity(0.1)))
                                     }
                                 }
-                                Text(reply.content).font(.system(size: 13)).foregroundStyle(ChatColors.secondaryText).lineLimit(2)
+                                Text(reply.content).font(.appFootnote).foregroundStyle(ChatColors.secondaryText).lineLimit(2)
                             }
                             Spacer(minLength: 8)
                             Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(.tertiary)
@@ -134,9 +134,9 @@ struct RepliesView: View {
                         HStack(spacing: 12) {
                             Circle().fill(ChatColors.primary).frame(width: 12, height: 12)
                             VStack(alignment: .leading, spacing: 1) {
-                                Text(tag.name).font(.system(size: 16)).foregroundStyle(ChatColors.primaryText)
+                                Text(tag.name).font(.appCallout).foregroundStyle(ChatColors.primaryText)
                                 if let description = tag.description, !description.isEmpty {
-                                    Text(description).font(.system(size: 13)).foregroundStyle(ChatColors.secondaryText)
+                                    Text(description).font(.appFootnote).foregroundStyle(ChatColors.secondaryText)
                                 }
                             }
                             Spacer()
@@ -169,7 +169,7 @@ private struct ReplyEditor: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                Text(isNew ? BusinessStrings.newReply : reply.title).font(.system(size: 20, weight: .semibold)).padding(.horizontal, 4)
+                Text(isNew ? BusinessStrings.newReply : reply.title).font(.appTitle3).padding(.horizontal, 4)
                 BusinessFieldLabel(text: BusinessStrings.replyTitle)
                 BusinessTextField(placeholder: BusinessStrings.replyTitle, text: $reply.title)
                 BusinessFieldLabel(text: BusinessStrings.replyShortcut)
@@ -189,15 +189,15 @@ private struct ReplyEditor: View {
                     .padding(.top, 12)
                     if let preview = viewModel.preview {
                         VStack(alignment: .leading, spacing: 6) {
-                            Text(preview.content).font(.system(size: 15)).foregroundStyle(ChatColors.primaryText)
+                            Text(preview.content).font(.appSubheadline).foregroundStyle(ChatColors.primaryText)
                             if !preview.missingVariables.isEmpty {
                                 Text(BusinessStrings.missingVariables(preview.missingVariables.joined(separator: ", ")))
-                                    .font(.system(size: 13)).foregroundStyle(AppColors.statusWarning)
+                                    .font(.appFootnote).foregroundStyle(AppColors.statusWarning)
                             }
                         }
                         .padding(14)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(ChatColors.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .background(ChatColors.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: AppCornerRadius.lg, style: .continuous))
                         .padding(.top, 10)
                         .transition(.opacity.combined(with: .offset(y: 14)))
                     }
@@ -236,7 +236,7 @@ private struct TagEditor: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(isNew ? BusinessStrings.newTag : tag.name).font(.system(size: 20, weight: .semibold)).padding(.horizontal, 4)
+            Text(isNew ? BusinessStrings.newTag : tag.name).font(.appTitle3).padding(.horizontal, 4)
             BusinessFieldLabel(text: BusinessStrings.tagName)
             BusinessTextField(placeholder: BusinessStrings.tagName, text: $tag.name)
             BusinessFieldLabel(text: BusinessStrings.tagDescription)

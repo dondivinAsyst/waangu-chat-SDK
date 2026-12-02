@@ -139,9 +139,7 @@ struct TextInputToolbarAreaViewWrapper: UIViewRepresentable {
 
     private func applyAccessibilityLabels(to toolbarView: TextInputToolbarAreaView) {
         func name(_ key: String, fallback: String) -> String {
-            translationService?
-                .resolve(key: key, module: ChatTranslationKeys.MODULE)
-                .value ?? fallback
+            translationService.chatText(key, fallback: fallback)
         }
         toolbarView.configureAccessibility(
             camera: name(ChatTranslationKeys.CHAT_A11Y_OPEN_CAMERA, fallback: "Open camera"),

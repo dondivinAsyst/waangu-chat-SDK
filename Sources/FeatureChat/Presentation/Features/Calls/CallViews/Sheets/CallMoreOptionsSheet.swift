@@ -22,6 +22,7 @@
 
 import SwiftUI
 import WaanguCoreKit
+import WaanguSharedUI
 
 struct CallMoreOptionsSheet: View {
 
@@ -182,7 +183,7 @@ struct CallMoreOptionsSheet: View {
 
     private var header: some View {
         Text(t(ChatTranslationKeys.CALLS_MORE_TITLE))
-            .font(.system(size: 17, weight: .semibold))
+            .font(.appHeadline)
             .foregroundStyle(CallTheme.Palette.primaryText)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 18)
@@ -191,6 +192,6 @@ struct CallMoreOptionsSheet: View {
     }
 
     private func t(_ key: String, args: [String] = []) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        translationService.chatText(key, args: args)
     }
 }

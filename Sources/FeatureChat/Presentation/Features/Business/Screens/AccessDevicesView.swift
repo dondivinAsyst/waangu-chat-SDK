@@ -36,9 +36,9 @@ struct AccessDevicesView: View {
                         HStack(spacing: 12) {
                             BusinessInitials(name: team.displayName(of: member))
                             VStack(alignment: .leading, spacing: 1) {
-                                Text(team.displayName(of: member)).font(.system(size: 16)).foregroundStyle(ChatColors.primaryText)
+                                Text(team.displayName(of: member)).font(.appCallout).foregroundStyle(ChatColors.primaryText)
                                 Text("\(BusinessStrings.role(member.role)) · \(team.placeName(of: member))")
-                                    .font(.system(size: 13)).foregroundStyle(ChatColors.secondaryText)
+                                    .font(.appFootnote).foregroundStyle(ChatColors.secondaryText)
                             }
                             Spacer()
                         }
@@ -73,9 +73,9 @@ struct AccessDevicesView: View {
                                 .frame(width: 28)
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(device.model ?? device.platform ?? device.id)
-                                    .font(.system(size: 16)).foregroundStyle(ChatColors.primaryText)
+                                    .font(.appCallout).foregroundStyle(ChatColors.primaryText)
                                 Text([device.appVersion, device.city, device.lastSeen].compactMap { $0 }.joined(separator: " · "))
-                                    .font(.system(size: 13)).foregroundStyle(ChatColors.secondaryText).lineLimit(1)
+                                    .font(.appFootnote).foregroundStyle(ChatColors.secondaryText).lineLimit(1)
                             }
                             Spacer()
                             if device.isBlocked {

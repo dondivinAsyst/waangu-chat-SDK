@@ -1,4 +1,5 @@
 import SwiftUI
+import WaanguSharedUI
 
 @available(iOS 16.0, *)
 struct DiscussionActionLoadingOverlay: ViewModifier {
@@ -24,7 +25,7 @@ struct DiscussionActionLoadingOverlay: ViewModifier {
                             }
                         }
                         .padding(24)
-                        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+                        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: AppCornerRadius.lg))
                     }
                 }
             }

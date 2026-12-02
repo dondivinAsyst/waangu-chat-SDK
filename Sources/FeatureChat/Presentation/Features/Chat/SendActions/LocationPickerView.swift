@@ -49,7 +49,7 @@ struct SearchBar: View {
     }
 
     private func t(_ key: String, args: [String] = []) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        translationService.chatText(key, args: args)
     }
 }
 
@@ -117,10 +117,10 @@ struct LocationPickerView: View {
                         .padding(.horizontal, 16)
                         .background(Color.white)
                         .overlay(
-                            RoundedRectangle(cornerRadius: 12)
+                            RoundedRectangle(cornerRadius: AppCornerRadius.md)
                                 .stroke(Color.gray.opacity(0.4), lineWidth: 1)
                         )
-                        .cornerRadius(12)
+                        .cornerRadius(AppCornerRadius.md)
                         .shadow(color: Color.black.opacity(0.2), radius: 5, x: 0, y: 2)
                         .padding(.top, 5)
                     }
@@ -231,7 +231,7 @@ extension LocationPickerView {
 
                    }.buttonStyle(PlainButtonStyle())
                }
-               .cornerRadius(16)
+               .cornerRadius(AppCornerRadius.lg)
                .shadow(color: Color.black.opacity(0.25), radius: 8, x: 0, y: 4)
                .padding(.trailing)
                .frame(width:30)
@@ -311,11 +311,11 @@ extension LocationPickerView {
     }
 
     private func t(_ key: String, args: [String] = []) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        translationService.chatText(key, args: args)
     }
 
     private func common(_ key: String) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.COMMON_MODULE).value ?? key.capitalized
+        translationService.commonText(key)
     }
 
 }
@@ -379,7 +379,7 @@ struct SearchPlacesView: View {
     }
 
     private func t(_ key: String, args: [String] = []) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        translationService.chatText(key, args: args)
     }
 }
 
@@ -400,7 +400,7 @@ private struct PlaceRow: View {
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(name)
-                    .font(.system(size: 16))
+                    .font(.appCallout)
                  
                 if !location.isEmpty {
                     Text(location)

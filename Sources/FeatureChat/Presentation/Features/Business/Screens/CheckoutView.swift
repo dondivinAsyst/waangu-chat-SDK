@@ -129,8 +129,8 @@ struct CheckoutView: View {
                 }
                 HStack(alignment: .center, spacing: 12) {
                     VStack(alignment: .leading, spacing: 0) {
-                        Text(BusinessStrings.acceptedCap).font(.system(size: 15)).foregroundStyle(ChatColors.primaryText)
-                        Text(BusinessStrings.acceptedCapHint).font(.system(size: 12)).foregroundStyle(ChatColors.secondaryText)
+                        Text(BusinessStrings.acceptedCap).font(.appSubheadline).foregroundStyle(ChatColors.primaryText)
+                        Text(BusinessStrings.acceptedCapHint).font(.appCaption1).foregroundStyle(ChatColors.secondaryText)
                     }
                     Spacer(minLength: 8)
                     TextField("0", text: $viewModel.maxTotal)
@@ -175,14 +175,14 @@ struct CheckoutView: View {
                     .animation(.businessEase(0.28), value: isOn)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(label).font(.system(size: 16, weight: .medium)).foregroundStyle(ChatColors.primaryText)
-                    Text(hint).font(.system(size: 13)).foregroundStyle(ChatColors.secondaryText)
+                    Text(hint).font(.appFootnote).foregroundStyle(ChatColors.secondaryText)
                 }
                 Spacer()
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 14)
-            .background(ChatColors.cardBackground, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous)
+            .background(ChatColors.cardBackground, in: RoundedRectangle(cornerRadius: AppCornerRadius.xl, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: AppCornerRadius.xl, style: .continuous)
                 .strokeBorder(isOn ? ChatColors.primary : Color.clear, lineWidth: 1.5))
             .contentShape(Rectangle())
         }
@@ -195,7 +195,7 @@ struct CheckoutView: View {
         VStack(spacing: 0) {
             HStack(alignment: .firstTextBaseline) {
                 Text(BusinessStrings.totalAmount)
-                    .font(.system(size: 15))
+                    .font(.appSubheadline)
                     .foregroundStyle(ChatColors.primaryText.opacity(0.8))
                 Spacer()
                 if let total = viewModel.checkout?.total {
@@ -238,7 +238,7 @@ struct CheckoutView: View {
                         .padding(.leading, 8)
                         .textSelection(.enabled)
                     Text(BusinessStrings.pickupCodeHint)
-                        .font(.system(size: 13))
+                        .font(.appFootnote)
                         .foregroundStyle(ChatColors.secondaryText)
                         .multilineTextAlignment(.center)
                 }
@@ -311,7 +311,7 @@ struct CheckoutView: View {
                     .font(.system(size: 15, weight: done ? .medium : .regular))
                     .foregroundStyle(done ? ChatColors.primaryText : ChatColors.secondaryText)
                 if let detail, !detail.isEmpty {
-                    Text(detail).font(.system(size: 13)).foregroundStyle(ChatColors.secondaryText)
+                    Text(detail).font(.appFootnote).foregroundStyle(ChatColors.secondaryText)
                 }
             }
             .padding(.bottom, last ? 0 : 14)
@@ -321,7 +321,7 @@ struct CheckoutView: View {
 
     private func kv(_ title: String, _ value: String?) -> some View {
         HStack {
-            Text(title).font(.system(size: 15)).foregroundStyle(ChatColors.primaryText)
+            Text(title).font(.appSubheadline).foregroundStyle(ChatColors.primaryText)
             Spacer()
             if let value { Text(value).font(.system(size: 15).monospacedDigit()).foregroundStyle(ChatColors.primaryText.opacity(0.8)) }
         }

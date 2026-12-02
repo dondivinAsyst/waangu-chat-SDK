@@ -139,7 +139,7 @@ struct MyQRCodeScreen: View {
         }
         .padding(DesignTokens.spacingL)
         .frame(maxWidth: .infinity)
-        .background(ChatColors.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .background(ChatColors.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: AppCornerRadius.xxl, style: .continuous))
         .padding(.top, 44)
     }
 
@@ -179,7 +179,7 @@ struct MyQRCodeScreen: View {
                     .resizable()
                     .scaledToFit()
                     .padding(DesignTokens.spacingM)
-                    .background(.white, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                    .background(.white, in: RoundedRectangle(cornerRadius: AppCornerRadius.xl, style: .continuous))
                     .accessibilityLabel(FinanceStrings.qrPresentAccessibility)
                     // Un QR mal contrasté ne se scanne pas.
                     .onAppear { UIScreen.main.brightness = 1.0 }

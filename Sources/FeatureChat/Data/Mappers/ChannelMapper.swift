@@ -26,8 +26,8 @@ enum ChannelMapper {
             createdByUserId: dto.createdByUserId ?? "",
             subscriberCount: dto.subscriberCount ?? 0,
             isSubscribed: dto.isSubscribed ?? false,
-            createdAt: ISO8601Timestamp.date(from: dto.createdAt),
-            updatedAt: ISO8601Timestamp.date(from: dto.updatedAt),
+            createdAt: LenientISO8601.date(from: dto.createdAt),
+            updatedAt: LenientISO8601.date(from: dto.updatedAt),
             subscriberIds: dto.subscriberIds
         )
     }
@@ -48,7 +48,7 @@ enum ChannelMapper {
             userId: dto.userId,
             userName: dto.userName ?? "",
             avatar: dto.avatar,
-            addedAt: ISO8601Timestamp.date(from: dto.addedAt)
+            addedAt: LenientISO8601.date(from: dto.addedAt)
         )
     }
 }
@@ -106,8 +106,8 @@ extension ChannelMapper {
             inviteCode: dto.inviteCode,
             inviteUrl: dto.inviteUrl,
             channelId: dto.channelId,
-            createdAt: ISO8601Timestamp.date(from: dto.createdAt) ?? Date(),
-            expiresAt: ISO8601Timestamp.date(from: dto.expiresAt),
+            createdAt: LenientISO8601.date(from: dto.createdAt) ?? Date(),
+            expiresAt: LenientISO8601.date(from: dto.expiresAt),
             maxUses: dto.maxUses,
             currentUses: dto.currentUses,
             isActive: dto.isActive

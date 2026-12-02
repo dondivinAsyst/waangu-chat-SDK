@@ -402,7 +402,7 @@ struct PayBillView: View {
                 .foregroundStyle(ChatColors.secondaryText)
 
             TextField(FinanceStrings.billSearch, text: $search)
-                .font(.system(size: 16))
+                .font(.appCallout)
                 .autocorrectionDisabled()
 
             if !search.isEmpty {
@@ -775,7 +775,7 @@ struct PayBillView: View {
                     .padding(.horizontal, 12)
                     .frame(height: 48)
                     .background(
-                        RoundedRectangle(cornerRadius: 12)
+                        RoundedRectangle(cornerRadius: AppCornerRadius.md)
                             .stroke(ChatColors.separator, lineWidth: 1)
                     )
                 }
@@ -822,8 +822,8 @@ struct PayBillView: View {
                 .padding(16)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(ChatColors.cardBackground,
-                            in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
+                            in: RoundedRectangle(cornerRadius: AppCornerRadius.lg, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: AppCornerRadius.lg, style: .continuous)
                     .stroke(ChatColors.separator.opacity(0.45), lineWidth: 0.5))
             }
         } actions: {
@@ -1037,12 +1037,12 @@ private struct BillerCategoryTile: View {
             .padding(14)
             .frame(maxWidth: .infinity, minHeight: 124, alignment: .topLeading)
             .background(ChatColors.cardBackground,
-                        in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        in: RoundedRectangle(cornerRadius: AppCornerRadius.lg, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                RoundedRectangle(cornerRadius: AppCornerRadius.lg, style: .continuous)
                     .stroke(ChatColors.separator.opacity(0.45), lineWidth: 0.5)
             )
-            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: AppCornerRadius.lg, style: .continuous))
         }
         .buttonStyle(.plain)
         .disabled(!isOpen)
@@ -1115,7 +1115,7 @@ private struct BillReceiptCard: View {
     private var header: some View {
         HStack(spacing: 12) {
             ZStack {
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                RoundedRectangle(cornerRadius: AppCornerRadius.md, style: .continuous)
                     .fill(appearance.tint.opacity(0.14))
                     .frame(width: 46, height: 46)
                 Image(systemName: appearance.symbol)
@@ -1124,14 +1124,14 @@ private struct BillReceiptCard: View {
             }
             VStack(alignment: .leading, spacing: 3) {
                 Text(biller.name)
-                    .font(.system(size: 17, weight: .semibold))
+                    .font(.appHeadline)
                     .foregroundStyle(ChatColors.primaryText)
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
                 // Le libellé client arrive masqué du serveur — il est rendu
                 // tel quel, jamais complété ni démasqué.
                 Text(bill.customerLabel)
-                    .font(.system(size: 13))
+                    .font(.appFootnote)
                     .foregroundStyle(ChatColors.secondaryText)
                     .lineLimit(1)
             }
@@ -1146,7 +1146,7 @@ private struct BillReceiptCard: View {
                 .font(.system(size: 13, weight: .medium))
                 .foregroundStyle(ChatColors.secondaryText)
             Text(AmountEntry.format(bill.amountDue, bill.currency))
-                .font(.system(size: 34, weight: .bold))
+                .font(.appLargeTitle)
                 .monospacedDigit()
                 .minimumScaleFactor(0.6)
                 .lineLimit(1)
@@ -1325,7 +1325,7 @@ private struct MandateRow: View {
                     .lineLimit(1)
 
                 Text(subtitle)
-                    .font(.system(size: 13))
+                    .font(.appFootnote)
                     .foregroundStyle(ChatColors.secondaryText)
                     .lineLimit(1)
             }

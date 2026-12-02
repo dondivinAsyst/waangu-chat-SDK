@@ -1,10 +1,11 @@
 import SwiftUI
+import WaanguSharedUI
 
 struct SkeletonCell: View {
     @State private var shimmerOffset: CGFloat = -200
 
     var body: some View {
-        RoundedRectangle(cornerRadius: 8)
+        RoundedRectangle(cornerRadius: AppCornerRadius.sm)
             .fill(
                 LinearGradient(
                     gradient: Gradient(colors: [
@@ -27,7 +28,7 @@ struct SkeletonCell: View {
                     endPoint: .trailing
                 )
                 .offset(x: shimmerOffset)
-                .mask(RoundedRectangle(cornerRadius: 8))
+                .mask(RoundedRectangle(cornerRadius: AppCornerRadius.sm))
             )
             .onAppear {
                 withAnimation(

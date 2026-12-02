@@ -54,7 +54,7 @@ struct GroupChatIntroHeaderView: View {
         .padding(.horizontal, showsCardBackground ? 20 : 0)
         .background {
             if showsCardBackground {
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                RoundedRectangle(cornerRadius: AppCornerRadius.lg, style: .continuous)
                     .fill(Color(.systemBackground))
                     .shadow(color: .black.opacity(0.08), radius: 12, y: 4)
             }
@@ -79,6 +79,6 @@ struct GroupChatIntroHeaderView: View {
     }
 
     private func t(_ key: String, args: [String] = []) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        translationService.chatText(key, args: args)
     }
 }

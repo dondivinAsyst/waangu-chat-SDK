@@ -63,7 +63,7 @@ struct SettingsDestinationView: View {
         case .starredMessages:
             let feature = coordinator.feature
             let t: (String) -> String = { key in
-                feature.translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE).value ?? key
+                feature.translationService.chatText(key)
             }
             StarredMessagesView(
                 viewModel: StarredMessagesViewModel(loadStarred: feature.loadStarredMessages, t: t),

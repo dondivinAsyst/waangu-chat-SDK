@@ -86,7 +86,8 @@ struct AudioCallConnectedView: View {
                     subtitle: topSubtitle,
                     onMinimize: { voip.minimize() },
                     onAddParticipant: onAddParticipant,
-                    onOpenChat: onOpenChat
+                    onOpenChat: onOpenChat,
+                    translationService: translationService
                 )
 
                 Spacer()
@@ -381,15 +382,12 @@ struct AudioCallConnectedView: View {
     // MARK: - Localisation
 
     private func t(_ key: String, args: [String] = []) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        translationService.chatText(key, args: args)
     }
 
     /// Shared strings live in the `common` module, not `chat` — same pattern
     /// as `CallsTabScreen` and `NewCallSheet`.
     private func tCommon(_ key: String) -> String {
-        translationService?.resolve(
-            key: key,
-            module: ChatTranslationKeys.COMMON_MODULE
-        ).value ?? key
+        translationService.commonText(key, fallback: key)
     }
 }

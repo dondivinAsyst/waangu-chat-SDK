@@ -8,6 +8,7 @@
 
 import SwiftUI
 import WaanguCoreKit
+import WaanguSharedUI
 
 // MARK: - Reply View
 struct ReplyViewSwiftUI: View {
@@ -106,14 +107,14 @@ struct ReplyViewSwiftUI: View {
         HStack(spacing: 0) {
             // Left accent bar
             Rectangle()
-                .fill(isYou ? Color(red: 0.0, green: 0.53, blue: 0.73) : Color(red: 0.0, green: 0.73, blue: 0.53))
+                .fill(ChatColors.primary)
                 .frame(width: 6)
             
             VStack(alignment: .leading, spacing: 4) {
                 // Sender label
                 Text(isYou ? common("you") : media.first?.senderName ?? "")
                     .font(.system(size: 13, weight: .semibold))
-                    .foregroundColor(isYou ? Color(red: 0.0, green: 0.53, blue: 0.73) : Color(red: 0.0, green: 0.73, blue: 0.53))
+                    .foregroundColor(ChatColors.primary)
                     .lineLimit(1)
                 
                 // Message content
@@ -148,14 +149,14 @@ struct ReplyViewSwiftUI: View {
         HStack(spacing: 0) {
             // Left accent bar
             Rectangle()
-                .fill(isYou ? Color(red: 0.0, green: 0.53, blue: 0.73) : Color(red: 0.0, green: 0.73, blue: 0.53))
+                .fill(ChatColors.primary)
                 .frame(width: 6)
             
             VStack(alignment: .leading, spacing: 4) {
                 // Sender label
                 Text(isYou ? common("you") : replyMessage.senderName)
                     .font(.system(size: 13, weight: .semibold))
-                    .foregroundColor(isYou ? Color(red: 0.0, green: 0.53, blue: 0.73) : Color(red: 0.0, green: 0.73, blue: 0.53))
+                    .foregroundColor(ChatColors.primary)
                     .lineLimit(1)
                 
                 // Message content
@@ -195,61 +196,8 @@ struct ReplyViewSwiftUI: View {
     }
     
     // MARK: - Message Content
-    @ViewBuilder
     private func messageContent(for message: MessageDataItem) -> some View {
-        if message.isViewOnce {
-            Text(t(ChatTranslationKeys.CHAT_VIEW_ONCE_MESSAGE))
-        } else {
-            messageTypeContent(for: message)
-        }
-    }
-
-    @ViewBuilder
-    private func messageTypeContent(for message: MessageDataItem) -> some View {
-        switch message.typeMessage {
-        case .TEXT:
-            Text(message.message.text)
-        case .IMAGE:
-            Text(t(ChatTranslationKeys.REPLY_PHOTO))
-        case .VIDEO, .VIDEO_NOTE:
-            Text(t(ChatTranslationKeys.REPLY_VIDEO))
-        case .STATUS:
-            Text(t(ChatTranslationKeys.REPLY_STATUS))
-        case .AUDIO:
-            let duration = 123
-            let minutes = duration / 60
-            let seconds = duration % 60
-            Text(String(format: "🎤 Audio %d:%02d", minutes, seconds))
-        case .VOICE:
-            Text(t(ChatTranslationKeys.REPLY_VOICE_MESSAGE))
-        case .CALL_AUDIO:
-            Text(t(ChatTranslationKeys.REPLY_VOICE_CALL))
-        case .CALL_VIDEO:
-            Text(t(ChatTranslationKeys.REPLY_VIDEO_CALL))
-        case .MISSING_CALL_AUDIO:
-            Text(t(ChatTranslationKeys.REPLY_MISSED_VOICE_CALL))
-        case .MISSING_CALL_VIDEO:
-            Text(t(ChatTranslationKeys.REPLY_MISSED_VIDEO_CALL))
-        case .DOCUMENT:
-            Text(t(ChatTranslationKeys.REPLY_DOCUMENT))
-        case .CONTACT:
-            Text(t(ChatTranslationKeys.REPLY_CONTACT))
-        case .LOCATION:
-            Text(t(ChatTranslationKeys.REPLY_LOCATION))
-        case .POLL:
-            Text(t(ChatTranslationKeys.REPLY_POLL))
-        case .ISMONEY:
-            Text(t(ChatTranslationKeys.REPLY_PAYMENT))
-        case .GROUP_CREATED:
-            Text(t(ChatTranslationKeys.REPLY_GROUP_CREATED))
-        case .GROUP_UPDATED, .USER_ADDED_TO_GROUP, .USER_JOINED_GROUP, .USER_LEFT_GROUP,
-             .USER_REMOVED_FROM_GROUP, .USER_PROMOTED_TO_ADMIN, .USER_DEMOTED_FROM_ADMIN:
-            // System records — the composer offers no reply action on them, so
-            // this arm only exists to keep the switch exhaustive.
-            EmptyView()
-        case .CHANNEL_INVITE:
-            Text(t(ChatTranslationKeys.REPLY_CHANNEL_INVITE))
-        }
+        Text(ReplySnippet.text(for: message, translate: { t($0) }))
     }
     
     // MARK: - Thumbnail View
@@ -266,12 +214,12 @@ struct ReplyViewSwiftUI: View {
                         .resizable()
                         .aspectRatio(contentMode: .fill)
                         .frame(width: 44, height: 44)
-                        .cornerRadius(4)
+                        .cornerRadius(AppCornerRadius.xs)
                         .clipped()
                 } else {
-                    Color(white: 0.9)
+                    Color.gray.opacity(0.2)
                         .frame(width: 44, height: 44)
-                        .cornerRadius(4)
+                        .cornerRadius(AppCornerRadius.xs)
                 }
                 
                 // Icon overlay
@@ -361,11 +309,11 @@ struct ReplyViewSwiftUI: View {
 
 extension ReplyViewSwiftUI {
     private func t(_ key: String, args: [String] = []) -> String {
-        chatRoomVM.translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        chatRoomVM.translationService.chatText(key, args: args)
     }
 
     private func common(_ key: String) -> String {
-        chatRoomVM.translationService?.resolve(key: key, module: ChatTranslationKeys.COMMON_MODULE).value ?? key.capitalized
+        chatRoomVM.translationService.commonText(key)
     }
 }
 

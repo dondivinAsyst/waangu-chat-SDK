@@ -15,6 +15,7 @@
 
 import Foundation
 import SwiftUI
+import WaanguSharedUI
 
 
 private struct BubleTailViewModifier: ViewModifier {
@@ -39,7 +40,7 @@ private struct BubbleStringView: ViewModifier {
     func body(content: Content) -> some View {
         content.overlay{
            
-         RoundedRectangle(cornerRadius: 12, style: .continuous)
+         RoundedRectangle(cornerRadius: AppCornerRadius.md, style: .continuous)
             .stroke(Color.gray.opacity(0.3), lineWidth: 0.4)
             
         }

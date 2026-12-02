@@ -32,7 +32,7 @@ struct ChannelItemView: View {
             
             Text(channel.lastMessageTimestamp.dayOrTimeRepresentation)
                 .foregroundStyle(.gray)
-                .font(.system(size: 15))
+                .font(.appSubheadline)
         }
     }
     
@@ -45,7 +45,7 @@ struct ChannelItemView: View {
             }
             
             Text(channel.previewMessage)
-                .font(.system(size: 16))
+                .font(.appCallout)
                 .lineLimit(2)
                 .foregroundStyle(.gray)
         }

@@ -45,6 +45,12 @@ enum CallTheme {
         /// Warm tint used for the remote party's name over video.
         static let remoteName = Color(red: 0.953, green: 0.835, blue: 0.780)
 
+        /// Picture-in-picture window behind the tiles, and the self-preview
+        /// placeholder shown while the camera is off.
+        static let pipBackdrop = Color(white: 0.11)
+        static let selfPreviewTop = Color(red: 0.19, green: 0.19, blue: 0.21)
+        static let selfPreviewBottom = Color(red: 0.11, green: 0.11, blue: 0.13)
+
         /// Slide-to-answer knob chevron.
         static let answerChevron = Color(red: 0.039, green: 0.518, blue: 1.0)
     }

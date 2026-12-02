@@ -40,7 +40,7 @@ struct BusinessProfileSheet: View {
                 .transition(.opacity.combined(with: .offset(y: 14)))
                 if viewModel.isPaused {
                     Text(BusinessStrings.pausedEditsBlocked)
-                        .font(.system(size: 13))
+                        .font(.appFootnote)
                         .foregroundStyle(ChatColors.secondaryText)
                         .padding(.horizontal, 4)
                         .padding(.top, 10)
@@ -67,7 +67,7 @@ struct BusinessProfileSheet: View {
             logo
             VStack(alignment: .leading, spacing: 0) {
                 Text(BusinessStrings.toolsProfile)
-                    .font(.system(size: 20, weight: .semibold))
+                    .font(.appTitle3)
                     .foregroundStyle(ChatColors.primaryText)
                 Text(isEditing ? BusinessStrings.profileEditing : BusinessStrings.profileVisible)
                     .font(.system(size: 14))
@@ -148,7 +148,7 @@ struct BusinessProfileSheet: View {
     private func card<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
         VStack(spacing: 0) { content() }
             .background(ChatColors.cardBackground)
-            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: AppCornerRadius.xl, style: .continuous))
     }
 
     /// `.srow`: 12/16 padding, 15 pt, a 96 pt grey label column.

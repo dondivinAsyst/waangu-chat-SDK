@@ -251,7 +251,7 @@ class DiscussionRepository: DiscussionRepositoryProtocol {
             // Parse server time (only once)
             // Fractions accepted: the plain formatter refuses `…T10:51:00.123Z` (B52).
             if serverTime == nil, let serverTimeString = data.serverTime.isEmpty ? nil : data.serverTime,
-               let parsedServerTime = ISO8601Timestamp.date(from: serverTimeString) {
+               let parsedServerTime = LenientISO8601.date(from: serverTimeString) {
                 serverTime = parsedServerTime
             }
             
@@ -359,8 +359,8 @@ class DiscussionRepository: DiscussionRepositoryProtocol {
                 // computes `nextSince`.
                 syncCursorStore.saveConversationsCursor(
                     position,
-                    syncedThrough: ISO8601Timestamp.date(from: data.nextSince)
-                        ?? ISO8601Timestamp.date(from: data.nextSinceCursor)
+                    syncedThrough: LenientISO8601.date(from: data.nextSince)
+                        ?? LenientISO8601.date(from: data.nextSinceCursor)
                         ?? serverTime?.addingTimeInterval(-Self.nextSinceMargin)
                 )
                 let nextCursor = data.nextSinceCursor ?? position
@@ -368,7 +368,7 @@ class DiscussionRepository: DiscussionRepositoryProtocol {
                     // A server that sends a date as the position of a page (before the page cursor):
                     // advance `since`, as before. An opaque position is not "from the start":
                     // restarting from nil would ask page 1 again forever, so paging stops (B53).
-                    if let next = ISO8601Timestamp.date(from: nextCursor) {
+                    if let next = LenientISO8601.date(from: nextCursor) {
                         currentSince = next
                         pageCursor = nil
                     } else {
@@ -449,7 +449,7 @@ class DiscussionRepository: DiscussionRepositoryProtocol {
             conversation.pinnedAt = nil
             return
         }
-        conversation.pinnedAt = ISO8601Timestamp.date(from: state.pinnedAt) ?? conversation.pinnedAt
+        conversation.pinnedAt = LenientISO8601.date(from: state.pinnedAt) ?? conversation.pinnedAt
     }
 
     /// The server's settings of a conversation that the settings screens read
@@ -467,7 +467,7 @@ class DiscussionRepository: DiscussionRepositoryProtocol {
         conversationId: String
     ) async throws {
         let muted = dto.userState?.muted
-        let muteUntil = muted == true ? ISO8601Timestamp.date(from: dto.userState?.muteUntil) : nil
+        let muteUntil = muted == true ? LenientISO8601.date(from: dto.userState?.muteUntil) : nil
         let disappearing = dto.disappearingMessagesSeconds
         guard muted != nil || disappearing != nil else { return }
 
@@ -543,7 +543,7 @@ class DiscussionRepository: DiscussionRepositoryProtocol {
         // Le backend envoie des fractions de seconde (`…T10:51:00.123Z`), que
         // l'`ISO8601DateFormatter` par défaut refuse : le repli sur `Date()`
         // datait alors chaque conversation de l'heure de la synchronisation (B52).
-        let lastActivityAt = ISO8601Timestamp.date(from: dto.lastActivityAt) ?? Date()
+        let lastActivityAt = LenientISO8601.date(from: dto.lastActivityAt) ?? Date()
         
         // Prepare last message fields if message exists
         var lastMessageText: String? = nil
@@ -631,7 +631,7 @@ class DiscussionRepository: DiscussionRepositoryProtocol {
         // Le backend envoie des fractions de seconde (`…T10:51:00.123Z`), que
         // l'`ISO8601DateFormatter` par défaut refuse : le repli sur `Date()`
         // datait alors chaque conversation de l'heure de la synchronisation (B52).
-        let lastActivityAt = ISO8601Timestamp.date(from: dto.lastActivityAt) ?? Date()
+        let lastActivityAt = LenientISO8601.date(from: dto.lastActivityAt) ?? Date()
 
         // Update metadata
         // Sanitized: `displayTitle` carries the peer's account id whenever the
@@ -811,7 +811,7 @@ class DiscussionRepository: DiscussionRepositoryProtocol {
             // formateur par défaut le refusait, et la reprise partait de
             // l'horloge du téléphone au lieu de la position serveur (B53).
             if let lastCursor = syncCursorStore.getMessagesCursor(for: conversationId),
-               let cursorDate = ISO8601Timestamp.date(from: lastCursor) {
+               let cursorDate = LenientISO8601.date(from: lastCursor) {
                 messageSince = cursorDate
                 debugLog("[Sync] Messages: Resuming conversation \(conversationId) from cursor: \(lastCursor)")
             } else if let lastSyncDate = syncCursorStore.getMessagesLastSyncDate(for: conversationId) {
@@ -983,7 +983,7 @@ class DiscussionRepository: DiscussionRepositoryProtocol {
             // followed, a page without one ends the round.
             guard pageCursor == nil,
                   let nextText = response.nextSince ?? data.nextSince,
-                  let next = ISO8601Timestamp.date(from: nextText),
+                  let next = LenientISO8601.date(from: nextText),
                   next != pageSince else { break }
             pageSince = next
         }
@@ -1023,7 +1023,7 @@ class DiscussionRepository: DiscussionRepositoryProtocol {
                     conversationId: model.conversationId,
                     isGroup: conversation?.type == .group,
                     conversationTitle: conversation?.title ?? (message.senderName.isEmpty ? nil : message.senderName),
-                    starredAt: item.starredAt.flatMap { ISO8601Timestamp.date(from: $0) }
+                    starredAt: item.starredAt.flatMap { LenientISO8601.date(from: $0) }
                 ))
             }
             guard response.hasMore == true,
@@ -1046,15 +1046,7 @@ class DiscussionRepository: DiscussionRepositoryProtocol {
         conversationId: String
     ) -> InboundMessageDTO {
         // Convert sentAt ISO8601 string to timestamp
-        let timestamp: Double? = {
-            let formatter = ISO8601DateFormatter()
-            formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-            if let date = formatter.date(from: timelineMessage.sentAt) {
-                return date.timeIntervalSince1970
-            }
-            formatter.formatOptions = [.withInternetDateTime]
-            return formatter.date(from: timelineMessage.sentAt)?.timeIntervalSince1970
-        }()
+        let timestamp = LenientISO8601.date(from: timelineMessage.sentAt)?.timeIntervalSince1970
         
         return InboundMessageDTO(
             senderId: timelineMessage.senderId,
@@ -1113,15 +1105,7 @@ class DiscussionRepository: DiscussionRepositoryProtocol {
         }
         
         // Parse timestamp
-        let timestamp: Date = {
-            let formatter = ISO8601DateFormatter()
-            formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-            if let date = formatter.date(from: timelineMessage.sentAt) {
-                return date
-            }
-            formatter.formatOptions = [.withInternetDateTime]
-            return formatter.date(from: timelineMessage.sentAt) ?? Date()
-        }()
+        let timestamp = LenientISO8601.date(from: timelineMessage.sentAt) ?? Date()
         
         // Create ChatActionItem
         let chatAction = ChatActionItem(
@@ -1157,7 +1141,7 @@ class DiscussionRepository: DiscussionRepositoryProtocol {
         // The saved position is `nextSince`, with fractions: the plain
         // formatter refused it and fell through to the date saved beside it.
         if let lastCursor = syncCursorStore.getConversationsCursor(),
-           let cursorDate = ISO8601Timestamp.date(from: lastCursor) {
+           let cursorDate = LenientISO8601.date(from: lastCursor) {
             conversationsSince = cursorDate
             debugLog("[Sync] Resuming from last cursor: \(lastCursor)")
         } else if let lastSyncDate = syncCursorStore.getConversationsLastSyncDate() {

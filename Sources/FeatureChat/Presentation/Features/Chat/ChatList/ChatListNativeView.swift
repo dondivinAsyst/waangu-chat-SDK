@@ -163,7 +163,7 @@ struct ChatListNativeView:  View {
                         }
                         
                         if !viewModel.pendingGroups.isEmpty {
-                            Section(header: Text(viewModel.translationService?.resolve(key: ChatTranslationKeys.CREATING_GROUPS_HEADER, module: ChatTranslationKeys.MODULE).value ?? "Creating Groups").font(.caption).foregroundColor(.secondary)) {
+                            Section(header: Text(viewModel.translationService.chatText(ChatTranslationKeys.CREATING_GROUPS_HEADER, fallback: "Creating Groups")).font(.caption).foregroundColor(.secondary)) {
                                 ForEach(viewModel.pendingGroups) { group in
                                     PendingGroupRow(
                                         group: group,
@@ -807,7 +807,7 @@ struct DiscussionChat: View , Equatable {
     /// Shorthand: resolve a chat translation key using the injected translator,
     /// or return the key itself as a plain string if no translator is available.
     private func t(_ key: String, args: [String] = []) -> String {
-        translator?.resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        translator.chatText(key, args: args)
     }
 
     private var callOutcome: CallOutcome? {
@@ -1268,7 +1268,7 @@ struct PreviewCard<PreviewChildren: View>: View  {
                 .foregroundColor(.gray)
         }
         .padding()
-        .background(RoundedRectangle(cornerRadius: 16).fill(Color(UIColor.secondarySystemBackground)))
+        .background(RoundedRectangle(cornerRadius: AppCornerRadius.lg).fill(Color(UIColor.secondarySystemBackground)))
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
@@ -1361,9 +1361,9 @@ extension ChatListNativeView {
                     .foregroundStyle(.white)
                     .frame(width: 28, height: 28)
                     .background(Color(.systemGray3))
-                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: AppCornerRadius.sm, style: .continuous))
 
-                Text(viewModel.translationService?.resolve(key: ChatTranslationKeys.ARCHIVED_LABEL, module: ChatTranslationKeys.MODULE).value ?? "Archived")
+                Text(viewModel.translationService.chatText(ChatTranslationKeys.ARCHIVED_LABEL, fallback: "Archived"))
                     .foregroundStyle(.primary)
 
                 Spacer()
@@ -1378,7 +1378,7 @@ extension ChatListNativeView {
     private func inboxFooterView() -> some View {
         HStack {
             Image(systemName: "lock.fill")
-            Text(viewModel.translationService?.resolve(key: ChatTranslationKeys.E2EE_BANNER, module: ChatTranslationKeys.MODULE).value ?? "Your personal messages are end-to-end encrypted.")
+            Text(viewModel.translationService.chatText(ChatTranslationKeys.E2EE_BANNER, fallback: "Your personal messages are end-to-end encrypted."))
         }
         .foregroundStyle(.gray)
         .font(.caption)
@@ -1386,11 +1386,11 @@ extension ChatListNativeView {
     }
 
     private func t(_ key: String, args: [String] = []) -> String {
-        viewModel.translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        viewModel.translationService.chatText(key, args: args)
     }
 
     private func common(_ key: String) -> String {
-        viewModel.translationService?.resolve(key: key, module: ChatTranslationKeys.COMMON_MODULE).value ?? key.capitalized
+        viewModel.translationService.commonText(key)
     }
 }
 
@@ -1500,6 +1500,6 @@ struct PendingGroupRow: View {
     }
 
     private func t(_ key: String, args: [String] = []) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        translationService.chatText(key, args: args)
     }
 }

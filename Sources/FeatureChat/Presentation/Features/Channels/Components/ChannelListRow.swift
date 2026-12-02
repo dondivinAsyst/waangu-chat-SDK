@@ -28,7 +28,7 @@ struct ChannelListRow: View {
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(channel.name)
-                    .font(.system(size: 17, weight: .semibold))
+                    .font(.appHeadline)
                     .lineLimit(1)
 
                 Text(subtitle)
@@ -96,6 +96,6 @@ struct ChannelListRow: View {
     }
 
     private func t(_ key: String, args: [String] = []) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        translationService.chatText(key, args: args)
     }
 }

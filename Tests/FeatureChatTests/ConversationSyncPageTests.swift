@@ -133,7 +133,7 @@ final class ConversationSyncPageTests: XCTestCase {
         XCTAssertEqual(harness.remote.requestedSince.count, 2)
         let second = try XCTUnwrap(harness.remote.requestedSince.last ?? nil)
         XCTAssertEqual(second.timeIntervalSince1970,
-                       try XCTUnwrap(ISO8601Timestamp.date(from: "2026-10-09T08:00:00.123456789Z")).timeIntervalSince1970,
+                       try XCTUnwrap(LenientISO8601.date(from: "2026-10-09T08:00:00.123456789Z")).timeIntervalSince1970,
                        accuracy: 0.001)
     }
 
@@ -152,7 +152,7 @@ final class ConversationSyncPageTests: XCTestCase {
 
         let since = try XCTUnwrap(harness.remote.requestedMessagesSince.last ?? nil)
         XCTAssertEqual(since.timeIntervalSince1970,
-                       try XCTUnwrap(ISO8601Timestamp.date(from: serverCursor)).timeIntervalSince1970,
+                       try XCTUnwrap(LenientISO8601.date(from: serverCursor)).timeIntervalSince1970,
                        accuracy: 0.001)
     }
 
@@ -197,7 +197,7 @@ final class ConversationSyncPageTests: XCTestCase {
         _ = try await harness.repository.syncConversations(since: nil, limit: 50)
 
         let stored = try await harness.storedConversations(matching: [id])
-        let expected = try XCTUnwrap(ISO8601Timestamp.date(from: activity))
+        let expected = try XCTUnwrap(LenientISO8601.date(from: activity))
         let lastMessageAt = try XCTUnwrap(stored.first?.lastMessageAt)
         XCTAssertEqual(lastMessageAt.timeIntervalSince1970, expected.timeIntervalSince1970, accuracy: 0.001)
     }

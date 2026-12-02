@@ -9,6 +9,7 @@
 //
 
 import SwiftUI
+import WaanguSharedUI
 
 struct CallSheetRow: View {
 
@@ -33,12 +34,12 @@ struct CallSheetRow: View {
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
-                        .font(.system(size: 16))
+                        .font(.appCallout)
                         .foregroundStyle(tint)
 
                     if let subtitle {
                         Text(subtitle)
-                            .font(.system(size: 13))
+                            .font(.appFootnote)
                             .foregroundStyle(CallTheme.Palette.secondaryText)
                             .lineLimit(1)
                     }

@@ -70,43 +70,6 @@ enum StatusModelMapper {
 
     /// Supports ISO-8601 with up to nanosecond fractional seconds from the story backend.
     private static func parseDate(_ raw: String?) -> Date? {
-        guard let raw, !raw.isEmpty else { return nil }
-
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        if let date = formatter.date(from: raw) { return date }
-
-        // Truncate fractional seconds to milliseconds when backend sends >3 digits.
-        if let normalized = normalizeFractionalSeconds(raw),
-           let date = formatter.date(from: normalized) {
-            return date
-        }
-
-        formatter.formatOptions = [.withInternetDateTime]
-        if let date = formatter.date(from: raw) { return date }
-
-        // Fallback: strip fractional part entirely.
-        if let dot = raw.firstIndex(of: "."),
-           let z = raw.lastIndex(of: "Z") ?? raw.lastIndex(of: "+"),
-           dot < z {
-            let stripped = String(raw[..<dot]) + String(raw[z...])
-            return formatter.date(from: stripped)
-        }
-        return nil
-    }
-
-    private static func normalizeFractionalSeconds(_ raw: String) -> String? {
-        guard let dot = raw.firstIndex(of: ".") else { return nil }
-        let afterDot = raw.index(after: dot)
-        let fractionAndSuffix = raw[afterDot...]
-        guard let end = fractionAndSuffix.firstIndex(where: { !$0.isNumber }) else { return nil }
-
-        let fraction = raw[afterDot..<end]
-        guard fraction.count > 3 else { return nil }
-
-        let prefix = String(raw[..<afterDot])
-        let millis = String(fraction.prefix(3))
-        let suffix = String(raw[end...])
-        return prefix + millis + suffix
+        LenientISO8601.date(from: raw)
     }
 }

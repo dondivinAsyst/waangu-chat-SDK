@@ -477,36 +477,6 @@ extension MessageDataItem {
 }
 
 
-// MARK: - Date Helpers
-private extension Calendar {
-    static let chatCalendar = Calendar.current
-}
-
-private extension DateFormatter {
-    static let chatTimeFormatter: DateFormatter = {
-        let f = DateFormatter()
-        f.dateStyle = .none
-        f.timeStyle = .short
-        f.locale = Locale(identifier: "en_US_POSIX")
-        return f
-    }()
-
-    static let chatWeekdayFormatter: DateFormatter = {
-        let f = DateFormatter()
-        f.dateFormat = "EEEE" // Monday, Tuesday, ...
-        f.locale = Locale(identifier: "en_US_POSIX")
-        return f
-    }()
-
-    static let chatShortDateFormatter: DateFormatter = {
-        let f = DateFormatter()
-        f.dateStyle = .short
-        f.timeStyle = .none
-        f.locale = Locale(identifier: "en_US_POSIX")
-        return f
-    }()
-}
-
 // MARK: - Outgoing message local save
 
 @MainActor

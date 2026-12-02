@@ -175,17 +175,10 @@ struct VideoNoteRecorderSheet: View {
     // MARK: - Helpers
 
     private var timeText: String {
-        "\(format(model.elapsed)) / \(format(model.maxDuration))"
-    }
-
-    private func format(_ seconds: TimeInterval) -> String {
-        let total = Int(seconds)
-        return String(format: "%d:%02d", total / 60, total % 60)
+        "\(model.elapsed.clockDuration) / \(model.maxDuration.clockDuration)"
     }
 
     private func t(_ key: String, fallback: String) -> String {
-        translationService?
-            .resolve(key: key, module: ChatTranslationKeys.MODULE)
-            .value ?? fallback
+        translationService.chatText(key, fallback: fallback)
     }
 }

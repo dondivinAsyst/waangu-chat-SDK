@@ -36,7 +36,7 @@ struct PaymentLinkIssuedSheet: View {
                     .resizable()
                     .frame(width: 148, height: 148)
                     .padding(8)
-                    .background(Color.white, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .background(Color.white, in: RoundedRectangle(cornerRadius: AppCornerRadius.md, style: .continuous))
                     .accessibilityHidden(true)
             }
 

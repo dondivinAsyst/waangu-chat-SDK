@@ -68,7 +68,7 @@ struct OrderRequestListView: View {
                     .foregroundStyle(ChatColors.primaryText)
                     .lineLimit(1)
                 Text(BusinessStrings.requestSummary(lines: request.lines.count))
-                    .font(.system(size: 13))
+                    .font(.appFootnote)
                     .foregroundStyle(ChatColors.secondaryText)
             }
             Spacer(minLength: 8)

@@ -103,6 +103,8 @@ struct ImageCropperView: View {
             HStack {
                 Button {
                     viewModel.rotateQuarterTurn()
+                    panStart = .zero
+                    pinchStart = 1.0
                 } label: {
                     Image(systemName: "rotate.right")
                         .font(.title2)

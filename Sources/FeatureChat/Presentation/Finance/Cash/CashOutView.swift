@@ -613,8 +613,8 @@ struct CashOutCodeCard: View {
         .frame(maxWidth: .infinity)
         .padding(18)
         .background(ChatColors.cardBackground,
-                    in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    in: RoundedRectangle(cornerRadius: AppCornerRadius.lg, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: AppCornerRadius.lg, style: .continuous)
             .stroke(ChatColors.primary.opacity(0.25), lineWidth: 1))
     }
 }

@@ -34,6 +34,7 @@ struct ChatMediaEditorView: View {
     @State private var addTextOnImage = false
     @State private var drawOnImage = false
     @State private var isDragging = false
+    @State private var isInDeleteZone = false
     @State private var fontSize: CGFloat = 32
     @State private var caption = ""
     @State private var isReady = false
@@ -45,6 +46,7 @@ struct ChatMediaEditorView: View {
     @State private var selectedStickerIcon = ""
     @State private var currentPlayer = AVPlayer()
     @State private var containerSize: CGSize = .zero
+    @State private var videoSize: CGSize = .zero
     @State private var chromeVisible = false
     @StateObject private var videoTrimCache = VideoTrimCacheStore()
 
@@ -93,10 +95,30 @@ struct ChatMediaEditorView: View {
                     ZStack {
                         mediaCanvas(in: geo)
 
+                        stickerLayer(in: geo)
+
                         if drawOnImage {
                             drawingOverlay(in: geo)
                         }
+                    }
+                    .frame(width: geo.size.width, height: geo.size.height)
+                    .onAppear { containerSize = geo.size }
+                    .onChange(of: geo.size) {
+                        containerSize = $0
+                        refreshVideoSize(videoSize, in: $0)
+                    }
+                    .task(id: mediaInfo.media?.id) {
+                        guard isVideo, let item = mediaInfo.media else { return }
+                        videoSize = await MediaEditorExporter.videoDisplaySize(preview: previewMedia, mediaItem: item)
+                        refreshVideoSize(videoSize, in: containerSize)
+                    }
+                }
+                // Typing a caption lifts the bar, not the photo: resizing the photo
+                // with the keyboard moved everything drawn on it.
+                .ignoresSafeArea(.keyboard)
+                .zIndex(drawOnImage ? 10 : 0)
 
+                    ZStack {
                         if addTextOnImage {
                             TextOnImage(
                                 addTextOnImage: $addTextOnImage,
@@ -109,10 +131,6 @@ struct ChatMediaEditorView: View {
                                 translationService: translationService
                             )
                             .zIndex(10)
-                        }
-
-                        if isDragging {
-                            deleteZone(in: geo)
                         }
 
                         VStack(spacing: 0) {
@@ -148,9 +166,7 @@ struct ChatMediaEditorView: View {
                                          : (chromeVisible ? 1 : 0))
                         }
                     }
-                    .onAppear { containerSize = geo.size }
-                    .onChange(of: geo.size) { containerSize = $0 }
-                }
+                    .zIndex(1)
             } else {
                 ProgressView()
                     .tint(.white)
@@ -241,7 +257,7 @@ struct ChatMediaEditorView: View {
                         },
                         translationService: translationService
                     )
-                    .padding(.vertical, 70)
+                    .padding(.vertical, MediaInfo.videoVerticalInset)
                     .allowsHitTesting(!drawOnImage && !addTextOnImage)
                 } else if let url = previewMedia.videoURL ?? mediaInfo.media?.video?.url {
                     VideoTrimmerView(
@@ -258,14 +274,16 @@ struct ChatMediaEditorView: View {
                         },
                         translationService: translationService
                     )
-                    .padding(.vertical, 70)
+                    .padding(.vertical, MediaInfo.videoVerticalInset)
                     .allowsHitTesting(!drawOnImage && !addTextOnImage)
                 }
 
                 if !drawOnImage {
-                    Canvas { context, _ in
-                        strokeLines(in: &context)
-                    }
+                    StrokeCanvas(lines: mediaInfo.lines, currentLine: mediaInfo.currentLine)
+                    .frame(
+                        width: mediaInfo.overlaySize(in: geo.size).width,
+                        height: mediaInfo.overlaySize(in: geo.size).height
+                    )
                     .allowsHitTesting(false)
                     .zIndex(4)
                 }
@@ -277,9 +295,18 @@ struct ChatMediaEditorView: View {
                     selectedFontIndex: $mediaInfo.selectedFontIndex,
                     fontSize: $fontSize,
                     isDraging: $isDragging,
+                    isInDeleteZone: $isInDeleteZone,
                     geo: geo
                 )
                 .zIndex(5)
+
+                if isDragging {
+                    StoryTextDeleteZone(isActive: isInDeleteZone)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                        .padding(.leading, StoryTextDeleteZoneMetrics.paddingLeading)
+                        .padding(.top, StoryTextDeleteZoneMetrics.paddingTop)
+                        .zIndex(6)
+                }
             }
             .zIndex(3)
             .compositingGroup()
@@ -291,6 +318,7 @@ struct ChatMediaEditorView: View {
                 addTextOnImage: $addTextOnImage,
                 fontSize: $fontSize,
                 isDraging: $isDragging,
+                isInDeleteZone: $isInDeleteZone,
                 geo: geo,
                 translationService: translationService
             )
@@ -315,31 +343,22 @@ struct ChatMediaEditorView: View {
         .zIndex(10)
     }
 
-    private func strokeLines(in context: inout GraphicsContext) {
-        for line in mediaInfo.lines {
-            var path = Path()
-            path.addLines(line.points)
-            context.stroke(path, with: .color(line.color), lineWidth: line.lineWidth)
-        }
-        if let current = mediaInfo.currentLine {
-            var path = Path()
-            path.addLines(current.points)
-            context.stroke(path, with: .color(current.color), lineWidth: current.lineWidth)
-        }
+    private func refreshVideoSize(_ video: CGSize, in container: CGSize) {
+        guard isVideo, video.width > 0 else { return }
+        mediaInfo.updateRenderedSize(MediaInfo.videoRenderedSize(videoSize: video, containerSize: container))
     }
 
-    private func deleteZone(in geo: GeometryProxy) -> some View {
-        HStack {
-            Image(systemName: "trash")
-                .resizable()
-                .scaledToFit()
-                .frame(height: 44)
-                .foregroundStyle(.white)
-        }
-        .padding(50)
-        .background(.red.opacity(mediaInfo.textPosition.y < 70 ? 0.8 : 0.5))
-        .clipShape(Circle())
-        .offset(x: geo.size.width * -0.15, y: geo.size.height * -0.1)
+    /// Stickers sit on the photo or video itself.
+    private func stickerLayer(in geo: GeometryProxy) -> some View {
+        StickerLayerView(
+            stickers: $mediaInfo.stickers,
+            canvasSize: mediaInfo.overlaySize(in: geo.size),
+            containerSize: geo.size,
+            isDragging: $isDragging,
+            isInDeleteZone: $isInDeleteZone
+        )
+        .allowsHitTesting(!drawOnImage && !addTextOnImage)
+        .zIndex(6)
     }
 
     // MARK: - Filter done bar
@@ -352,7 +371,7 @@ struct ChatMediaEditorView: View {
                 }
             } label: {
                 Text(doneLabel)
-                    .font(.system(size: 17, weight: .semibold))
+                    .font(.appHeadline)
                     .foregroundStyle(.primary)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 8)
@@ -367,9 +386,7 @@ struct ChatMediaEditorView: View {
     }
 
     private var doneLabel: String {
-        translationService?
-            .resolve(key: ChatTranslationKeys.STORIES_DONE, module: ChatTranslationKeys.MODULE)
-            .value ?? "Done"
+        translationService.chatText(ChatTranslationKeys.STORIES_DONE, fallback: "Done")
     }
 
     // MARK: - Chat media editor top toolbar (WhatsApp-style)
@@ -427,7 +444,7 @@ struct ChatMediaEditorView: View {
                 }
             } label: {
                 Text("Aa")
-                    .font(.system(size: 17, weight: .semibold))
+                    .font(.appHeadline)
                     .foregroundStyle(.white)
             }
 
@@ -490,10 +507,10 @@ struct ChatMediaEditorView: View {
                         .padding(.leading, 4)
                 }
 
-                TextField("", text: $caption, prompt: Text("Add a caption...")
+                TextField("", text: $caption, prompt: Text(t(ChatTranslationKeys.STORIES_FILE_ADD_CAPTION, fallback: "Add a caption..."))
                     .foregroundStyle(.white.opacity(0.55)))
                     .foregroundStyle(.white)
-                    .font(.system(size: 16))
+                    .font(.appCallout)
 
                 // The view-once toggle takes the place of the old media-count
                 // badge, where WhatsApp puts it too.
@@ -553,9 +570,7 @@ struct ChatMediaEditorView: View {
     }
 
     private func t(_ key: String, fallback: String) -> String {
-        translationService?
-            .resolve(key: key, module: ChatTranslationKeys.MODULE)
-            .value ?? fallback
+        translationService.chatText(key, fallback: fallback)
     }
 
     // MARK: - Actions
@@ -595,12 +610,9 @@ struct ChatMediaEditorView: View {
 
     private func applySticker(_ sticker: String) {
         guard !sticker.isEmpty else { return }
-        if mediaInfo.overLayText.isEmpty {
-            mediaInfo.overLayText = sticker
-        } else {
-            mediaInfo.overLayText += sticker
-        }
-        addTextOnImage = true
+        // Each new one a little lower, so it does not hide the last.
+        let step = CGFloat(mediaInfo.stickers.count % 5) * 0.06
+        mediaInfo.stickers.append(EditorSticker(emoji: sticker, center: CGPoint(x: 0.5, y: 0.4 + step)))
     }
 
     private func saveToCameraRoll() {

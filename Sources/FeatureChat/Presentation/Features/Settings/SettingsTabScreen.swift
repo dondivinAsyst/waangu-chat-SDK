@@ -171,7 +171,7 @@ struct SettingsTabScreen: View {
                             Spacer()
                             // This reads @State so SwiftUI re-renders immediately
                             Text(selectedLanguage.displayName)
-                                .font(.system(size: 17))
+                                .font(.appBody)
                                 .foregroundStyle(.secondary)
                             Image(systemName: "chevron.right")
                                 .font(.system(size: 14, weight: .semibold))
@@ -282,11 +282,11 @@ struct SettingsTabScreen: View {
 @available(iOS 16.0, *)
 extension SettingsTabScreen {
     private func t(_ key: String, args: [String] = []) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        translationService.chatText(key, args: args)
     }
 
     private func common(_ key: String) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.COMMON_MODULE).value ?? key.capitalized
+        translationService.commonText(key)
     }
 }
 

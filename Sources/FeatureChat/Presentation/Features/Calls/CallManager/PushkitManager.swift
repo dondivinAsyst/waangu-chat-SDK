@@ -95,9 +95,17 @@ class PushKitManager: NSObject, PKPushRegistryDelegate {
     }
     
     // MARK: - Communication Serveur
+
+    /// No VoIP token route exists yet (plan D-09, step 6.4; asked to the backend).
+    /// Until one is provided nothing is sent. The former placeholder host,
+    /// `your-server.com`, is a real third-party domain: it would have received the
+    /// VoIP token, the vendor device id and the user id on every launch.
+    private static let registerURL: URL? = nil
+    private static let unregisterURL: URL? = nil
+
     private func sendTokenToServer(_ token: String) {
-        guard let url = URL(string: "https://your-server.com/api/voip/register") else {
-            debugLog("❌ Invalid server URL")
+        guard let url = Self.registerURL else {
+            debugLog("⚠️ VoIP token not registered: no endpoint configured (D-09)")
             return
         }
         
@@ -148,9 +156,12 @@ class PushKitManager: NSObject, PKPushRegistryDelegate {
     }
     
     private func notifyTokenInvalidation() {
+        guard let url = Self.unregisterURL else {
+            debugLog("⚠️ VoIP token not unregistered: no endpoint configured (D-09)")
+            return
+        }
         guard let deviceId = UIDevice.current.identifierForVendor?.uuidString else { return }
         
-        let url = URL(string: "https://your-server.com/api/voip/unregister")!
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")

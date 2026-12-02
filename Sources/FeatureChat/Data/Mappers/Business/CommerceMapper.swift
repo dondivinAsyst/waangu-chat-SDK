@@ -16,14 +16,7 @@ enum CommerceMapper {
     }
 
     static func toDomain(_ dto: CommerceConnectionDTO, provider: String) -> CommerceConnection {
-        let until = dto.verifiedUntil.flatMap { text -> Date? in
-            let fractional = ISO8601DateFormatter()
-            fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-            if let date = fractional.date(from: text) { return date }
-            let plain = ISO8601DateFormatter()
-            plain.formatOptions = [.withInternetDateTime]
-            return plain.date(from: text)
-        }
+        let until = LenientISO8601.date(from: dto.verifiedUntil)
         return CommerceConnection(
             provider: dto.provider ?? provider, status: .init(rawValue: dto.status ?? ""),
             verifiedUntil: until, verifiedCapabilities: dto.verifiedCapabilities)

@@ -1,5 +1,6 @@
 import SwiftUI
 import WaanguCoreKit
+import WaanguSharedUI
 
 struct EmojiPicker: View {
     @State private var selectedCategory: EmojiCategory = .recent
@@ -48,8 +49,8 @@ struct EmojiPicker: View {
                             .foregroundColor(.gray)
                             .font(.system(size: 16))
                         
-                        TextField(translationService?.resolve(key: ChatTranslationKeys.STORIES_SEARCH, module: ChatTranslationKeys.MODULE).value ?? "Search", text: $searchText)
-                            .font(.system(size: 16))
+                        TextField(translationService.chatText(ChatTranslationKeys.STORIES_SEARCH, fallback: "Search"), text: $searchText)
+                            .font(.appCallout)
                         
                         if !searchText.isEmpty {
                             Button(action: { searchText = "" }) {
@@ -167,12 +168,12 @@ struct EmojiPicker: View {
                                     VStack(alignment: /*@START_MENU_TOKEN@*/.center/*@END_MENU_TOKEN@*/,spacing: 8) {
                                         Image(systemName: category.icon)
                                             .font(.system(size: 16))
-                                            .foregroundColor(selectedCategory == category ? Color(hex: "00A884") : .gray)
+                                            .foregroundColor(selectedCategory == category ? ChatColors.primary : .gray)
                                         //                                    .frame(width: 1)
                                         
                                         if selectedCategory == category {
                                             Rectangle()
-                                                .fill(Color(hex: "00A884"))
+                                                .fill(ChatColors.primary)
                                                 .frame(height: 2)
                                         } else {
                                             Rectangle()

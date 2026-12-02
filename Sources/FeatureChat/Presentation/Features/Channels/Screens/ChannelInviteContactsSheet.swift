@@ -87,7 +87,7 @@ struct ChannelInviteContactsSheet: View {
             
             TextField(t("channel.invite.search_placeholder"), text: $searchText)
                 .textFieldStyle(.plain)
-                .font(.system(size: 16))
+                .font(.appCallout)
             
             if !searchText.isEmpty {
                 Button {
@@ -105,7 +105,7 @@ struct ChannelInviteContactsSheet: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
         .background(
-            RoundedRectangle(cornerRadius: 12)
+            RoundedRectangle(cornerRadius: AppCornerRadius.md)
                 .fill(Color(.systemGray5))
         )
         .padding(.horizontal, 16)
@@ -372,17 +372,10 @@ struct ChannelInviteContactsSheet: View {
     // MARK: - Translation Helpers
     
     private func t(_ key: String, args: [String] = []) -> String {
-        translationService?.resolve(
-            key: key,
-            module: ChatTranslationKeys.MODULE,
-            args: args
-        ).value ?? key
+        translationService.chatText(key, args: args)
     }
     
     private func common(_ key: String) -> String {
-        translationService?.resolve(
-            key: key,
-            module: ChatTranslationKeys.COMMON_MODULE
-        ).value ?? key.capitalized
+        translationService.commonText(key)
     }
 }

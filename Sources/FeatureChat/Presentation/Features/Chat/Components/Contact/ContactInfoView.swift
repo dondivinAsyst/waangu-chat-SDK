@@ -81,7 +81,7 @@ struct ContactInfoView: View {
                         .onTapGesture { showContactPicker = true }
                 }
                 .background(Color(.secondarySystemBackground))
-                .cornerRadius(8)
+                .cornerRadius(AppCornerRadius.sm)
                 .padding(.horizontal)
 
                 // Phone number
@@ -98,7 +98,7 @@ struct ContactInfoView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding()
                 .background(Color(.secondarySystemBackground))
-                .cornerRadius(8)
+                .cornerRadius(AppCornerRadius.sm)
                 .padding(.horizontal)
                 .padding(.top, 20)
 
@@ -201,10 +201,10 @@ struct ContactInfoView: View {
     }
 
     private func t(_ key: String, args: [String] = []) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        translationService.chatText(key, args: args)
     }
 
     private func common(_ key: String) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.COMMON_MODULE).value ?? key.capitalized
+        translationService.commonText(key)
     }
 }

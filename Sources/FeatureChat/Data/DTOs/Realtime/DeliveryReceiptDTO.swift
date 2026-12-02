@@ -110,13 +110,7 @@ public struct InboundDeliveryReceiptDTO: Codable, Sendable, Equatable {
             return Date(timeIntervalSince1970: seconds)
         }
         guard let deliveredTimestamp, !deliveredTimestamp.isEmpty else { return nil }
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        if let date = formatter.date(from: deliveredTimestamp) {
-            return date
-        }
-        formatter.formatOptions = [.withInternetDateTime]
-        return formatter.date(from: deliveredTimestamp)
+        return LenientISO8601.date(from: deliveredTimestamp)
     }
 }
 

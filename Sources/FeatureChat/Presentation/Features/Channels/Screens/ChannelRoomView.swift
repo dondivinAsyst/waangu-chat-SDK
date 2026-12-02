@@ -37,7 +37,9 @@ struct ChannelRoomView: View {
     @State private var draft = ""
     @State private var showShare = false
     @State private var showSearch = false
-    @State private var composerHeight: CGFloat = 44
+    /// 60, as in the chat room: the toolbar is laid out for that height and only re-measures
+    /// once text changes, so a smaller start squeezes it until the first keystroke.
+    @State private var composerHeight: CGFloat = 60
     @ObservedObject private var appearanceStore = ChatAppearanceStore.shared
     @Environment(\.colorScheme) private var colorScheme
 
@@ -81,7 +83,8 @@ struct ChannelRoomView: View {
 
                 if viewModel.canPost {
                     composer()
-                } else {
+                } else if viewModel.channel != nil {
+                    // Only once the channel is known: until then, who owns it is not.
                     followerBar()
                 }
             }
@@ -148,6 +151,13 @@ struct ChannelRoomView: View {
         if viewModel.isLoading && viewModel.posts.isEmpty {
             Spacer()
             ProgressView()
+            Spacer()
+        } else if let loadError = viewModel.loadError {
+            Spacer()
+            ChannelLoadErrorRow(message: loadError, translationService: viewModel.translationService) {
+                Task { await viewModel.load() }
+            }
+            .background(Material.regular)
             Spacer()
         } else if viewModel.posts.isEmpty {
             emptyState()
@@ -234,20 +244,24 @@ struct ChannelRoomView: View {
                         .foregroundStyle(ChatColors.primaryText)
                         .lineLimit(1)
 
-                    Text(t(
-                        ChatTranslationKeys.CHANNELS_FOLLOWER_COUNT,
-                        args: [ChannelListRow.compact(viewModel.followerCount)]
-                    ))
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
+                    if viewModel.channel != nil {
+                        Text(t(
+                            ChatTranslationKeys.CHANNELS_FOLLOWER_COUNT,
+                            args: [ChannelListRow.compact(viewModel.followerCount)]
+                        ))
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                    }
                 }
             }
         }
         .buttonStyle(.plain)
+        .disabled(viewModel.channel == nil)
     }
 
     @ViewBuilder
     private func trailingButtons() -> some View {
+        // Every action here needs the channel.
         HStack(spacing: 4) {
             Button {
                 Task { await viewModel.toggleMute() }
@@ -291,6 +305,7 @@ struct ChannelRoomView: View {
                     .foregroundStyle(ChatColors.primaryText)
             }
         }
+        .disabled(viewModel.channel == nil)
     }
 
     // MARK: - Bottom
@@ -328,6 +343,7 @@ struct ChannelRoomView: View {
                     }
                 }
             },
+            externalText: draft,
             contentHeight: $composerHeight
         )
         .frame(height: composerHeight)
@@ -347,14 +363,12 @@ struct ChannelRoomView: View {
     }
 
     private func t(_ key: String, args: [String] = []) -> String {
-        viewModel.translationService?
-            .resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        viewModel.translationService.chatText(key, args: args)
     }
 
     /// Shared strings live in the common module, not the chat one.
     private func common(_ key: String) -> String {
-        viewModel.translationService?
-            .resolve(key: key, module: ChatTranslationKeys.COMMON_MODULE).value ?? key.capitalized
+        viewModel.translationService.commonText(key)
     }
 }
 

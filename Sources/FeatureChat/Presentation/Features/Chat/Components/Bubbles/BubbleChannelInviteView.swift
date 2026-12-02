@@ -31,7 +31,7 @@ struct BubbleChannelInviteView: View {
                 
                 VStack(alignment: .leading, spacing: 0) {
                     // Forwarded indicator inside the bubble
-                    forwardedIndicator(for: message, forwardedLabel: chatVM.translationService?.resolve(key: ChatTranslationKeys.FORWARDED, module: ChatTranslationKeys.MODULE).value ?? "Forwarded")
+                    forwardedIndicator(for: message, forwardedLabel: chatVM.translationService.chatText(ChatTranslationKeys.FORWARDED, fallback: "Forwarded"))
                     
                     VStack(spacing: 0) {
                         // Channel info section
@@ -44,7 +44,7 @@ struct BubbleChannelInviteView: View {
                                 // Channel name with verified badge
                                 HStack(spacing: 4) {
                                     Text(inviteContent.channelName)
-                                        .font(.system(size: 17, weight: .semibold))
+                                        .font(.appHeadline)
                                         .foregroundStyle(ChatBubbleStyle.foreground(for: colorScheme))
                                         .lineLimit(2)
                                     
@@ -95,10 +95,10 @@ struct BubbleChannelInviteView: View {
                     }
                 }
                 .background(ChatBubbleStyle.mutedOverlay(for: colorScheme))
-                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: AppCornerRadius.md, style: .continuous))
                 .padding(8)
                 .background(message.backgroundColor)
-                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: AppCornerRadius.md, style: .continuous))
                 .applyStrokeOnBubbleView()
                 .applyTailView(message.direction)
                 .shadow(color: Color(.systemGray3).opacity(0.1), radius: 5, x: 0, y: 20)
@@ -221,11 +221,7 @@ struct BubbleChannelInviteView: View {
     // MARK: - Translation Helper
     
     private func t(_ key: String, args: [String] = []) -> String {
-        chatVM.translationService?.resolve(
-            key: key,
-            module: ChatTranslationKeys.MODULE,
-            args: args
-        ).value ?? key
+        chatVM.translationService.chatText(key, args: args)
     }
 }
 

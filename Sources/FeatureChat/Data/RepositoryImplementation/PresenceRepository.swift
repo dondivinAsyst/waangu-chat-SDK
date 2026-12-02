@@ -325,11 +325,7 @@ actor PresenceRepository: PresenceRepositoryProtocol {
     }
 
     private static func parseLastSeenDate(_ value: String?) -> Date? {
-        guard let value, !value.isEmpty else { return Date() }
-        let formatter = ISO8601DateFormatter()
-        if let date = formatter.date(from: value) { return date }
-        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        return formatter.date(from: value) ?? Date()
+        LenientISO8601.date(from: value) ?? Date()
     }
 
     // MARK: - Typing

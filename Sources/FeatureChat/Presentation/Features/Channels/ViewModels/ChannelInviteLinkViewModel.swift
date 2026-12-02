@@ -8,6 +8,7 @@
 import Foundation
 import Combine
 import UIKit
+import WaanguCoreKit
 
 @MainActor
 final class ChannelInviteLinkViewModel: ObservableObject {
@@ -23,6 +24,7 @@ final class ChannelInviteLinkViewModel: ObservableObject {
     // MARK: - Properties
     
     let channel: Channel
+    let translationService: (any TranslationServiceProtocol)?
     private let channelUseCases: ChannelUseCasesProtocol
     private var cancellables = Set<AnyCancellable>()
     
@@ -51,9 +53,9 @@ final class ChannelInviteLinkViewModel: ObservableObject {
         guard let link = inviteLink else { return nil }
         
         if let maxUses = link.maxUses {
-            return "\(link.currentUses) / \(maxUses) uses"
+            return t(ChatTranslationKeys.CHANNELS_LINK_USAGE_LIMITED, args: ["\(link.currentUses)", "\(maxUses)"])
         } else {
-            return "\(link.currentUses) uses"
+            return t(ChatTranslationKeys.CHANNELS_LINK_USAGE_UNLIMITED, args: ["\(link.currentUses)"])
         }
     }
     
@@ -62,14 +64,29 @@ final class ChannelInviteLinkViewModel: ObservableObject {
         
         let formatter = RelativeDateTimeFormatter()
         formatter.unitsStyle = .full
-        return "Expires \(formatter.localizedString(for: expiresAt, relativeTo: Date()))"
+        return t(ChatTranslationKeys.CHANNELS_LINK_EXPIRES_IN, args: [formatter.localizedString(for: expiresAt, relativeTo: Date())])
     }
     
     // MARK: - Initialization
     
-    init(channel: Channel, channelUseCases: ChannelUseCasesProtocol) {
+    init(
+        channel: Channel,
+        channelUseCases: ChannelUseCasesProtocol,
+        translationService: (any TranslationServiceProtocol)? = nil
+    ) {
         self.channel = channel
         self.channelUseCases = channelUseCases
+        self.translationService = translationService
+    }
+
+    // MARK: - Translation
+
+    func t(_ key: String, args: [String] = []) -> String {
+        translationService.chatText(key, args: args)
+    }
+
+    func common(_ key: String) -> String {
+        translationService.commonText(key)
     }
     
     // MARK: - Actions

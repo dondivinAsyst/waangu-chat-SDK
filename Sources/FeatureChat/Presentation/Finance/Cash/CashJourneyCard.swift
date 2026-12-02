@@ -62,11 +62,11 @@ struct CashJourneyCard<Content: View>: View {
 
             VStack(spacing: 4) {
                 Text(title)
-                    .font(.system(size: 17, weight: .semibold))
+                    .font(.appHeadline)
                     .foregroundStyle(ChatColors.primaryText)
                 if !amount.isEmpty {
                     Text(amount)
-                        .font(.system(size: 28, weight: .bold))
+                        .font(.appTitle1)
                         .monospacedDigit()
                         .minimumScaleFactor(0.6)
                         .lineLimit(1)
@@ -124,8 +124,8 @@ struct CashJourneyCard<Content: View>: View {
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(ChatColors.cardBackground,
-                    in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    in: RoundedRectangle(cornerRadius: AppCornerRadius.lg, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: AppCornerRadius.lg, style: .continuous)
             .stroke(ChatColors.separator.opacity(0.45), lineWidth: 0.5))
     }
 

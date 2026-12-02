@@ -7,6 +7,7 @@
 
 import SwiftUI
 import WaanguCoreKit
+import WaanguSharedUI
 
 struct PaymentSheetContent: View {
     @State private var amount: Int = 10
@@ -49,7 +50,7 @@ struct PaymentSheetContent: View {
             // Tap here to show keyboard
             Text(t(ChatTranslationKeys.PAYMENT_SHOW_KEYPAD))
                 .foregroundColor(.gray)
-                .font(.system(size: 16))
+                .font(.appCallout)
                 .onTapGesture {
                     isTextFieldFocused = true
                 }
@@ -70,7 +71,7 @@ struct PaymentSheetContent: View {
                         .padding()
                         .background(Color(.systemGray4))
                         .foregroundColor(.white)
-                        .cornerRadius(12)
+                        .cornerRadius(AppCornerRadius.md)
                 }
 
                 Button(action: {
@@ -81,20 +82,20 @@ struct PaymentSheetContent: View {
                         .padding()
                         .background(Color(.systemGray4))
                         .foregroundColor(.white)
-                        .cornerRadius(12)
+                        .cornerRadius(AppCornerRadius.md)
                 }
             }
         }
         .padding()
         .background(Color.black)
-        .cornerRadius(20)
+        .cornerRadius(AppCornerRadius.xl)
     }
 
     private func t(_ key: String, args: [String] = []) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        translationService.chatText(key, args: args)
     }
 
     private func common(_ key: String) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.COMMON_MODULE).value ?? key.capitalized
+        translationService.commonText(key)
     }
 }

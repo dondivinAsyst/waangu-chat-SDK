@@ -69,7 +69,6 @@ struct PhotoCropEditor: View {
                 Button(action: {
                     withAnimation(.easeInOut(duration: 0.25)) {
                         viewModel.resetAll()
-                        currentInfo.cropSession = nil
                     }
                     panStart = .zero
                     pinchStart = 1.0
@@ -85,15 +84,7 @@ struct PhotoCropEditor: View {
             }
 
             Button(action: {
-                guard let session = viewModel.exportSession(),
-                      let preview = viewModel.applyCrop() else { return }
-
-                withAnimation {
-                    currentInfo.cropSession = session
-                    currentInfo.media?.image = preview
-                    loadedMedia[currentIndex]?.image = preview
-                    showFullScreen = false
-                }
+                applyAndClose()
             }) {
                 Image(systemName: "checkmark")
                     .resizable().scaledToFit()
@@ -110,11 +101,40 @@ struct PhotoCropEditor: View {
         .zIndex(999)
     }
 
+    private func applyAndClose() {
+        let isOriginal = viewModel.isOriginal
+        if isOriginal, currentInfo.cropSession == nil {
+            withAnimation { showFullScreen = false }
+            return
+        }
+        guard let session = viewModel.exportSession(),
+              let preview = isOriginal ? currentInfo.originalMedia?.image : viewModel.applyCrop()
+        else { return }
+
+        withAnimation {
+            // Strokes, stickers and text move with the photo.
+            if let edit = viewModel.photoEdit(
+                from: currentInfo.imageRenderedSize,
+                previous: currentInfo.cropSession
+            ) {
+                currentInfo.applyPhotoEdit(edit, newSize: viewModel.cropRect.size)
+            }
+            currentInfo.cropSession = isOriginal ? nil : session
+            currentInfo.media?.image = preview
+            if loadedMedia.indices.contains(currentIndex) {
+                loadedMedia[currentIndex]?.image = preview
+            }
+            showFullScreen = false
+        }
+    }
+
     private var bottomControls: some View {
         VStack(spacing: 8) {
             HStack {
                 Button {
                     viewModel.rotateQuarterTurn()
+                    panStart = .zero
+                    pinchStart = 1.0
                 } label: {
                     Image(systemName: "rotate.right")
                         .font(.title2)
@@ -175,6 +195,7 @@ struct CropCanvasView: View {
                 DraggableCropOverlay(
                     cropRect: $cropRect,
                     containerSize: containerSize,
+                    imageBounds: viewModel.imageBounds,
                     shape: shape,
                     onDismiss: {
                         pinchStart = viewModel.transform.userZoomScale
@@ -238,6 +259,8 @@ struct CropCanvasView: View {
 struct DraggableCropOverlay: View {
     @Binding var cropRect: CGRect
     let containerSize: CGSize
+    /// Where the photo is; the window stays inside it.
+    var imageBounds: CGRect = .zero
     var shape: CropWindowShape = .freeform
     @State private var isDraggingBox = false
     @State private var activeHandle: HandlePosition?
@@ -252,7 +275,7 @@ struct DraggableCropOverlay: View {
     }
 
     private var bounds: CGRect {
-        CGRect(origin: .zero, size: containerSize)
+        imageBounds.isEmpty ? CGRect(origin: .zero, size: containerSize) : imageBounds
     }
 
     var body: some View {
@@ -357,43 +380,24 @@ struct DraggableCropOverlay: View {
             return
         }
 
-        var newRect = initialCropRect
+        // Each corner moves two edges; the opposite edges never move.
+        var minX = initialCropRect.minX, maxX = initialCropRect.maxX
+        var minY = initialCropRect.minY, maxY = initialCropRect.maxY
 
         switch handle {
-        case .topLeft:
-            newRect.origin.x += translation.width
-            newRect.origin.y += translation.height
-            newRect.size.width -= translation.width
-            newRect.size.height -= translation.height
-        case .topRight:
-            newRect.origin.y += translation.height
-            newRect.size.width += translation.width
-            newRect.size.height -= translation.height
-        case .bottomLeft:
-            newRect.origin.x += translation.width
-            newRect.size.width -= translation.width
-            newRect.size.height += translation.height
-        case .bottomRight:
-            newRect.size.width += translation.width
-            newRect.size.height += translation.height
+        case .topLeft, .bottomLeft:
+            minX = max(bounds.minX, min(minX + translation.width, maxX - minCropSize))
+        case .topRight, .bottomRight:
+            maxX = min(bounds.maxX, max(maxX + translation.width, minX + minCropSize))
+        }
+        switch handle {
+        case .topLeft, .topRight:
+            minY = max(bounds.minY, min(minY + translation.height, maxY - minCropSize))
+        case .bottomLeft, .bottomRight:
+            maxY = min(bounds.maxY, max(maxY + translation.height, minY + minCropSize))
         }
 
-        if newRect.width < minCropSize { newRect.size.width = minCropSize }
-        if newRect.height < minCropSize { newRect.size.height = minCropSize }
-
-        if newRect.minX < bounds.minX {
-            newRect.origin.x = bounds.minX
-        }
-        if newRect.minY < bounds.minY {
-            newRect.origin.y = bounds.minY
-        }
-        if newRect.maxX > bounds.maxX {
-            newRect.size.width = bounds.maxX - newRect.origin.x
-        }
-        if newRect.maxY > bounds.maxY {
-            newRect.size.height = bounds.maxY - newRect.origin.y
-        }
-
+        let newRect = CGRect(x: minX, y: minY, width: maxX - minX, height: maxY - minY)
         cropRect = newRect
     }
 

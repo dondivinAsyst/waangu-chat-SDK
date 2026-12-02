@@ -21,13 +21,19 @@ public final class AppSettings: AppSettingsProtocol {
 
     public init(store: any PreferenceStoreProtocol = PreferenceStore()) {
         self.store = store
+        // Earlier versions kept the chat session id here in plain text. It is the MQTT password,
+        // so the copy an install already has is removed; the keychain keeps the only one.
+        store.removeAll(forKeys: [UserDefaultsKeys.ChatSession.legacyChatSessionID])
     }
     
     // MARK: - CHAT
     
+    /// Not stored any more (see `AppSettingsProtocol.chatSessionID`): always empty, and setting it
+    /// does nothing.
+    @available(*, deprecated, message: "Not stored any more: always empty. Read the chat token store, or CurrentSessionInfo.shared.sessionId.")
     public var chatSessionID: String {
-        get { store.string(forKey: UserDefaultsKeys.ChatSession.chatSessionID) ?? "" }
-        set { store.set(newValue, forKey: UserDefaultsKeys.ChatSession.chatSessionID) }
+        get { "" }
+        set { }
     }
     
     public var chatSessionExpireDate: Date? {
@@ -204,7 +210,7 @@ public final class AppSettings: AppSettingsProtocol {
             UserDefaultsKeys.Session.currentUserType,
 
             // Chat session keys
-            UserDefaultsKeys.ChatSession.chatSessionID,
+            UserDefaultsKeys.ChatSession.legacyChatSessionID,
             UserDefaultsKeys.ChatSession.chatExpireDate,
             UserDefaultsKeys.ChatSession.hasChatSessionExpired
         ])

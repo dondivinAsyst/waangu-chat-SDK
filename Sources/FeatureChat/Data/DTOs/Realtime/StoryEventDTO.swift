@@ -347,13 +347,7 @@ public struct InboundStoryDeletedDTO: Codable, Sendable {
             if let number = Double(raw) {
                 return number
             }
-            let formatter = ISO8601DateFormatter()
-            formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-            if let date = formatter.date(from: raw) {
-                return date.timeIntervalSince1970 * 1_000
-            }
-            formatter.formatOptions = [.withInternetDateTime]
-            if let date = formatter.date(from: raw) {
+            if let date = LenientISO8601.date(from: raw) {
                 return date.timeIntervalSince1970 * 1_000
             }
         }

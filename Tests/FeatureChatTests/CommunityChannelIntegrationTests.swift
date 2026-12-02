@@ -211,10 +211,10 @@ final class CommunityChannelIntegrationTests: XCTestCase {
     // MARK: - Timestamps
 
     func test_timestampsParseWithAndWithoutFractionalSeconds() {
-        XCTAssertNotNil(ISO8601Timestamp.date(from: "2026-08-28T10:15:30.123Z"))
-        XCTAssertNotNil(ISO8601Timestamp.date(from: "2026-08-28T10:15:30Z"))
-        XCTAssertNil(ISO8601Timestamp.date(from: ""))
-        XCTAssertNil(ISO8601Timestamp.date(from: nil))
-        XCTAssertNil(ISO8601Timestamp.date(from: "not a date"))
+        XCTAssertNotNil(LenientISO8601.date(from: "2026-08-28T10:15:30.123Z"))
+        XCTAssertNotNil(LenientISO8601.date(from: "2026-08-28T10:15:30Z"))
+        XCTAssertNil(LenientISO8601.date(from: ""))
+        XCTAssertNil(LenientISO8601.date(from: nil))
+        XCTAssertNil(LenientISO8601.date(from: "not a date"))
     }
 }

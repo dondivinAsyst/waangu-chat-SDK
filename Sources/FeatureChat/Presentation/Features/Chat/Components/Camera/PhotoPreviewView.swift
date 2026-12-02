@@ -5,6 +5,7 @@
 
 import AVKit
 import SwiftUI
+import WaanguSharedUI
 
 struct PhotoPreviewView: View {
 
@@ -91,7 +92,7 @@ struct PhotoPreviewView: View {
 
             Button { } label: {
                 Text("Aa")
-                    .font(.system(size: 17, weight: .semibold))
+                    .font(.appHeadline)
                     .foregroundStyle(.white)
             }
 
@@ -118,7 +119,7 @@ struct PhotoPreviewView: View {
                 TextField("", text: $caption, prompt: Text("Add a caption...")
                     .foregroundStyle(.white.opacity(0.55)))
                     .foregroundStyle(.white)
-                    .font(.system(size: 16))
+                    .font(.appCallout)
 
                 ZStack {
                     Circle()

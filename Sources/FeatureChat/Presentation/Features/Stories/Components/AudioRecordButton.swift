@@ -815,10 +815,8 @@ class AudioRecordButton: UIView {
     private func updateRecordingTime() {
         recordingTime += 1
         debugLog("time is now: \(recordingTime)")
-        let minutes = Int(recordingTime) / 60
-        let seconds = Int(recordingTime) % 60
-        timeLabel.text = String(format: "%d:%02d", minutes, seconds)
-        timeLabelLocked.text = String(format: "%d:%02d", minutes, seconds)
+        timeLabel.text = recordingTime.clockDuration
+        timeLabelLocked.text = recordingTime.clockDuration
     }
     
     /// Public method to update time labels from SwiftUI
@@ -986,9 +984,7 @@ struct AudioRecordButtonView: UIViewRepresentable {
         uiView.recordingState = recordingState
         
         // Update time display
-        let minutes = Int(elapsedTime) / 60
-        let seconds = Int(elapsedTime) % 60
-        let timeString = String(format: "%d:%02d", minutes, seconds)
+        let timeString = elapsedTime.clockDuration
         
         // Update both time labels (regular and locked)
         DispatchQueue.main.async {
@@ -1022,7 +1018,7 @@ struct RecordViewer : View {
     }
 
     private func t(_ key: String, args: [String] = []) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        translationService.chatText(key, args: args)
     }
 }
 

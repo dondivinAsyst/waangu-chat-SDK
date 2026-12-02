@@ -492,7 +492,7 @@ struct FinanceHomeView: View {
 
             content()
                 .background(ChatColors.cardBackground,
-                            in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            in: RoundedRectangle(cornerRadius: AppCornerRadius.md, style: .continuous))
                 .padding(.horizontal, 16)
         }
     }
@@ -526,7 +526,7 @@ struct FinanceHomeView: View {
                     .foregroundStyle(ChatColors.primary)
                     .accessibilityHidden(true)
                 TextField(FinanceStrings.draftPlaceholder, text: $draftText)
-                    .font(.system(size: 15))
+                    .font(.appSubheadline)
                     .submitLabel(.go)
                     .disabled(isReadingDraft)
                     .onSubmit { Task { await readDraft() } }
@@ -544,7 +544,7 @@ struct FinanceHomeView: View {
             .padding(.horizontal, 14)
             .frame(height: 46)
             .background(ChatColors.cardBackground,
-                        in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        in: RoundedRectangle(cornerRadius: AppCornerRadius.md, style: .continuous))
 
             if let draftNotice {
                 Text(draftNotice)

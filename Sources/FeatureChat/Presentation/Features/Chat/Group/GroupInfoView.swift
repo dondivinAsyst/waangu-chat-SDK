@@ -92,7 +92,7 @@ struct GroupInfoView: View {
                         }
                     }
                     .padding(24)
-                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: AppCornerRadius.lg))
                 }
             }
         }
@@ -854,24 +854,17 @@ struct GroupInfoView: View {
             .frame(maxWidth: .infinity)
             .padding(.vertical, 10)
             .background(Color(.secondarySystemGroupedBackground))
-            .clipShape(RoundedRectangle(cornerRadius: 12))
+            .clipShape(RoundedRectangle(cornerRadius: AppCornerRadius.md))
         }
         .buttonStyle(.plain)
     }
 
     private func t(_ key: String, args: [String] = []) -> String {
-        chatRoomVM.translationService?.resolve(
-            key: key,
-            module: ChatTranslationKeys.MODULE,
-            args: args
-        ).value ?? key
+        chatRoomVM.translationService.chatText(key, args: args)
     }
 
     private func common(_ key: String) -> String {
-        chatRoomVM.translationService?.resolve(
-            key: key,
-            module: ChatTranslationKeys.COMMON_MODULE
-        ).value ?? key.capitalized
+        chatRoomVM.translationService.commonText(key)
     }
 }
 
@@ -1008,7 +1001,7 @@ struct AddParticipantSheet: View {
                                 .foregroundStyle(.secondary)
                         }
                         .padding(24)
-                        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+                        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: AppCornerRadius.lg))
                     }
                 }
             }
@@ -1106,11 +1099,11 @@ struct AddParticipantSheet: View {
     }
 
     private func t(_ key: String, args: [String] = []) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        translationService.chatText(key, args: args)
     }
 
     private func common(_ key: String) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.COMMON_MODULE).value ?? key.capitalized
+        translationService.commonText(key)
     }
 }
 
@@ -1261,11 +1254,7 @@ final class GroupInfoViewModel: ObservableObject {
     // MARK: - Translation
 
     private func t(_ key: String, args: [String] = []) -> String {
-        chatRoomVM.translationService?.resolve(
-            key: key,
-            module: ChatTranslationKeys.MODULE,
-            args: args
-        ).value ?? key
+        chatRoomVM.translationService.chatText(key, args: args)
     }
 
     // MARK: - Mute and Disappearing Messages
@@ -1901,11 +1890,11 @@ struct EditGroupInfoSheet: View {
     }
 
     private func t(_ key: String, args: [String] = []) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        translationService.chatText(key, args: args)
     }
 
     private func common(_ key: String) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.COMMON_MODULE).value ?? key.capitalized
+        translationService.commonText(key)
     }
 }
 
@@ -2025,11 +2014,11 @@ struct GroupInviteLinkSheet: View {
     }
 
     private func t(_ key: String, args: [String] = []) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        translationService.chatText(key, args: args)
     }
 
     private func common(_ key: String) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.COMMON_MODULE).value ?? key.capitalized
+        translationService.commonText(key)
     }
 }
 @available(iOS 17.0, *)
@@ -2077,11 +2066,11 @@ private struct GroupAdminsSheet: View {
     }
 
     private func t(_ key: String, args: [String] = []) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        translationService.chatText(key, args: args)
     }
 
     private func common(_ key: String) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.COMMON_MODULE).value ?? key.capitalized
+        translationService.commonText(key)
     }
 }
 
@@ -2135,11 +2124,11 @@ private struct GroupMembersSearchSheet: View {
     }
 
     private func t(_ key: String, args: [String] = []) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        translationService.chatText(key, args: args)
     }
 
     private func common(_ key: String) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.COMMON_MODULE).value ?? key.capitalized
+        translationService.commonText(key)
     }
 }
 
@@ -2235,10 +2224,10 @@ private struct GroupMemberActionsSheet: View {
     }
 
     private func t(_ key: String, args: [String] = []) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        translationService.chatText(key, args: args)
     }
 
     private func common(_ key: String) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.COMMON_MODULE).value ?? key.capitalized
+        translationService.commonText(key)
     }
 }

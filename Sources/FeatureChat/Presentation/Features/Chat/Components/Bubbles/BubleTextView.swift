@@ -7,6 +7,7 @@
 
 import SwiftUI
 import WaanguCoreKit
+import WaanguSharedUI
 
 struct BubbleTextView: View {
     let message: MessageDataItem
@@ -95,7 +96,7 @@ struct BubbleTextView: View {
         .padding(.bottom, 8)
         .frame(width: measuredBubbleWidth, alignment: .leading)
         .background(message.backgroundColor)
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: AppCornerRadius.lg, style: .continuous))
         .applyStrokeOnBubbleView()
         .applyTailView(message.direction)
         .shadow(color: Color(.systemGray3).opacity(0.1), radius: 5, x: 0, y: 20)
@@ -183,7 +184,7 @@ struct BubbleTextView: View {
 
     private func replyPreviewLabel(for replied: MessageDataItem) -> String {
         func t(_ key: String) -> String {
-            chatVM.translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE).value ?? key
+            chatVM.translationService.chatText(key)
         }
 
         if replied.isViewOnce { return t(ChatTranslationKeys.CHAT_VIEW_ONCE_MESSAGE) }
@@ -265,11 +266,11 @@ extension View {
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
             .background(message.backgroundColor)
-            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: AppCornerRadius.lg, style: .continuous))
             .applyStrokeOnBubbleView()
             .applyTailView(message.direction)
             .shadow(color: Color(.systemGray3).opacity(0.1), radius: 5, x: 0, y: 20)
-            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: AppCornerRadius.lg, style: .continuous))
             .frame(maxWidth: .infinity, alignment: message.alignment)
             .padding(.leading, message.direction == .received ? 10 : 60)
             .padding(.trailing, message.direction == .received ? 60 : 10)
@@ -282,12 +283,12 @@ extension View {
             .padding(.bottom, 8)
             .background(message.backgroundColor)
             .clipShape(RoundedRectangle(
-                cornerRadius: 16, style: .continuous)
+                cornerRadius: AppCornerRadius.lg, style: .continuous)
             )
             .applyStrokeOnBubbleView()
             .applyTailView(message.direction)
             .shadow(color: Color(.systemGray3).opacity(0.1), radius: 5, x: 0, y: 20)
-            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: AppCornerRadius.lg, style: .continuous))
             .frame(maxWidth: UIScreen.main.bounds.width * 0.75)
             .padding(.leading, message.direction == .received ? 10 : 60)
             .padding(.trailing, message.direction == .received ? 60 : 10)

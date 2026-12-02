@@ -118,13 +118,7 @@ public struct ProductOffer: Equatable, Hashable, Sendable {
     }
 
     private static func date(from text: String?) -> Date? {
-        guard let text, !text.isEmpty else { return nil }
-        let fractional = ISO8601DateFormatter()
-        fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        if let date = fractional.date(from: text) { return date }
-        let plain = ISO8601DateFormatter()
-        plain.formatOptions = [.withInternetDateTime]
-        return plain.date(from: text)
+        LenientISO8601.date(from: text)
     }
 
     /// The promotional price when there is one, else the price; nil when neither is provided.

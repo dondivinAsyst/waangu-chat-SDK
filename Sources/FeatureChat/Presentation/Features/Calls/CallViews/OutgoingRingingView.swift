@@ -72,7 +72,8 @@ struct OutgoingRingingView: View {
                     subtitle: t(statusKey),
                     onMinimize: { voip.minimize() },
                     onAddParticipant: onAddParticipant,
-                    onOpenChat: onOpenChat
+                    onOpenChat: onOpenChat,
+                    translationService: translationService
                 )
 
                 Spacer()
@@ -194,7 +195,7 @@ struct OutgoingRingingView: View {
     }
 
     private func t(_ key: String, args: [String] = []) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        translationService.chatText(key, args: args)
     }
 }
 

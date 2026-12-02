@@ -35,7 +35,7 @@ struct CallPiPStageContent: View {
 
     var body: some View {
         ZStack {
-            Color(white: 0.11)
+            CallTheme.Palette.pipBackdrop
 
             if let sharer = voip.screenSharingParticipant(unknownLabel: "") {
                 // Whoever is sharing is the whole point of looking, so they get

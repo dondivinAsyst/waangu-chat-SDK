@@ -377,7 +377,7 @@ struct MessageListView: View {
         )
         .ifCondition(isHighlighted) { view in
             view.overlay(
-                RoundedRectangle(cornerRadius: 16)
+                RoundedRectangle(cornerRadius: AppCornerRadius.lg)
                     .fill(ChatColors.primary.opacity(highlightOpacity(for: id)))
                     .animation(.easeInOut(duration: 0.7), value: highlightOpacity)
             )
@@ -898,7 +898,7 @@ private struct LeftGroupReadOnlyActionBar: View {
     }
 
     private func t(_ key: String) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE).value ?? key
+        translationService.chatText(key)
     }
 }
 
@@ -936,7 +936,7 @@ private struct RestrictedRoomActionBar: View {
     }
 
     private func t(_ key: String) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE).value ?? key
+        translationService.chatText(key)
     }
 }
 
@@ -971,7 +971,7 @@ private struct BlockedConversationActionBar: View {
                 } label: {
                     Text(t(ChatTranslationKeys.CHAT_UNBLOCK))
                         .fontWeight(.semibold)
-                        .foregroundStyle(.green) // WhatsApp green, not blue
+                        .foregroundStyle(ChatColors.primary) // Brand primary, not WhatsApp green
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 13)
                 }
@@ -992,9 +992,9 @@ private struct BlockedConversationActionBar: View {
             }
         }
         .background(Color(.systemBackground)) // WhatsApp uses solid white, not blurred material
-        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .clipShape(RoundedRectangle(cornerRadius: AppCornerRadius.md))
         .overlay(
-            RoundedRectangle(cornerRadius: 12)
+            RoundedRectangle(cornerRadius: AppCornerRadius.md)
                 .stroke(Color(.separator), lineWidth: 0.5)
         )
         .padding(.horizontal, 16)
@@ -1003,6 +1003,6 @@ private struct BlockedConversationActionBar: View {
     }
 
     private func t(_ key: String) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE).value ?? key
+        translationService.chatText(key)
     }
 }

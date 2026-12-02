@@ -67,7 +67,7 @@ struct UpdatesTabScreen: View {
     }
 
     private func t(_ key: String, args: [String] = []) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        translationService.chatText(key, args: args)
     }
 }
 
@@ -111,7 +111,7 @@ private struct StatusSectionHeader: View {
     }
 
     private func t(_ key: String, args: [String] = []) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        translationService.chatText(key, args: args)
     }
 }
 
@@ -134,7 +134,7 @@ private struct StatusSection: View {
                     
                 Text(t(ChatTranslationKeys.STORIES_ADD_TO_STATUS))
                     .foregroundColor(.gray)
-                    .font(.system(size: 15))
+                    .font(.appSubheadline)
             }
             
             Spacer()
@@ -169,7 +169,7 @@ private struct StatusSection: View {
     }
 
     private func t(_ key: String, args: [String] = []) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        translationService.chatText(key, args: args)
     }
 }
 
@@ -192,13 +192,13 @@ private struct RecentUpdatesItemView: View {
                 
                 Text(t(ChatTranslationKeys.STORIES_ONE_HOUR_AGO))
                     .foregroundColor(.gray)
-                    .font(.system(size: 15))
+                    .font(.appSubheadline)
             }
         }
     }
 
     private func t(_ key: String, args: [String] = []) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        translationService.chatText(key, args: args)
     }
 }
 
@@ -235,7 +235,7 @@ private struct ChannelListView: View {
     }
 
     private func t(_ key: String, args: [String] = []) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        translationService.chatText(key, args: args)
     }
 }
 
@@ -273,7 +273,7 @@ private struct SuggestedChannelItemView: View {
     }
 
     private func t(_ key: String, args: [String] = []) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        translationService.chatText(key, args: args)
     }
 }
 

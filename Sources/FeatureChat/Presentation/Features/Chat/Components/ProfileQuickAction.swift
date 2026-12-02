@@ -132,16 +132,10 @@ public struct ContactQuickProfileSheet: View {
     }
 
     private func t(_ key: String, fallback: String) -> String {
-        translationService?.resolve(
-            key: key,
-            module: ChatTranslationKeys.MODULE
-        ).value ?? fallback
+        translationService.chatText(key, fallback: fallback)
     }
 
     private func common(_ key: String, fallback: String) -> String {
-        translationService?.resolve(
-            key: key,
-            module: ChatTranslationKeys.COMMON_MODULE
-        ).value ?? fallback
+        translationService.commonText(key, fallback: fallback)
     }
 }

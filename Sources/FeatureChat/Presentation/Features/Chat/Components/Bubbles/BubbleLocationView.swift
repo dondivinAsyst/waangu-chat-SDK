@@ -148,7 +148,7 @@ struct BubbleLocationView: View {
     private func messageView() -> some View {
         VStack(spacing: 4) {
             // Forwarded indicator inside the bubble
-            forwardedIndicator(for: message, forwardedLabel: chatVM.translationService?.resolve(key: ChatTranslationKeys.FORWARDED, module: ChatTranslationKeys.MODULE).value ?? "Forwarded")
+            forwardedIndicator(for: message, forwardedLabel: chatVM.translationService.chatText(ChatTranslationKeys.FORWARDED, fallback: "Forwarded"))
 
             ZStack {
                 UIKitMapViewBubble(initialRegion: region, defaultZoomLevel: 0.005)
@@ -282,7 +282,7 @@ struct BubbleLocationView: View {
             .frame(maxWidth: .infinity)
             .padding(.vertical, 8)
             .background(Color.red.opacity(0.12))
-            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: AppCornerRadius.sm, style: .continuous))
         }
         .disabled(isSelectionMode)
         .padding(.horizontal, 5)
@@ -290,11 +290,11 @@ struct BubbleLocationView: View {
     }
 
     private func t(_ key: String, args: [String] = []) -> String {
-        chatVM.translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        chatVM.translationService.chatText(key, args: args)
     }
 
     private func common(_ key: String) -> String {
-        chatVM.translationService?.resolve(key: key, module: ChatTranslationKeys.COMMON_MODULE).value ?? key.capitalized
+        chatVM.translationService.commonText(key)
     }
     
     private func playButton() -> some View {

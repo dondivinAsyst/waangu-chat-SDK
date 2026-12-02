@@ -41,11 +41,11 @@ struct ChannelInviteLinkSheet: View {
                     }
                 }
             }
-            .navigationTitle("Invite Link")
+            .navigationTitle(viewModel.t(ChatTranslationKeys.CHANNELS_INVITE_LINK))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Close") {
+                    Button(viewModel.t(ChatTranslationKeys.GROUP_INFO_CLOSE)) {
                         dismiss()
                     }
                 }
@@ -59,16 +59,16 @@ struct ChannelInviteLinkSheet: View {
                 }
             }
             .confirmationDialog(
-                "Revoke Invite Link?",
+                viewModel.t(ChatTranslationKeys.CHANNELS_LINK_REVOKE_TITLE),
                 isPresented: $viewModel.showRevokeConfirmation,
                 titleVisibility: .visible
             ) {
-                Button("Revoke Link", role: .destructive) {
+                Button(viewModel.t(ChatTranslationKeys.CHANNELS_LINK_REVOKE), role: .destructive) {
                     viewModel.revokeInviteLink()
                 }
-                Button("Cancel", role: .cancel) {}
+                Button(viewModel.common("cancel"), role: .cancel) {}
             } message: {
-                Text("This will immediately invalidate the current link. Anyone trying to use it will no longer be able to join the channel.")
+                Text(viewModel.t(ChatTranslationKeys.CHANNELS_LINK_REVOKE_MESSAGE))
             }
         }
     }
@@ -81,18 +81,18 @@ struct ChannelInviteLinkSheet: View {
             HStack {
                 Image(systemName: "checkmark.circle.fill")
                     .foregroundColor(ChatColors.primary)
-                Text("Active Link")
+                Text(viewModel.t(ChatTranslationKeys.CHANNELS_LINK_STATUS_ACTIVE))
                     .font(.headline)
                     .foregroundColor(ChatColors.primary)
             }
             .padding()
             .frame(maxWidth: .infinity)
             .background(ChatColors.primary.opacity(0.1))
-            .cornerRadius(12)
+            .cornerRadius(AppCornerRadius.md)
             
             // Link URL Display
             VStack(alignment: .leading, spacing: 8) {
-                Text("Invite Link")
+                Text(viewModel.t(ChatTranslationKeys.CHANNELS_INVITE_LINK))
                     .font(.caption)
                     .foregroundColor(.secondary)
                 
@@ -114,7 +114,7 @@ struct ChannelInviteLinkSheet: View {
             }
             .padding()
             .background(Color(.systemBackground))
-            .cornerRadius(12)
+            .cornerRadius(AppCornerRadius.md)
             
             // Link Stats
             VStack(alignment: .leading, spacing: 12) {
@@ -128,12 +128,12 @@ struct ChannelInviteLinkSheet: View {
                 
                 statsRow(
                     icon: "calendar",
-                    text: "Created \(formattedDate(link.createdAt))"
+                    text: "\(viewModel.t(ChatTranslationKeys.CHANNELS_LINK_CREATED)) \(formattedDate(link.createdAt))"
                 )
             }
             .padding()
             .background(Color(.systemBackground))
-            .cornerRadius(12)
+            .cornerRadius(AppCornerRadius.md)
             
             // Actions
             VStack(spacing: 12) {
@@ -142,13 +142,13 @@ struct ChannelInviteLinkSheet: View {
                 } label: {
                     HStack {
                         Image(systemName: "square.and.arrow.up")
-                        Text("Share Link")
+                        Text(viewModel.t(ChatTranslationKeys.CHANNELS_LINK_SHARE))
                     }
                     .frame(maxWidth: .infinity)
                     .padding()
                     .background(ChatColors.primary)
                     .foregroundColor(.white)
-                    .cornerRadius(12)
+                    .cornerRadius(AppCornerRadius.md)
                 }
                 
                 Button {
@@ -156,13 +156,13 @@ struct ChannelInviteLinkSheet: View {
                 } label: {
                     HStack {
                         Image(systemName: "arrow.clockwise")
-                        Text("Regenerate Link")
+                        Text(viewModel.t(ChatTranslationKeys.CHANNELS_LINK_REGENERATE))
                     }
                     .frame(maxWidth: .infinity)
                     .padding()
                     .background(Color(.systemGray5))
                     .foregroundColor(.primary)
-                    .cornerRadius(12)
+                    .cornerRadius(AppCornerRadius.md)
                 }
                 
                 Button {
@@ -170,13 +170,13 @@ struct ChannelInviteLinkSheet: View {
                 } label: {
                     HStack {
                         Image(systemName: "xmark.circle")
-                        Text("Revoke Link")
+                        Text(viewModel.t(ChatTranslationKeys.CHANNELS_LINK_REVOKE))
                     }
                     .frame(maxWidth: .infinity)
                     .padding()
                     .background(Color(.systemGray5))
                     .foregroundColor(.red)
-                    .cornerRadius(12)
+                    .cornerRadius(AppCornerRadius.md)
                 }
             }
         }
@@ -190,11 +190,11 @@ struct ChannelInviteLinkSheet: View {
                 .font(.system(size: 60))
                 .foregroundColor(.orange)
             
-            Text("Link Inactive")
+            Text(viewModel.t(ChatTranslationKeys.CHANNELS_LINK_STATUS_INACTIVE))
                 .font(.title2)
                 .fontWeight(.semibold)
             
-            Text("Your previous invite link is no longer active. Generate a new one to invite people to your channel.")
+            Text(viewModel.t(ChatTranslationKeys.CHANNELS_LINK_INACTIVE_DESC))
                 .font(.subheadline)
                 .foregroundColor(.secondary)
                 .multilineTextAlignment(.center)
@@ -205,13 +205,13 @@ struct ChannelInviteLinkSheet: View {
             } label: {
                 HStack {
                     Image(systemName: "plus.circle.fill")
-                    Text("Generate New Link")
+                    Text(viewModel.t(ChatTranslationKeys.CHANNELS_LINK_GENERATE))
                 }
                 .frame(maxWidth: .infinity)
                 .padding()
                 .background(ChatColors.primary)
                 .foregroundColor(.white)
-                .cornerRadius(12)
+                .cornerRadius(AppCornerRadius.md)
             }
             .padding(.horizontal)
         }
@@ -226,24 +226,24 @@ struct ChannelInviteLinkSheet: View {
                 .font(.system(size: 60))
                 .foregroundColor(ChatColors.primary)
             
-            Text("No Invite Link")
+            Text(viewModel.t(ChatTranslationKeys.CHANNELS_LINK_NO_ACTIVE))
                 .font(.title2)
                 .fontWeight(.semibold)
             
-            Text("Create a shareable invite link to let people join your channel from outside the app.")
+            Text(viewModel.t(ChatTranslationKeys.CHANNELS_LINK_ONBOARDING_SUBTITLE))
                 .font(.subheadline)
                 .foregroundColor(.secondary)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal)
             
             VStack(alignment: .leading, spacing: 12) {
-                featureRow(icon: "link", text: "Shareable link")
-                featureRow(icon: "square.and.arrow.up", text: "Share via WhatsApp, SMS, etc.")
-                featureRow(icon: "person.badge.plus", text: "Easy channel discovery")
+                featureRow(icon: "link", text: viewModel.t(ChatTranslationKeys.CHANNELS_LINK_FEATURE_SHAREABLE))
+                featureRow(icon: "square.and.arrow.up", text: viewModel.t(ChatTranslationKeys.CHANNELS_LINK_FEATURE_SHAREABLE_DESC))
+                featureRow(icon: "person.badge.plus", text: viewModel.t(ChatTranslationKeys.CHANNELS_LINK_FEATURE_DISCOVERY))
             }
             .padding()
             .background(Color(.systemBackground))
-            .cornerRadius(12)
+            .cornerRadius(AppCornerRadius.md)
             .padding(.horizontal)
             
             Button {
@@ -251,13 +251,13 @@ struct ChannelInviteLinkSheet: View {
             } label: {
                 HStack {
                     Image(systemName: "plus.circle.fill")
-                    Text("Generate Invite Link")
+                    Text(viewModel.t(ChatTranslationKeys.CHANNELS_LINK_GENERATE))
                 }
                 .frame(maxWidth: .infinity)
                 .padding()
                 .background(ChatColors.primary)
                 .foregroundColor(.white)
-                .cornerRadius(12)
+                .cornerRadius(AppCornerRadius.md)
             }
             .padding(.horizontal)
         }
@@ -277,7 +277,7 @@ struct ChannelInviteLinkSheet: View {
         .padding()
         .frame(maxWidth: .infinity)
         .background(Color.orange.opacity(0.1))
-        .cornerRadius(12)
+        .cornerRadius(AppCornerRadius.md)
     }
     
     // MARK: - Helper Views

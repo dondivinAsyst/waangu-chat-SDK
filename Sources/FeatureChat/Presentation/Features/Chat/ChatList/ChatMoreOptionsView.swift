@@ -29,17 +29,17 @@ enum ChatMenuActions: String, CaseIterable, Identifiable {
     func label(using translationService: (any TranslationServiceProtocol)?) -> String {
         switch self {
         case .mute:
-            return translationService?.resolve(key: ChatTranslationKeys.CHAT_MORE_MUTE, module: ChatTranslationKeys.MODULE).value ?? "Mute"
+            return translationService.chatText(ChatTranslationKeys.CHAT_MORE_MUTE, fallback: "Mute")
         case .contactInfo:
-            return translationService?.resolve(key: ChatTranslationKeys.CHAT_MORE_CONTACT_INFO, module: ChatTranslationKeys.MODULE).value ?? "Contact info"
+            return translationService.chatText(ChatTranslationKeys.CHAT_MORE_CONTACT_INFO, fallback: "Contact info")
         case .lockChat:
-            return translationService?.resolve(key: ChatTranslationKeys.CHAT_MORE_LOCK_CHAT, module: ChatTranslationKeys.MODULE).value ?? "Lock chat"
+            return translationService.chatText(ChatTranslationKeys.CHAT_MORE_LOCK_CHAT, fallback: "Lock chat")
         case .clearChat:
-            return translationService?.resolve(key: ChatTranslationKeys.CHAT_MORE_CLEAR_CHAT, module: ChatTranslationKeys.MODULE).value ?? "Clear chat"
+            return translationService.chatText(ChatTranslationKeys.CHAT_MORE_CLEAR_CHAT, fallback: "Clear chat")
         case .deleteChat:
-            return translationService?.resolve(key: ChatTranslationKeys.CHAT_MORE_DELETE_CHAT, module: ChatTranslationKeys.MODULE).value ?? "Delete chat"
+            return translationService.chatText(ChatTranslationKeys.CHAT_MORE_DELETE_CHAT, fallback: "Delete chat")
         case .blockChat:
-            return translationService?.resolve(key: ChatTranslationKeys.CHAT_MORE_BLOCK_USER, module: ChatTranslationKeys.MODULE).value ?? "Block user"
+            return translationService.chatText(ChatTranslationKeys.CHAT_MORE_BLOCK_USER, fallback: "Block user")
         }
     }
 }
@@ -88,7 +88,7 @@ struct ChatMoreOptionsView: View {
             }
         }
         .background(
-            RoundedRectangle(cornerRadius: 16)
+            RoundedRectangle(cornerRadius: AppCornerRadius.lg)
                 .fill(backgroundColor)
                 .shadow(color: Color(.label).opacity(0.08), radius: 5, x: 0, y: 2)
         )

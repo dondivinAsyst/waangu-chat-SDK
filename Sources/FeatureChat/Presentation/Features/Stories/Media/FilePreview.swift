@@ -7,6 +7,7 @@ import AVKit
 import Foundation
 import QuickLook
 import WaanguCoreKit
+import WaanguSharedUI
 
 // MARK: - 1. File Picker (supports all file types)
 struct UniversalFilePicker: UIViewControllerRepresentable {
@@ -83,12 +84,12 @@ struct WhatsAppFilePreview: View {
                 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(documentName)
-                        .font(.system(size: 17, weight: .semibold))
+                        .font(.appHeadline)
                         .foregroundColor(.white)
                         .lineLimit(1)
                     
                     Text("\(fileURL.pathExtension.uppercased())")
-                        .font(.system(size: 13))
+                        .font(.appFootnote)
                         .foregroundColor(.white.opacity(0.8))
                 }
                 
@@ -102,7 +103,7 @@ struct WhatsAppFilePreview: View {
             }
             .padding(.horizontal,12)
             .padding(.vertical, 12)
-            .background(Color(hex: "075E54")) // WhatsApp green
+            .background(ChatColors.primary) // Brand primary (was WhatsApp green)
             
             // Your existing PDF Preview code
 //            PDFPreview(pdfURL: pdfURL)
@@ -134,7 +135,7 @@ struct WhatsAppFilePreview: View {
                     
                     if #available(iOS 16.0, *) {
                         TextField(t(ChatTranslationKeys.STORIES_FILE_ADD_CAPTION), text: $messageText, axis: .vertical)
-                            .font(.system(size: 16))
+                            .font(.appCallout)
                             .lineLimit(1...5)
                             .padding(.vertical, 8)
                     } else {
@@ -153,7 +154,7 @@ struct WhatsAppFilePreview: View {
                 .padding(.horizontal, 12)
                 .padding(.vertical, 6)
                 .background(Color.white)
-                .cornerRadius(20)
+                .cornerRadius(AppCornerRadius.xl)
                 
                 Button(action: {
                     // Send action
@@ -166,7 +167,7 @@ struct WhatsAppFilePreview: View {
                     
                 }) {
                     Circle()
-                        .fill(Color(hex: "25D366")) // WhatsApp green
+                        .fill(ChatColors.primary) // Brand primary (was WhatsApp green)
                         .frame(width: 44, height: 44)
                         .overlay(
                             Image(systemName: "paperplane.fill")
@@ -183,7 +184,7 @@ struct WhatsAppFilePreview: View {
     }
 
     private func t(_ key: String, args: [String] = []) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        translationService.chatText(key, args: args)
     }
 }
 // MARK: - 3a. PDF Viewer
@@ -216,7 +217,7 @@ struct PDFPreview: View {
     }
 
     private func t(_ key: String, args: [String] = []) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        translationService.chatText(key, args: args)
     }
 }
 
@@ -262,7 +263,7 @@ struct ImagePreview: View {
     }
 
     private func t(_ key: String, args: [String] = []) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        translationService.chatText(key, args: args)
     }
 }
 
@@ -292,7 +293,7 @@ struct FileThumbnailView: View {
                     .scaledToFill()
                     .frame(width: size.width, height: size.height)
                     .clipped()
-                    .cornerRadius(8)
+                    .cornerRadius(AppCornerRadius.sm)
             } else {
                 ProgressView()
                     .frame(width: size.width, height: size.height)
@@ -461,12 +462,12 @@ struct FilePreview: View {
                                        
                                      
                                                                                      
-                                                                                 }.frame(maxWidth: /*@START_MENU_TOKEN@*/.infinity/*@END_MENU_TOKEN@*/,maxHeight: 200).background(.black.opacity(0.2)).cornerRadius(8).padding(.horizontal,8).padding(.vertical,8).clipped()
+                                                                                 }.frame(maxWidth: /*@START_MENU_TOKEN@*/.infinity/*@END_MENU_TOKEN@*/,maxHeight: 200).background(.black.opacity(0.2)).cornerRadius(AppCornerRadius.sm).padding(.horizontal,8).padding(.vertical,8).clipped()
                                                                                  Spacer()
                                     Text("\(description)").padding(.leading,12).foregroundColor(.white)
                                                                                  Spacer()
                                                                                  
-                                                                             }.frame(maxWidth: /*@START_MENU_TOKEN@*/.infinity/*@END_MENU_TOKEN@*/ ,maxHeight: 200).background(ChatColors.primary).cornerRadius(12).padding(.leading,100)
+                                                                             }.frame(maxWidth: /*@START_MENU_TOKEN@*/.infinity/*@END_MENU_TOKEN@*/ ,maxHeight: 200).background(ChatColors.primary).cornerRadius(AppCornerRadius.md).padding(.leading,100)
                             }
                             
                            
@@ -485,7 +486,7 @@ struct FilePreview: View {
                                 
                                 if #available(iOS 16.0, *) {
                                     TextField(t(ChatTranslationKeys.STORIES_TYPE_HERE), text: $messageText, axis: .vertical)
-                                        .font(.system(size: 16))
+                                        .font(.appCallout)
                                         .lineLimit(1...5)
                                         .padding(.vertical, 8)
                                 } else {
@@ -501,7 +502,7 @@ struct FilePreview: View {
                             .padding(.horizontal, 12)
                             .padding(.vertical, 6)
                             .background(Color.gray.opacity(0.3))
-                            .cornerRadius(20)
+                            .cornerRadius(AppCornerRadius.xl)
                             
                             Button(action: {
                                 // Send action
@@ -509,7 +510,7 @@ struct FilePreview: View {
                                 debugLog("sent one")
                             }) {
                                 Circle()
-                                    .fill(Color(hex: "25D366")) // WhatsApp green
+                                    .fill(ChatColors.primary) // Brand primary (was WhatsApp green)
                                     .frame(width: 44, height: 44)
                                     .overlay(
                                         Image(systemName: "paperplane.fill")
@@ -542,6 +543,6 @@ struct FilePreview: View {
     }
 
     private func t(_ key: String, args: [String] = []) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        translationService.chatText(key, args: args)
     }
 }

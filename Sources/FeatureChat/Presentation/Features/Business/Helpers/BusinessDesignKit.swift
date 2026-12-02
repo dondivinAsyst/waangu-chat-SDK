@@ -83,11 +83,11 @@ struct BusinessRow: View {
             }
             VStack(alignment: .leading, spacing: 1) {
                 Text(title)
-                    .font(.system(size: 16))
+                    .font(.appCallout)
                     .foregroundStyle(tint)
                 if let subtitle {
                     Text(subtitle)
-                        .font(.system(size: 13))
+                        .font(.appFootnote)
                         .foregroundStyle(ChatColors.secondaryText)
                         .multilineTextAlignment(.leading)
                 }
@@ -95,7 +95,7 @@ struct BusinessRow: View {
             Spacer(minLength: 8)
             if let value {
                 Text(value)
-                    .font(.system(size: 15))
+                    .font(.appSubheadline)
                     .foregroundStyle(ChatColors.secondaryText)
                     .lineLimit(1)
             }
@@ -137,7 +137,7 @@ struct BusinessNote: View {
 
     var body: some View {
         Text(text)
-            .font(.system(size: 13))
+            .font(.appFootnote)
             .lineSpacing(3)
             .foregroundStyle(ChatColors.secondaryText)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -152,7 +152,7 @@ struct BusinessEmptyText: View {
 
     var body: some View {
         Text(text)
-            .font(.system(size: 15))
+            .font(.appSubheadline)
             .foregroundStyle(ChatColors.secondaryText)
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity)
@@ -245,7 +245,7 @@ struct BusinessTextField: View {
         .font(.system(size: 17))
         .foregroundStyle(ChatColors.primaryText)
         .padding(.horizontal, 16)
-        .background(ChatColors.cardBackground, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(ChatColors.cardBackground, in: RoundedRectangle(cornerRadius: AppCornerRadius.lg, style: .continuous))
     }
 }
 
@@ -305,7 +305,7 @@ struct BusinessSegmented<Value: Hashable>: View {
                 .padding(.horizontal, 3)
             }
             .frame(height: 40)
-            .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(AppColors.chipBorder))
+            .background(RoundedRectangle(cornerRadius: AppCornerRadius.xl, style: .continuous).fill(AppColors.chipBorder))
             .animation(.businessEase(0.38), value: selection)
         }
         .frame(height: 40)
@@ -383,7 +383,7 @@ private struct BusinessToastModifier: ViewModifier {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 12)
-                    .background(Color.black.opacity(0.85), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .background(Color.black.opacity(0.85), in: RoundedRectangle(cornerRadius: AppCornerRadius.lg, style: .continuous))
                     .shadow(color: .black.opacity(0.18), radius: 12, y: 8)
                     .padding(.horizontal, 16)
                     .padding(.bottom, 96)

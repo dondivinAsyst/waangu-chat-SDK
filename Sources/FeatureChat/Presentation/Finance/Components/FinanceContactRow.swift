@@ -45,13 +45,13 @@ struct FinanceContactRow<Accessory: View>: View {
         .padding(.vertical, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(ChatColors.cardBackground,
-                    in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    in: RoundedRectangle(cornerRadius: AppCornerRadius.lg, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
+            RoundedRectangle(cornerRadius: AppCornerRadius.lg, style: .continuous)
                 .strokeBorder(isHighlighted ? ChatColors.primary : ChatColors.separator.opacity(0.5),
                               lineWidth: isHighlighted ? 1.5 : 0.5)
         )
-        .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .contentShape(RoundedRectangle(cornerRadius: AppCornerRadius.lg, style: .continuous))
         // Un contact bloqué reste visible mais non sélectionnable : le masquer
         // laisserait croire à une erreur d'annuaire.
         .opacity(contact.isBlocked ? 0.5 : 1)

@@ -22,13 +22,17 @@ struct ChannelMediaSheets: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .chatAppearanceSheet(isPresented: $viewModel.showAttachments) {
+            .chatAppearanceSheet(isPresented: $viewModel.showAttachments, onDismiss: {
+                viewModel.presentPendingGalleryEditor()
+            }) {
                 attachmentsSheet
             }
             .chatAppearanceFullScreenCover(isPresented: $viewModel.showCamera) {
                 cameraCover
             }
-            .chatAppearanceFullScreenCover(isPresented: galleryEditorBinding) {
+            .chatAppearanceFullScreenCover(isPresented: galleryEditorBinding, onDismiss: {
+                viewModel.galleryEditorDidClose()
+            }) {
                 galleryEditorCover
             }
             .chatAppearanceSheet(isPresented: documentPreviewBinding) {
@@ -143,8 +147,7 @@ struct ChannelMediaSheets: ViewModifier {
                     viewModel.closeGalleryMediaEditor()
                 },
                 onAddMoreMedia: {
-                    viewModel.closeGalleryMediaEditor()
-                    viewModel.showAttachments = true
+                    viewModel.addMoreMediaFromEditor()
                 }
             )
             .frame(maxWidth: .infinity, maxHeight: .infinity)

@@ -175,7 +175,7 @@ private struct FinanceServiceTile: View {
 
                 if !isActionable, let reason = entry.unavailableReasonKey {
                     Text(FinanceLocalization.entryReason(reason))
-                        .font(.system(size: 11))
+                        .font(.appCaption2)
                         .foregroundStyle(ChatColors.secondaryText)
                         .multilineTextAlignment(.center)
                         .lineLimit(2)
@@ -186,20 +186,20 @@ private struct FinanceServiceTile: View {
             .padding(.vertical, 12)
             .frame(maxWidth: .infinity, minHeight: minHeight)
             .background(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                RoundedRectangle(cornerRadius: AppCornerRadius.lg, style: .continuous)
                     .fill(ChatColors.cardBackground)
             )
             // Un liseré et une ombre courte : la carte blanche sur fond gris
             // clair ne se détachait pas, et les tuiles flottaient sans support.
             .overlay(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                RoundedRectangle(cornerRadius: AppCornerRadius.lg, style: .continuous)
                     .stroke(ChatColors.separator.opacity(0.45), lineWidth: 0.5)
             )
             // Ombre réduite à un souffle : posée plus franchement, elle
             // détachait chaque tuile comme un bouton flottant, là où une grille
             // de services se lit mieux à plat.
             .shadow(color: .black.opacity(0.03), radius: 3, y: 1)
-            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: AppCornerRadius.lg, style: .continuous))
         }
         .buttonStyle(FinanceTilePressStyle())
         .disabled(!isActionable)

@@ -149,6 +149,10 @@ enum ChatMqttEvents {
         static let messageModified = "MESSAGEMODIFIED"
         static let messageDeleted = "MESSAGEDELETED"
         static let messageDelivered = "MESSAGEDELIVERED"
+        /// Core's name for a `send-message` answer, seen on a refusal on 1 Dec 2026:
+        /// `{"eventType":"ACK","operation":"SEND","status":"ERROR",…}`. Same operation as
+        /// `messageSent`, so the parser reads it as that.
+        static let send = "SEND"
     }
 
     enum AckStatus {

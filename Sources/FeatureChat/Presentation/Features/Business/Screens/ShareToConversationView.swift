@@ -111,9 +111,9 @@ struct ShareToConversationView: View {
 
     private func rowText(_ title: String, _ subtitle: String?) -> some View {
         VStack(alignment: .leading, spacing: 1) {
-            Text(title).font(.system(size: 16)).foregroundStyle(ChatColors.primaryText).lineLimit(1)
+            Text(title).font(.appCallout).foregroundStyle(ChatColors.primaryText).lineLimit(1)
             if let subtitle, !subtitle.isEmpty {
-                Text(subtitle).font(.system(size: 13)).foregroundStyle(ChatColors.secondaryText).lineLimit(1)
+                Text(subtitle).font(.appFootnote).foregroundStyle(ChatColors.secondaryText).lineLimit(1)
             }
         }
     }
@@ -122,7 +122,7 @@ struct ShareToConversationView: View {
         Image(systemName: systemImage)
             .foregroundStyle(ChatColors.primary)
             .frame(width: 40, height: 40)
-            .background(ChatColors.primary.opacity(0.14), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .background(ChatColors.primary.opacity(0.14), in: RoundedRectangle(cornerRadius: AppCornerRadius.md, style: .continuous))
     }
 
     private func productThumb(_ product: CatalogProduct) -> some View {
@@ -134,7 +134,7 @@ struct ShareToConversationView: View {
             }
         }
         .frame(width: 40, height: 40)
-        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: AppCornerRadius.md, style: .continuous))
     }
 
     /// A `.row` with a radio dot on the right (`role="radio"`).

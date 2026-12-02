@@ -61,7 +61,7 @@ struct OrderRequestView: View {
                     lines(request).businessRise(2)
                     if viewModel.canEdit {
                         Text(BusinessStrings.cartPricesNote)
-                            .font(.system(size: 13))
+                            .font(.appFootnote)
                             .foregroundStyle(ChatColors.secondaryText)
                             .padding(.top, 6)
                             .businessRise(3)
@@ -101,7 +101,7 @@ struct OrderRequestView: View {
             current: viewModel.journeyStep,
             isWaiting: viewModel.isWaitingForBusiness)
             .padding(.vertical, 14)
-            .background(ChatColors.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .background(ChatColors.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: AppCornerRadius.xl, style: .continuous))
             .padding(.horizontal, -8)
     }
 
@@ -149,7 +149,7 @@ struct OrderRequestView: View {
                     quantity: line.quantity,
                     onChange: { value in Task { await viewModel.change(productRef: line.productRef, quantity: value) } })
             } else {
-                Text("× \(line.quantity)").font(.system(size: 15)).foregroundStyle(ChatColors.secondaryText).monospacedDigit()
+                Text("× \(line.quantity)").font(.appSubheadline).foregroundStyle(ChatColors.secondaryText).monospacedDigit()
             }
         }
         .padding(.vertical, 12)
@@ -166,7 +166,7 @@ struct OrderRequestView: View {
             VStack(spacing: 0) {
                 HStack(alignment: .firstTextBaseline) {
                     Text(BusinessStrings.indicativeTotal(viewModel.itemCount))
-                        .font(.system(size: 15))
+                        .font(.appSubheadline)
                         .foregroundStyle(ChatColors.primaryText.opacity(0.8))
                         .contentTransition(.numericText(value: Double(viewModel.itemCount)))
                         .animation(.businessEase(0.34), value: viewModel.itemCount)
@@ -181,7 +181,7 @@ struct OrderRequestView: View {
                 .disabled(!viewModel.canSubmit)
                 .opacity(viewModel.canSubmit || viewModel.isWorking ? 1 : 0.5)
                 Text(BusinessStrings.sentIsFinal)
-                    .font(.system(size: 12))
+                    .font(.appCaption1)
                     .foregroundStyle(ChatColors.secondaryText)
                     .multilineTextAlignment(.center)
                     .padding(.top, 8)

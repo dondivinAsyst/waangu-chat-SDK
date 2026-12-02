@@ -263,7 +263,7 @@ class StatusRepository: StatusRepositoryProtocol, ObservableObject {
         // The saved position is `nextSince`, with fractions: the plain
         // formatter refused it and fell through to the date saved beside it.
         if let lastCursor = syncCursorStore.getStoriesCursor(),
-           let cursorDate = ISO8601Timestamp.date(from: lastCursor) {
+           let cursorDate = LenientISO8601.date(from: lastCursor) {
             since = cursorDate
             debugLog("[StoriesSync] Resuming from cursor: \(lastCursor)")
         } else if let lastSyncDate = syncCursorStore.getStoriesLastSyncDate() {
@@ -357,7 +357,7 @@ class StatusRepository: StatusRepositoryProtocol, ObservableObject {
                     // B53 — même jeton opaque que pour les conversations : une
                     // position illisible arrête la pagination au lieu de la
                     // relancer depuis le début.
-                    if let next = ISO8601Timestamp.date(from: nextCursor) {
+                    if let next = LenientISO8601.date(from: nextCursor) {
                         currentSince = next
                     } else {
                         debugLog("next stories page cursor is not a date — paging stops (B53)", category: "sync")
@@ -434,11 +434,8 @@ class StatusRepository: StatusRepositoryProtocol, ObservableObject {
 
     private func processStory(_ story: StoryDTO, from group: ChangedStoryGroupDTO) async throws {
         // Parse dates
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        
-        let createdAt = formatter.date(from: story.createdAt ?? "") ?? Date()
-        let expiresAt = formatter.date(from: story.expiresAt ?? "") ?? createdAt.addingTimeInterval(24 * 60 * 60)
+        let createdAt = LenientISO8601.date(from: story.createdAt) ?? Date()
+        let expiresAt = LenientISO8601.date(from: story.expiresAt) ?? createdAt.addingTimeInterval(24 * 60 * 60)
         
         // Map media type
         let mediaType: StatusMediaTypeModel
@@ -484,7 +481,7 @@ class StatusRepository: StatusRepositoryProtocol, ObservableObject {
             viewed: story.viewed ?? false,
             postedAt: createdAt,
             expiresAt: expiresAt,
-            deletedAt: story.deleted == true ? (formatter.date(from: story.deletedAt ?? "") ?? Date()) : nil,
+            deletedAt: story.deleted == true ? (LenientISO8601.date(from: story.deletedAt) ?? Date()) : nil,
             syncStatus: .synced, // Already synced from server
             filename: nil,
             fileSize: 0,

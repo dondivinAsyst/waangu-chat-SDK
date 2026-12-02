@@ -227,7 +227,7 @@ struct BubbleVoiceView: View {
     private var bubbleContent: some View {
         VStack(alignment: .leading, spacing: 0) {
             // Forwarded indicator inside the bubble
-            forwardedIndicator(for: message, forwardedLabel: chatVM.translationService?.resolve(key: ChatTranslationKeys.FORWARDED, module: ChatTranslationKeys.MODULE).value ?? "Forwarded")
+            forwardedIndicator(for: message, forwardedLabel: chatVM.translationService.chatText(ChatTranslationKeys.FORWARDED, fallback: "Forwarded"))
 
             // Centred on the waveform line, not on the column with the time below
             // it: the avatar is taller than the waveform, so top alignment left it
@@ -248,7 +248,7 @@ struct BubbleVoiceView: View {
             .padding(.bottom, 15)
         }
         .background(message.backgroundColor)
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: AppCornerRadius.lg, style: .continuous))
         .applyStrokeOnBubbleView()
         .applyTailView(message.direction)
         .shadow(color: Color(.systemGray3).opacity(0.1), radius: 5, x: 0, y: 20)
@@ -337,9 +337,7 @@ struct BubbleVoiceView: View {
     }
 
     private func a11yName(_ key: String, fallback: String) -> String {
-        chatVM.translationService?
-            .resolve(key: key, module: ChatTranslationKeys.MODULE)
-            .value ?? fallback
+        chatVM.translationService.chatText(key, fallback: fallback)
     }
 
     private var waveformColumn: some View {
@@ -347,7 +345,7 @@ struct BubbleVoiceView: View {
             wavesSliderView()
                 .alignmentGuide(.voiceWaveformCenter) { $0[VerticalAlignment.center] }
             HStack(spacing: 4) {
-                Text(timeString(from: waveformDisplayTime))
+                Text(waveformDisplayTime.clockDuration)
                     .font(.caption)
                     .bold()
                     .monospacedDigit()
@@ -644,12 +642,6 @@ struct BubbleVoiceView: View {
         }
     }
 
-    private func timeString(from seconds: Double) -> String {
-        let totalSeconds = max(0, Int(seconds))
-        let minutes = totalSeconds / 60
-        let secs = totalSeconds % 60
-        return String(format: "%d:%02d", minutes, secs)
-    }
 }
 
 private extension VerticalAlignment {

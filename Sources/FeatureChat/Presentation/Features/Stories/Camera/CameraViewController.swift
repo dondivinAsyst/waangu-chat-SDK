@@ -1,6 +1,7 @@
 import UIKit
 import AVFoundation
 import WaanguCoreKit
+import WaanguSharedUI
 
 // MARK: - Camera Delegate Protocol
 protocol CameraViewControllerDelegate: AnyObject {
@@ -483,9 +484,7 @@ class CameraViewController: UIViewController {
     }
     
     private func updateRecordingTime() {
-        let minutes = Int(recordingDuration) / 60
-        let seconds = Int(recordingDuration) % 60
-        recordingTimeLabel.text = String(format: "%d:%02d", minutes, seconds)
+        recordingTimeLabel.text = recordingDuration.clockDuration
     }
 }
 

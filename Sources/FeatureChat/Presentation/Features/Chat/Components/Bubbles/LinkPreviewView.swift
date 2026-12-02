@@ -1,6 +1,7 @@
 import SwiftUI
 import LinkPresentation
 import Combine
+import WaanguSharedUI
 
 // MARK: - Link Preview Data
 
@@ -242,9 +243,9 @@ struct ComposeLinkPreviewView: View {
                     .resizable()
                     .aspectRatio(contentMode: .fill)
                     .frame(width: 52, height: 52)
-                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                    .clipShape(RoundedRectangle(cornerRadius: AppCornerRadius.sm))
             } else {
-                RoundedRectangle(cornerRadius: 8)
+                RoundedRectangle(cornerRadius: AppCornerRadius.sm)
                     .fill(Color(.systemGray5))
                     .frame(width: 52, height: 52)
                     .overlay(

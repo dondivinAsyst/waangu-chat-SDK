@@ -6,6 +6,7 @@
 //
 import SwiftUI
 import WaanguCoreKit
+import WaanguSharedUI
  
 
 struct AlbumMenuItem: View {
@@ -28,7 +29,7 @@ struct AlbumMenuItem: View {
                     .resizable()
                     .aspectRatio(contentMode: .fill)
                     .frame(width: 30, height: 30)
-                    .clipShape(RoundedRectangle(cornerRadius: 4))
+                    .clipShape(RoundedRectangle(cornerRadius: AppCornerRadius.xs))
             } else {
                 Image(systemName: "photo.fill.on.rectangle.fill")
                     .frame(width: 30, height: 30)
@@ -45,6 +46,6 @@ struct AlbumMenuItem: View {
     }
 
     private func t(_ key: String, args: [String] = []) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        translationService.chatText(key, args: args)
     }
 }

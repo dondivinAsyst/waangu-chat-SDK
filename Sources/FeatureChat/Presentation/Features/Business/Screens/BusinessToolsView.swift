@@ -226,7 +226,7 @@ struct BusinessToolsView: View {
                 .padding(.leading, 16)
                 .padding(.trailing, 14)
                 .padding(.vertical, 14)
-                .background(ChatColors.cardBackground, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .background(ChatColors.cardBackground, in: RoundedRectangle(cornerRadius: AppCornerRadius.xl, style: .continuous))
                 .shadow(color: ChatColors.primary.opacity(0.08), radius: 7, y: 4)
             }
             .buttonStyle(ScaleButtonStyle())
@@ -269,7 +269,7 @@ struct BusinessToolsView: View {
                 }
                 VStack(alignment: .leading, spacing: 1) {
                     Text(title)
-                        .font(.system(size: 17, weight: .semibold))
+                        .font(.appHeadline)
                         .foregroundStyle(ChatColors.primaryText)
                     if let detail {
                         Text(detail)
@@ -396,13 +396,13 @@ struct BusinessToolsView: View {
                     .foregroundStyle(ChatColors.primary)
                     .frame(width: 28)
                 Text(title)
-                    .font(.system(size: 16))
+                    .font(.appCallout)
                     .foregroundStyle(ChatColors.primaryText)
                     .lineLimit(1)
                 Spacer(minLength: 8)
                 if let value {
                     Text(value)
-                        .font(.system(size: 15))
+                        .font(.appSubheadline)
                         .foregroundStyle(ChatColors.secondaryText)
                         .lineLimit(1)
                 }
@@ -440,11 +440,11 @@ struct BusinessToolsView: View {
     private var pauseSheet: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(business.displayName)
-                .font(.system(size: 20, weight: .semibold))
+                .font(.appTitle3)
                 .padding(.horizontal, 4)
                 .padding(.bottom, 4)
             Text(BusinessStrings.pauseSheetDetail)
-                .font(.system(size: 15))
+                .font(.appSubheadline)
                 .lineSpacing(4)
                 .foregroundStyle(ChatColors.primaryText.opacity(0.8))
                 .padding(.horizontal, 4)

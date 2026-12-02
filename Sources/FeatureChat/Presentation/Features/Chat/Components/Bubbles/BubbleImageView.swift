@@ -2,6 +2,7 @@ import SwiftUI
 import SDWebImageSwiftUI
 import Combine
 import AVFoundation
+import WaanguSharedUI
 
 
 struct BubbleImageView: View {
@@ -159,7 +160,7 @@ struct BubbleImageView: View {
                 }
                 VStack(spacing: 0) {
                     // Forwarded indicator inside the clipped bubble
-                    forwardedIndicator(for: message, forwardedLabel: chatVM.translationService?.resolve(key: ChatTranslationKeys.FORWARDED, module: ChatTranslationKeys.MODULE).value ?? "Forwarded")
+                    forwardedIndicator(for: message, forwardedLabel: chatVM.translationService.chatText(ChatTranslationKeys.FORWARDED, fallback: "Forwarded"))
 
                     // Reply preview (optional)
                     if let reply = message.reply {
@@ -433,7 +434,7 @@ struct BubbleImageView: View {
                         HStack(spacing: 4) {
                             Image(systemName: "video.fill")
                             if let duration = message.message.videoDuration, duration > 0 {
-                                Text(formatDuration(duration))
+                                Text(duration.clockDuration)
                             }
                         }
                         .padding(5)
@@ -455,12 +456,6 @@ struct BubbleImageView: View {
                 }
             }
         }
-    }
-
-    private func formatDuration(_ seconds: TimeInterval) -> String {
-        let mins = Int(seconds) / 60
-        let secs = Int(seconds) % 60
-        return String(format: "%d:%02d", mins, secs)
     }
 
     private static let maxBubblePixelWidth: CGFloat = UIScreen.main.bounds.width * UIScreen.main.scale

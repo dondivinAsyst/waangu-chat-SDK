@@ -32,6 +32,9 @@ public final class ChannelRoomViewModel: ObservableObject, ForwardMessageSource 
     @Published private(set) var viewCounts: [String: Int] = [:]
     @Published private(set) var isSending = false
     @Published var errorMessage: String?
+    /// Why the channel itself could not be read, shown in the room with a retry.
+    @Published private(set) var loadError: String?
+    private var isReadingChannel = false
     /// Whether this user has muted the channel. Stored per conversation, like
     /// any other room's mute.
     @Published private(set) var isMuted = false
@@ -125,43 +128,61 @@ public final class ChannelRoomViewModel: ObservableObject, ForwardMessageSource 
 
     // MARK: - Loading
 
+    /// Opens on what the list already read, when it did, then refreshes from the
+    /// server: a slow or failing server no longer leaves the room on a spinner.
     func load() async {
-        defer { isLoading = false }
+        guard !isReadingChannel else { return }
+        isReadingChannel = true
+        loadError = nil
+        isLoading = true
+        defer {
+            isReadingChannel = false
+            isLoading = false
+        }
+
+        if channel == nil,
+           let known = channelsViewModel.knownChannel(id: channelId),
+           known.conversationId?.isEmpty == false {
+            await open(known)
+            isLoading = false
+        }
 
         do {
-            let channel = try await channelUseCases.getChannel.execute(channelId: channelId)
-
-            guard let conversationId = channel.conversationId, !conversationId.isEmpty else {
-                self.channel = channel
-                errorMessage = ChannelError.missingConversation.errorDescription
-                return
+            let fresh = try await channelUseCases.getChannel.execute(channelId: channelId)
+            if channel == nil {
+                await open(fresh)
+            } else {
+                channel = fresh
             }
-            self.conversationId = conversationId
-
-            // Before the channel is published, not after: publishing it is what
-            // builds the chat engine, and the engine writes into this row.
-            await ensureLocalConversation(conversationId: conversationId, channel: channel)
-            composer = ConversationMessageComposer(
-                conversationId: conversationId,
-                kind: .channel,
-                sendMessage: roomUseCases.sendMessage,
-                onError: { [weak self] message in self?.errorMessage = message }
-            )
-            self.channel = channel
-
-            await loadFirstPage(conversationId: conversationId)
-            observe(conversationId: conversationId)
-            await loadMuteState(conversationId: conversationId)
-            await refreshViewCounts()
         } catch {
-            errorMessage = message(for: error)
+            if channel == nil { loadError = message(for: error) }
         }
     }
 
+    private func open(_ channel: Channel) async {
+        guard let conversationId = channel.conversationId, !conversationId.isEmpty else {
+            self.channel = channel
+            errorMessage = ChannelError.missingConversation.errorDescription
+            return
+        }
+        self.conversationId = conversationId
 
+        // Before the channel is published, not after: publishing it is what
+        // builds the chat engine, and the engine writes into this row.
+        await ensureLocalConversation(conversationId: conversationId, channel: channel)
+        composer = ConversationMessageComposer(
+            conversationId: conversationId,
+            kind: .channel,
+            sendMessage: roomUseCases.sendMessage,
+            onError: { [weak self] message in self?.errorMessage = message }
+        )
+        self.channel = channel
 
-
-
+        await loadFirstPage(conversationId: conversationId)
+        observe(conversationId: conversationId)
+        await loadMuteState(conversationId: conversationId)
+        await refreshViewCounts()
+    }
 
     // MARK: - Mute
 
@@ -335,14 +356,41 @@ public final class ChannelRoomViewModel: ObservableObject, ForwardMessageSource 
     /// The attachment sheet is dismissed first and the editor raised a beat
     /// later: presenting a full-screen cover from a sheet that is still on its
     /// way out drops the cover entirely.
+    /// The editor now opens from the sheet's `onDismiss` (`presentPendingGalleryEditor`)
+    /// rather than after a fixed delay, which was too short at the large detent.
     func openGalleryMediaEditor(with media: GalleryMedia) {
-        showAttachments = false
         let preview = PreviewMediaItem(source: .gallery(media))
-
-        Task { @MainActor in
-            try? await Task.sleep(nanoseconds: 350_000_000)
-            self.galleryEditorPreview = preview
+        guard showAttachments else {
+            galleryEditorPreview = preview
+            return
         }
+        pendingGalleryEditorPreview = preview
+        showAttachments = false
+    }
+
+    /// Picked in the attachment sheet; shown once that sheet has finished closing.
+    private var pendingGalleryEditorPreview: PreviewMediaItem?
+
+    private var reopensAttachmentsAfterEditor = false
+
+    /// "Add more" in the editor: the sheet opens once the editor has closed.
+    func addMoreMediaFromEditor() {
+        reopensAttachmentsAfterEditor = true
+        closeGalleryMediaEditor()
+    }
+
+    /// Called from the editor cover's `onDismiss`.
+    func galleryEditorDidClose() {
+        guard reopensAttachmentsAfterEditor else { return }
+        reopensAttachmentsAfterEditor = false
+        showAttachments = true
+    }
+
+    /// Called from the attachment sheet's `onDismiss`.
+    func presentPendingGalleryEditor() {
+        guard let preview = pendingGalleryEditorPreview else { return }
+        pendingGalleryEditorPreview = nil
+        galleryEditorPreview = preview
     }
 
     func closeGalleryMediaEditor() {
@@ -581,7 +629,7 @@ public final class ChannelRoomViewModel: ObservableObject, ForwardMessageSource 
 
 
     private func t(_ key: String, args: [String] = []) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        translationService.chatText(key, args: args)
     }
 
     private func message(for error: Error) -> String {

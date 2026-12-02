@@ -1,6 +1,7 @@
 import Foundation
 import Combine
 import SwiftUI
+import WaanguCoreKit
 
 struct CallHistoryItem: Identifiable, Equatable {
     let id: String
@@ -23,36 +24,13 @@ struct CallHistoryItem: Identifiable, Equatable {
     /// Carried through so redialling reuses the original thread.
     let conversationId: String?
     
+    /// "Today, 14:05" — localised day, clock in the user's 12/24-hour preference.
     var displayTime: String {
-        let calendar = Calendar.current
-        let formatter = DateFormatter()
-        
-        if calendar.isDateInToday(timestamp) {
-            formatter.dateFormat = "h:mm a"
-            return "Today, \(formatter.string(from: timestamp))"
-        } else if calendar.isDateInYesterday(timestamp) {
-            formatter.dateFormat = "h:mm a"
-            return "Yesterday, \(formatter.string(from: timestamp))"
-        } else {
-            formatter.dateStyle = .medium
-            formatter.timeStyle = .short
-            return formatter.string(from: timestamp)
-        }
+        ChatTimeFormatting.dayAndTime(timestamp)
     }
     
     var shortTime: String {
-        let calendar = Calendar.current
-        if calendar.isDateInToday(timestamp) {
-            let formatter = DateFormatter()
-            formatter.dateFormat = "h:mm a"
-            return formatter.string(from: timestamp)
-        } else if calendar.isDateInYesterday(timestamp) {
-            return "Yesterday"
-        } else {
-            let formatter = DateFormatter()
-            formatter.dateStyle = .short
-            return formatter.string(from: timestamp)
-        }
+        ChatTimeFormatting.rowTime(timestamp)
     }
     
     var callDirectionIcon: String {

@@ -114,7 +114,7 @@ struct ProductDetailView: View {
                         .font(.system(size: 22, weight: .semibold).monospacedDigit())
                         .foregroundStyle(ChatColors.primary)
                     Text(BusinessStrings.indicativePrice)
-                        .font(.system(size: 13))
+                        .font(.appFootnote)
                         .foregroundStyle(ChatColors.secondaryText)
                 }
                 .padding(.top, 4)
@@ -148,7 +148,7 @@ struct ProductDetailView: View {
                         .font(.system(size: 16, weight: .semibold))
                         .foregroundStyle(ChatColors.primaryText)
                     Text(BusinessStrings.pickupAt(viewModel.location.name))
-                        .font(.system(size: 13))
+                        .font(.appFootnote)
                         .foregroundStyle(ChatColors.secondaryText)
                 }
                 Spacer()
@@ -169,7 +169,7 @@ struct ProductDetailView: View {
     /// « Quantité » and the pale « − n + » (36 pt buttons in a 22 pt-radius capsule).
     private var quantityCard: some View {
         HStack {
-            Text(BusinessStrings.quantity).font(.system(size: 16)).foregroundStyle(ChatColors.primaryText)
+            Text(BusinessStrings.quantity).font(.appCallout).foregroundStyle(ChatColors.primaryText)
             Spacer()
             HStack(spacing: 4) {
                 stepperButton("minus", label: BusinessStrings.decreaseQuantity) {

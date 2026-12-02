@@ -82,7 +82,7 @@ private struct ViewEditor: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                Text(isNew ? BusinessStrings.newView : view.name).font(.system(size: 20, weight: .semibold)).padding(.horizontal, 4)
+                Text(isNew ? BusinessStrings.newView : view.name).font(.appTitle3).padding(.horizontal, 4)
                 BusinessFieldLabel(text: BusinessStrings.tagName)
                 BusinessTextField(placeholder: BusinessStrings.tagName, text: $view.name)
                 BusinessFieldLabel(text: BusinessStrings.tagDescription)

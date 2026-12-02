@@ -23,7 +23,7 @@ struct FollowedChannelRow: View {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 6) {
                     Text(item.channel.name)
-                        .font(.system(size: 17, weight: .semibold))
+                        .font(.appHeadline)
                         .foregroundStyle(ChatColors.primaryText)
                         .lineLimit(1)
 
@@ -47,7 +47,7 @@ struct FollowedChannelRow: View {
                     }
 
                     Text(previewText)
-                        .font(.system(size: 15))
+                        .font(.appSubheadline)
                         .foregroundStyle(.secondary)
                         .lineLimit(2)
                 }
@@ -57,7 +57,7 @@ struct FollowedChannelRow: View {
 
             VStack(alignment: .trailing, spacing: 6) {
                 Text(item.preview.time)
-                    .font(.system(size: 13))
+                    .font(.appFootnote)
                     .foregroundStyle(item.preview.unreadCount > 0 ? ChatColors.primary : .secondary)
 
                 if item.preview.unreadCount > 0 {
@@ -98,6 +98,6 @@ struct FollowedChannelRow: View {
     }
 
     private func t(_ key: String, args: [String] = []) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        translationService.chatText(key, args: args)
     }
 }

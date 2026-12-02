@@ -24,7 +24,7 @@ struct MessageStickyHeaderSwiftUIView: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
             .background(Color(.systemBackground).opacity(0.92))
-            .cornerRadius(12)
+            .cornerRadius(AppCornerRadius.md)
 //            .frame(maxWidth: .infinity)
             .padding(.vertical, 8)
     }
@@ -88,7 +88,7 @@ struct TextInputToolbarSwiftUIView: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
             .background(Color.gray.opacity(0.1))
-            .cornerRadius(20)
+            .cornerRadius(AppCornerRadius.xl)
             
             // Send button
             Button(action: sendMessage) {
@@ -113,7 +113,7 @@ struct TextInputToolbarSwiftUIView: View {
     }
 
     private func t(_ key: String, args: [String] = []) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        translationService.chatText(key, args: args)
     }
 }
 
@@ -187,7 +187,7 @@ struct MessageMenuSwiftUIView: View {
             menuButton(title: t(ChatTranslationKeys.MENU_DELETE), icon: "trash", action: .delete, isDestructive: true)
         }
         .background(
-            RoundedRectangle(cornerRadius: 12)
+            RoundedRectangle(cornerRadius: AppCornerRadius.md)
                 .fill(Material.regular)
                 .shadow(color: .black.opacity(0.1), radius: 10, x: 0, y: 5)
         )
@@ -223,7 +223,7 @@ struct MessageMenuSwiftUIView: View {
     }
 
     private func t(_ key: String, args: [String] = []) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        translationService.chatText(key, args: args)
     }
 }
 

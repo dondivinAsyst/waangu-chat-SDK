@@ -1190,7 +1190,8 @@ public final class ChatFeature: FeatureLoadable {
     }()
 
     public lazy var currentSessionUseCase: CurrentSessionUseCaseProtocol = {
-        return CurrentSessionUseCase(appSettings: dependencies.appSettings)
+        return CurrentSessionUseCase(appSettings: dependencies.appSettings,
+                                     chatTokens: dependencies.chatTokenManager)
     }()
     
     // MARK: - Media Management

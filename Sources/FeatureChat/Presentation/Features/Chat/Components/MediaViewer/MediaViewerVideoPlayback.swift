@@ -1,6 +1,7 @@
 import AVFoundation
 import WaanguCoreKit
 import UIKit
+import WaanguSharedUI
 
 /// `AVPlayerLayer` host for a video page: play/pause control, scrubber and
 /// elapsed/total time.
@@ -361,16 +362,16 @@ final class MediaViewerVideoPlayback: UIView {
 
     private func resetProgressDisplay() {
         slider.value = 0
-        elapsedLabel.text = Self.timeText(0)
-        totalLabel.text = Self.timeText(configuredDuration ?? 0)
+        elapsedLabel.text = TimeInterval(0).clockDuration
+        totalLabel.text = (configuredDuration ?? 0).clockDuration
     }
 
     private func updateProgress(currentTime: TimeInterval) {
         let total = totalDuration
-        totalLabel.text = Self.timeText(total)
+        totalLabel.text = total.clockDuration
 
         guard !isScrubbing else { return }
-        elapsedLabel.text = Self.timeText(currentTime)
+        elapsedLabel.text = currentTime.clockDuration
         slider.value = total > 0 ? Float(min(currentTime / total, 1)) : 0
     }
 
@@ -382,7 +383,7 @@ final class MediaViewerVideoPlayback: UIView {
     @objc private func scrubbingChanged() {
         // Labels track the thumb live; the seek itself waits for touch-up so a
         // drag does not issue one request per pixel.
-        elapsedLabel.text = Self.timeText(TimeInterval(slider.value) * totalDuration)
+        elapsedLabel.text = (TimeInterval(slider.value) * totalDuration).clockDuration
         // Reported per movement so a drag longer than the auto-hide delay does
         // not fade the scrubber out from under the finger holding it.
         onInteraction?()
@@ -405,15 +406,4 @@ final class MediaViewerVideoPlayback: UIView {
         )
     }
 
-    private static func timeText(_ seconds: TimeInterval) -> String {
-        guard seconds.isFinite, seconds >= 0 else { return "0:00" }
-        let whole = Int(seconds.rounded(.down))
-        let hours = whole / 3600
-        let minutes = (whole % 3600) / 60
-        let secs = whole % 60
-
-        return hours > 0
-            ? String(format: "%d:%02d:%02d", hours, minutes, secs)
-            : String(format: "%d:%02d", minutes, secs)
-    }
 }

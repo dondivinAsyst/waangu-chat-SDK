@@ -1,5 +1,6 @@
 import SwiftUI
 import WaanguCoreKit
+import WaanguSharedUI
 
 // MARK: - Bubble Helpers
 
@@ -11,7 +12,7 @@ func forwardedIndicator(for message: MessageDataItem, forwardedLabel: String = "
                 .font(.system(size: 10))
                 .foregroundColor(.secondary)
             Text(forwardedLabel)
-                .font(.system(size: 11))
+                .font(.appCaption2)
                 .foregroundColor(.secondary)
                 .italic()
         }
@@ -51,9 +52,7 @@ func bubbleForwardButton(message: MessageDataItem, chatVM: ChatRoomViewModel, is
                     .clipShape(Circle())
             }
             .accessibilityLabel(
-                chatVM.translationService?
-                    .resolve(key: ChatTranslationKeys.MENU_FORWARD, module: ChatTranslationKeys.MODULE)
-                    .value ?? "Forward"
+                chatVM.translationService.chatText(ChatTranslationKeys.MENU_FORWARD, fallback: "Forward")
             )
             .transition(.asymmetric(
                 insertion: .scale.combined(with: .opacity),
@@ -472,7 +471,7 @@ private struct FinancialBubbleChrome: ViewModifier {
             .background(ChatBubbleStyle.background(for: direction))
             // Même rayon que les bulles de texte : à 14 contre 16, la différence
             // se voit sans qu'on sache la nommer.
-            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: AppCornerRadius.lg, style: .continuous))
             .applyTailView(direction)
             // Alignement et retraits asymétriques, comme tout autre message :
             // une carte pleine largeur se lit comme une bannière système, pas

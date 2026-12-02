@@ -21,7 +21,7 @@ struct ChannelCreationTextView: View {
             (
                 Text(Image(systemName: "lock.fill"))
                     +
-                Text(" " + (translationService?.resolve(key: ChatTranslationKeys.E2EE_BANNER, module: ChatTranslationKeys.MODULE).value ?? "Messages and calls are end-to-end encrypted."))
+                Text(" " + (translationService.chatText(ChatTranslationKeys.E2EE_BANNER, fallback: "Messages and calls are end-to-end encrypted.")))
                     +
                 Text(" " + (translationService?.resolve(key: ChatTranslationKeys.COMMON_LEARN_MORE, module: ChatTranslationKeys.COMMON_MODULE).value ?? "Learn more"))
                     .bold()

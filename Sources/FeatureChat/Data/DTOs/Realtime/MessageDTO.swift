@@ -399,13 +399,7 @@ public struct InboundMessageDTO: Codable, Sendable, Equatable {
     }
 
     private static func parseSentAt(_ value: String) -> Double? {
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        if let date = formatter.date(from: value) {
-            return date.timeIntervalSince1970
-        }
-        formatter.formatOptions = [.withInternetDateTime]
-        return formatter.date(from: value)?.timeIntervalSince1970
+        LenientISO8601.date(from: value)?.timeIntervalSince1970
     }
 }
 
@@ -1186,7 +1180,7 @@ struct WireTimestamp: Codable, Sendable, Equatable {
     init(from decoder: Decoder) throws {
         let container = try decoder.singleValueContainer()
         if let text = try? container.decode(String.self) {
-            date = ISO8601Timestamp.date(from: text)
+            date = LenientISO8601.date(from: text)
         } else if let number = try? container.decode(Double.self) {
             // Milliseconds are 13 digits today; seconds are 10.
             date = Date(timeIntervalSince1970: number > 10_000_000_000 ? number / 1000 : number)

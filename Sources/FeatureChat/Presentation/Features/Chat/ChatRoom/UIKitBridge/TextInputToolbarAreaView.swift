@@ -108,10 +108,7 @@ class TextInputToolbarAreaView: UIView {
         viewModel.$elapsedTime
             .receive(on: DispatchQueue.main)
             .sink { [weak self] time in
-                let minutes = Int(time) / 60
-                let seconds = Int(time) % 60
-                let timeString = String(format: "%d:%02d", minutes, seconds)
-                self?.audioRecordButton.updateTimeLabels(with: timeString)
+                self?.audioRecordButton.updateTimeLabels(with: time.clockDuration)
             }
             .store(in: &cancellables)
     }

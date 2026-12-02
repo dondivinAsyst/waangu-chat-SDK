@@ -139,7 +139,7 @@ struct IncomingCallView: View {
                     Image(systemName: "lock.fill")
                         .font(.system(size: 10))
                     Text(t(ChatTranslationKeys.CALLS_E2EE))
-                        .font(.system(size: 12))
+                        .font(.appCaption1)
                 }
                 .foregroundStyle(CallTheme.Palette.tertiaryText)
             }
@@ -249,6 +249,6 @@ struct IncomingCallView: View {
     // MARK: - Localisation
 
     private func t(_ key: String, args: [String] = []) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        translationService.chatText(key, args: args)
     }
 }

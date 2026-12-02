@@ -37,7 +37,8 @@ struct ChatCameraFlowView: View {
                 onDismiss: {
                     onDismiss()
                     dismiss()
-                }
+                },
+                translationService: translationService
             )
             .opacity(isShowingEditor ? 0 : 1)
             .allowsHitTesting(!isShowingEditor)

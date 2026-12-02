@@ -72,7 +72,7 @@ struct BusinessSkeletonPage: View {
         if showsHeader {
             VStack(alignment: .leading, spacing: 8) {
                 SkeletonView(width: 90, height: 13)
-                SkeletonView(width: 200, height: 30, cornerRadius: 8)
+                SkeletonView(width: 200, height: 30, cornerRadius: AppCornerRadius.sm)
             }
             .padding(.horizontal, 20)
             .padding(.top, 8)

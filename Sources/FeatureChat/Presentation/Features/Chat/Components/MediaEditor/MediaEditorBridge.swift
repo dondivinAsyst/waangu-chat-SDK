@@ -112,6 +112,7 @@ enum MediaEditorBridge {
             || info.cropSession != nil
             || !info.lines.isEmpty
             || !info.overLayText.isEmpty
+            || !info.stickers.isEmpty
     }
 
     static func fittedImageRect(forImageSize imageSize: CGSize, inFrameSize frameSize: CGSize) -> CGRect {

@@ -128,7 +128,7 @@ struct CallRedialSheet: View {
                 Image(systemName: icon)
                     .font(.system(size: 16, weight: .semibold))
                 Text(label)
-                    .font(.system(size: 17, weight: .semibold))
+                    .font(.appHeadline)
             }
             .foregroundColor(isPrimary ? .white : .primary)
             .frame(maxWidth: .infinity)
@@ -147,6 +147,6 @@ struct CallRedialSheet: View {
     }
 
     private func t(_ key: String, args: [String] = []) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        translationService.chatText(key, args: args)
     }
 }

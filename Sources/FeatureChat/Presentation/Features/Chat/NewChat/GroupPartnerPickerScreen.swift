@@ -91,11 +91,7 @@ struct GroupPartnerPickerScreen: View {
     }
 
     private func t(_ key: String, args: [String] = []) -> String {
-        translationService?.resolve(
-            key: key,
-            module: ChatTranslationKeys.MODULE,
-            args: args
-        ).value ?? key
+        translationService.chatText(key, args: args)
     }
 }
 

@@ -1,5 +1,6 @@
 import SwiftUI
 import WaanguCoreKit
+import WaanguSharedUI
 
 // MARK: - StatusEditorTopBar.swift
 struct StatusEditorTopBar: View {
@@ -70,7 +71,7 @@ struct StatusEditorTopBar: View {
                         .animation(text.isEmpty ? .easeOut(duration: 0.2).delay(0.1) : .easeIn(duration: 0.1),
                                    value: text.isEmpty)
                     Text(t(ChatTranslationKeys.STORIES_DONE))
-                        .font(.system(size: 17, weight: .semibold))
+                        .font(.appHeadline)
                         .fixedSize()
                         .opacity(text.isEmpty ? 0 : 1)
                         .scaleEffect(text.isEmpty ? 0.7 : 1)
@@ -92,11 +93,11 @@ struct StatusEditorTopBar: View {
                 // "T" Button
                 Button(action: { onTextTapped() }) {
                     Circle()
-                        .fill(Color(red: 0.6, green: 0.3, blue: 0.3))
+                        .fill(ChatColors.primary)
                         .frame(width: 44, height: 44)
                         .overlay(
                             Text("T")
-                                .font(.system(size: 20, weight: .semibold))
+                                .font(.appTitle3)
                                 .foregroundColor(.white)
                         )
                 }
@@ -106,7 +107,7 @@ struct StatusEditorTopBar: View {
                 // Palette Button
                        Button(action: { onPaletteTapped() }) {
                            Circle()
-                               .fill(Color(red: 0.6, green: 0.3, blue: 0.3))
+                               .fill(ChatColors.primary)
                                .frame(width: 44, height: 44)
                                .overlay(
                                    Image(systemName: "paintpalette")
@@ -132,7 +133,7 @@ struct StatusEditorTopBar: View {
     }
 
     private func t(_ key: String, args: [String] = []) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        translationService.chatText(key, args: args)
     }
 }
 

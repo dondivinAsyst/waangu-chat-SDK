@@ -101,7 +101,7 @@ struct ForwardMessagePicker: View {
 
             TextField(t(ChatTranslationKeys.FORWARD_SEARCH_PLACEHOLDER), text: $viewModel.searchText)
                 .textFieldStyle(.plain)
-                .font(.system(size: 16))
+                .font(.appCallout)
 
             if !viewModel.searchText.isEmpty {
                 Button {
@@ -119,7 +119,7 @@ struct ForwardMessagePicker: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
         .background(
-            RoundedRectangle(cornerRadius: 12)
+            RoundedRectangle(cornerRadius: AppCornerRadius.md)
                 .fill(Color(.systemGray5))
         )
         .padding(.horizontal, 16)
@@ -323,18 +323,11 @@ struct ForwardMessagePicker: View {
     // MARK: - Translation
 
     private func t(_ key: String, args: [String] = []) -> String {
-        source.translationService?.resolve(
-            key: key,
-            module: ChatTranslationKeys.MODULE,
-            args: args
-        ).value ?? key
+        source.translationService.chatText(key, args: args)
     }
 
     private func common(_ key: String) -> String {
-        source.translationService?.resolve(
-            key: key,
-            module: ChatTranslationKeys.COMMON_MODULE
-        ).value ?? key.capitalized
+        source.translationService.commonText(key)
     }
 }
 
@@ -347,7 +340,7 @@ private struct ForwardMessageThumbnail: View {
 
     var body: some View {
         ZStack(alignment: .bottomTrailing) {
-            RoundedRectangle(cornerRadius: 8)
+            RoundedRectangle(cornerRadius: AppCornerRadius.sm)
                 .fill(Color(.systemGray4))
                 .frame(width: 52, height: 52)
                 .overlay {
@@ -356,7 +349,7 @@ private struct ForwardMessageThumbnail: View {
                             .resizable()
                             .aspectRatio(contentMode: .fill)
                             .frame(width: 52, height: 52)
-                            .clipShape(RoundedRectangle(cornerRadius: 8))
+                            .clipShape(RoundedRectangle(cornerRadius: AppCornerRadius.sm))
                     } else {
                         typeIcon
                             .font(.title2)
@@ -425,7 +418,7 @@ private struct ForwardTargetRow: View {
 
                     if !subtitle.isEmpty {
                         Text(subtitle)
-                            .font(.system(size: 13))
+                            .font(.appFootnote)
                             .foregroundColor(.secondary)
                             .lineLimit(1)
                             .truncationMode(.tail)

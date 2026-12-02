@@ -606,18 +606,11 @@ struct ContactProfileView: View {
     }
 
     private func t(_ key: String, args: [String] = []) -> String {
-        chatRoomVM.translationService?.resolve(
-            key: key,
-            module: ChatTranslationKeys.MODULE,
-            args: args
-        ).value ?? key
+        chatRoomVM.translationService.chatText(key, args: args)
     }
 
     private func common(_ key: String) -> String {
-        chatRoomVM.translationService?.resolve(
-            key: key,
-            module: ChatTranslationKeys.COMMON_MODULE
-        ).value ?? key.capitalized
+        chatRoomVM.translationService.commonText(key)
     }
 }
 

@@ -141,7 +141,54 @@ class CropViewModel: ObservableObject {
     func rotateQuarterTurn() {
         var updated = transform
         updated.quarterTurns = (updated.quarterTurns + 1) % 4
+        // The window follows the turned photo. Keeping the old one zoomed the photo
+        // in until it covered a window of the wrong shape.
+        updated.panOffset = .zero
+        updated.userZoomScale = 1.0
+        hasManualPinchZoom = false
         transform = updated
+        cropRect = defaultCropRect(within: imageBounds)
+    }
+
+    /// Where the photo sits on screen; the crop window may not leave it.
+    var imageBounds: CGRect {
+        guard containerSize.width > 0, containerSize.height > 0 else { return layoutRect }
+        return MediaCropRenderer.turnedBounds(
+            layoutRect: layoutRect,
+            quarterTurns: transform.quarterTurns,
+            containerSize: containerSize
+        )
+    }
+
+    /// Nothing was cropped, turned or straightened: the photo is the original.
+    var isOriginal: Bool {
+        transform.isIdentity
+            && rectsApproximatelyEqual(cropRect, defaultCropRect(within: layoutRect))
+            && lockedAspectRatio == nil
+    }
+
+    /// Maps points on the photo as the editor displayed it to the new crop's output.
+    func photoEdit(from renderedSize: CGSize, previous: MediaCropSession?) -> CGAffineTransform? {
+        guard renderedSize.width > 0, layoutRect.width > 0, containerSize.width > 0 else { return nil }
+
+        let toLayout: CGAffineTransform
+        if let previous, !previous.isEmpty {
+            let oldRect = MediaCropRenderer.denormalizedRect(
+                previous.normalizedCropRect, containerSize: containerSize)
+            let oldOutput = MediaCropRenderer.outputTransform(
+                layoutRect: layoutRect,
+                cropRect: oldRect,
+                transform: previous.makeTransform(containerSize: containerSize)
+            )
+            let scale = oldRect.width / renderedSize.width
+            toLayout = CGAffineTransform(scaleX: scale, y: scale).concatenating(oldOutput.inverted())
+        } else {
+            let scale = layoutRect.width / renderedSize.width
+            toLayout = CGAffineTransform(scaleX: scale, y: scale)
+                .concatenating(CGAffineTransform(translationX: layoutRect.minX, y: layoutRect.minY))
+        }
+        return toLayout.concatenating(MediaCropRenderer.outputTransform(
+            layoutRect: layoutRect, cropRect: cropRect, transform: transform))
     }
 
     func beginStraightening() {

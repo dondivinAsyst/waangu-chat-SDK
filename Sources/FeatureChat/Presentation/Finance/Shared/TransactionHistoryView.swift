@@ -91,7 +91,7 @@ struct TransactionHistoryView: View {
                     ProgressView().padding(.vertical, 16)
                 }
             }
-            .background(ChatColors.cardBackground, in: RoundedRectangle(cornerRadius: 16))
+            .background(ChatColors.cardBackground, in: RoundedRectangle(cornerRadius: AppCornerRadius.lg))
             .padding(.horizontal, 15)
             .padding(.vertical, 12)
         }
@@ -185,7 +185,7 @@ struct TransactionHistoryRow: View {
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(entry.label)
-                        .font(.system(size: 17))
+                        .font(.appBody)
                         .tracking(-0.43)
                         .foregroundStyle(ChatColors.primaryText)
                         .lineLimit(1)
@@ -200,7 +200,7 @@ struct TransactionHistoryRow: View {
                 Spacer(minLength: 8)
 
                 Text(amountText)
-                    .font(.system(size: 17, weight: .semibold))
+                    .font(.appHeadline)
                     // Un crédit se distingue par son signe **et** par sa
                     // couleur ; un débit reste neutre. Colorer les deux ferait
                     // du relevé une alternance sans hiérarchie.

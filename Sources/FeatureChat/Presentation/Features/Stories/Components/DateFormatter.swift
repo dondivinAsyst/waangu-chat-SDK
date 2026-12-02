@@ -1,4 +1,5 @@
 import Foundation
+import WaanguCoreKit
 
 func formatDate(_ date: Date) -> String {
     let calendar = Calendar.current
@@ -10,17 +11,5 @@ func formatDate(_ date: Date) -> String {
         return "Just now"
     }
 
-    let formatter = DateFormatter()
-    formatter.locale = Locale.current
-    formatter.timeStyle = .short
-    formatter.dateStyle = .none
-
-    if calendar.isDateInToday(date) {
-        return "Today, \(formatter.string(from: date))"
-    } else if calendar.isDateInYesterday(date) {
-        return "Yesterday, \(formatter.string(from: date))"
-    } else {
-        formatter.dateStyle = .medium
-        return "\(formatter.string(from: date))"
-    }
+    return ChatTimeFormatting.dayAndTime(date, calendar: calendar)
 }

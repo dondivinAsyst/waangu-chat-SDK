@@ -31,11 +31,11 @@ struct ChannelJoinPreviewSheet: View {
                     EmptyView()
                 }
             }
-            .navigationTitle("Channel Invite")
+            .navigationTitle(viewModel.t(ChatTranslationKeys.CHANNELS_JOIN_TITLE))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Close") {
+                    Button(viewModel.t(ChatTranslationKeys.GROUP_INFO_CLOSE)) {
                         dismiss()
                     }
                 }
@@ -52,7 +52,7 @@ struct ChannelJoinPreviewSheet: View {
         VStack(spacing: 20) {
             ProgressView()
                 .scaleEffect(1.5)
-            Text("Loading channel...")
+            Text(viewModel.t(ChatTranslationKeys.CHANNELS_JOIN_LOADING))
                 .font(.subheadline)
                 .foregroundColor(.secondary)
         }
@@ -104,7 +104,7 @@ struct ChannelJoinPreviewSheet: View {
                     HStack(spacing: 4) {
                         Image(systemName: "person.2.fill")
                             .font(.caption)
-                        Text("\(formattedCount(channel.subscriberCount)) subscribers")
+                        Text(viewModel.t(ChatTranslationKeys.CHANNELS_JOIN_SUBSCRIBER_COUNT, args: [formattedCount(channel.subscriberCount)]))
                             .font(.subheadline)
                     }
                     .foregroundColor(.secondary)
@@ -120,7 +120,7 @@ struct ChannelJoinPreviewSheet: View {
                         .padding(.horizontal, 24)
                         .padding(.vertical, 8)
                         .background(Color(.systemBackground))
-                        .cornerRadius(12)
+                        .cornerRadius(AppCornerRadius.md)
                         .padding(.horizontal)
                 }
                 
@@ -148,21 +148,21 @@ struct ChannelJoinPreviewSheet: View {
             VStack(alignment: .leading, spacing: 12) {
                 infoRow(
                     icon: "bell.fill",
-                    title: "Get Notified",
-                    description: "Receive updates when new posts are published"
+                    title: viewModel.t(ChatTranslationKeys.CHANNELS_JOIN_BENEFIT_NOTIFY),
+                    description: viewModel.t(ChatTranslationKeys.CHANNELS_JOIN_BENEFIT_NOTIFY_DESC)
                 )
                 
                 infoRow(
                     icon: "eye.fill",
-                    title: "View Content",
-                    description: "Access all channel posts and media"
+                    title: viewModel.t(ChatTranslationKeys.CHANNELS_JOIN_BENEFIT_CONTENT),
+                    description: viewModel.t(ChatTranslationKeys.CHANNELS_JOIN_BENEFIT_CONTENT_DESC)
                 )
                 
                 // hasAdmins property removed - Channel doesn't have this property yet
             }
             .padding()
             .background(Color(.systemBackground))
-            .cornerRadius(12)
+            .cornerRadius(AppCornerRadius.md)
             .padding(.horizontal)
             
             // Join Button
@@ -181,7 +181,7 @@ struct ChannelJoinPreviewSheet: View {
                 .padding()
                 .background(viewModel.canJoin ? ChatColors.primary : Color.gray)
                 .foregroundColor(.white)
-                .cornerRadius(12)
+                .cornerRadius(AppCornerRadius.md)
             }
             .disabled(!viewModel.canJoin)
             .padding(.horizontal)
@@ -196,13 +196,13 @@ struct ChannelJoinPreviewSheet: View {
                 .font(.system(size: 60))
                 .foregroundColor(ChatColors.primary)
             
-            Text(viewModel.wasAlreadySubscribed ? "You're Already a Member" : "Welcome to the Channel!")
+            Text(viewModel.wasAlreadySubscribed ? viewModel.t(ChatTranslationKeys.CHANNELS_JOIN_ALREADY_TITLE) : viewModel.t(ChatTranslationKeys.CHANNELS_JOIN_SUCCESS_TITLE))
                 .font(.title2)
                 .fontWeight(.bold)
             
             Text(viewModel.wasAlreadySubscribed
-                 ? "You were already subscribed to this channel."
-                 : "You'll now receive updates and can view all content.")
+                 ? viewModel.t(ChatTranslationKeys.CHANNELS_JOIN_ALREADY_MESSAGE)
+                 : viewModel.t(ChatTranslationKeys.CHANNELS_JOIN_SUCCESS_MESSAGE))
                 .font(.body)
                 .foregroundColor(.secondary)
                 .multilineTextAlignment(.center)
@@ -211,13 +211,13 @@ struct ChannelJoinPreviewSheet: View {
             Button {
                 dismiss()
             } label: {
-                Text("Done")
+                Text(viewModel.common("done"))
                     .fontWeight(.semibold)
                     .frame(maxWidth: .infinity)
                     .padding()
                     .background(ChatColors.primary)
                     .foregroundColor(.white)
-                    .cornerRadius(12)
+                    .cornerRadius(AppCornerRadius.md)
             }
             .padding(.horizontal)
         }
@@ -249,14 +249,14 @@ struct ChannelJoinPreviewSheet: View {
             } label: {
                 HStack {
                     Image(systemName: "arrow.clockwise")
-                    Text("Try Again")
+                    Text(viewModel.t(ChatTranslationKeys.CHANNELS_JOIN_RETRY))
                 }
                 .fontWeight(.semibold)
                 .frame(maxWidth: .infinity)
                 .padding()
                 .background(ChatColors.primary)
                 .foregroundColor(.white)
-                .cornerRadius(12)
+                .cornerRadius(AppCornerRadius.md)
             }
             .padding(.horizontal)
         }
@@ -276,7 +276,7 @@ struct ChannelJoinPreviewSheet: View {
         .padding()
         .frame(maxWidth: .infinity)
         .background(Color.orange.opacity(0.1))
-        .cornerRadius(12)
+        .cornerRadius(AppCornerRadius.md)
         .padding(.horizontal)
     }
     

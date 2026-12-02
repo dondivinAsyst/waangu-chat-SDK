@@ -305,10 +305,6 @@ extension FinanceGovernanceMapper {
 
 enum FinanceCoreDates {
     static func parse(_ value: String?) -> Date? {
-        guard let value else { return nil }
-        let precise = ISO8601DateFormatter()
-        precise.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        if let date = precise.date(from: value) { return date }
-        return ISO8601DateFormatter().date(from: value)
+        LenientISO8601.date(from: value)
     }
 }

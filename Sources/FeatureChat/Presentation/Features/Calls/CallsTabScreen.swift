@@ -148,11 +148,11 @@ extension CallsTabScreen {
     }
 
     private func t(_ key: String, args: [String] = []) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        translationService.chatText(key, args: args)
     }
 
     private func common(_ key: String) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.COMMON_MODULE).value ?? key.capitalized
+        translationService.commonText(key)
     }
 }
 
@@ -185,7 +185,7 @@ private struct CreateCallLinkSection: View {
     }
 
     private func t(_ key: String, args: [String] = []) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        translationService.chatText(key, args: args)
     }
 }
 
@@ -218,7 +218,7 @@ struct GroupedCallRowView: View {
                         .foregroundStyle(group.callDirectionColor)
                     
                     Text(group.callTypeLabel)
-                        .font(.system(size: 13))
+                        .font(.appFootnote)
                         .foregroundStyle(.secondary)
                 }
             }

@@ -190,6 +190,46 @@ enum MediaCropRenderer {
         return required
     }
 
+    /// Maps a point of the uncropped photo, as laid out in `layoutRect`, to the crop's
+    /// output (points, sized `cropRect.size`). The same steps as `render`.
+    static func outputTransform(
+        layoutRect: CGRect,
+        cropRect: CGRect,
+        transform: MediaCropTransform
+    ) -> CGAffineTransform {
+        let zoom = transform.effectiveZoomScale(
+            fitSize: layoutRect.size,
+            cropRect: cropRect,
+            layoutRect: layoutRect,
+            panOffset: transform.panOffset,
+            angleDegrees: transform.totalAngleDegrees
+        )
+        return CGAffineTransform(translationX: -layoutRect.midX, y: -layoutRect.midY)
+            .concatenating(CGAffineTransform(scaleX: zoom, y: zoom))
+            .concatenating(CGAffineTransform(rotationAngle: transform.totalAngleDegrees * .pi / 180))
+            .concatenating(CGAffineTransform(
+                translationX: layoutRect.midX + transform.panOffset.width - cropRect.minX,
+                y: layoutRect.midY + transform.panOffset.height - cropRect.minY
+            ))
+    }
+
+    /// The photo's bounds on screen after `quarterTurns`, fitted in the container.
+    static func turnedBounds(layoutRect: CGRect, quarterTurns: Int, containerSize: CGSize) -> CGRect {
+        let sideways = quarterTurns % 2 != 0
+        let box = sideways
+            ? CGSize(width: layoutRect.height, height: layoutRect.width)
+            : layoutRect.size
+        guard box.width > 0, box.height > 0 else { return layoutRect }
+        let scale = min(containerSize.width / box.width, containerSize.height / box.height)
+        let size = CGSize(width: box.width * scale, height: box.height * scale)
+        return CGRect(
+            x: (containerSize.width - size.width) / 2,
+            y: (containerSize.height - size.height) / 2,
+            width: size.width,
+            height: size.height
+        )
+    }
+
     static func render(
         source: UIImage,
         cropRect: CGRect,

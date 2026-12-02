@@ -26,6 +26,14 @@ struct ChatComposerBar: View {
     /// Passed by the list, which observes the room: the bar itself does not.
     var isEditingMessage: Bool = false
     @Binding var contentHeight: CGFloat
+    @Environment(\.chatEnabledModules) private var enabledModules
+
+    /// The payments button only where payments can happen: the host turned `.payments` on, and
+    /// this is not a team conversation, where only text is allowed. `nil` hides the button.
+    private var openPayments: (() -> Void)? {
+        guard enabledModules.contains(.payments), !viewModel.isTeamConversation else { return nil }
+        return { viewModel.openFinanceHome() }
+    }
 
     var body: some View {
         TextInputToolbarAreaViewWrapper(
@@ -43,7 +51,7 @@ struct ChatComposerBar: View {
             onOpenVideoNote: {
                 viewModel.onUserOpenVideoNote()
             },
-            onOpenPayments: { viewModel.openFinanceHome() },
+            onOpenPayments: openPayments,
             onSendMessage: { text in
                 viewModel.sendTextMessage(text)
                 viewModel.dismissLinkPreview()

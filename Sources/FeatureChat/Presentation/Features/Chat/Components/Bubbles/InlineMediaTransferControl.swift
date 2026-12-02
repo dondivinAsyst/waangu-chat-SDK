@@ -412,7 +412,7 @@ struct InlineMediaTransferControl<ReadyContent: View>: View {
     }
 
     private func name(_ key: String, fallback: String) -> String {
-        translator?.resolve(key: key, module: ChatTranslationKeys.MODULE).value ?? fallback
+        translator.chatText(key, fallback: fallback)
     }
 
     var body: some View {

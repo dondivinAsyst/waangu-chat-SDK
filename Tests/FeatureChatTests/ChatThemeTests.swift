@@ -30,8 +30,9 @@ final class ChatThemeTests: XCTestCase {
         XCTAssertEqual(ChatBubbleStyle.background(for: .received), Color("bubbleReceived", bundle: .module))
         XCTAssertEqual(ChatBubbleStyle.foreground(for: .light), Color(.label))
         XCTAssertEqual(ChatBubbleStyle.foreground(for: .dark), .white)
-        XCTAssertEqual(ChatBubbleStyle.accent(for: .light), Color(hex: "#0274FD"))
-        XCTAssertEqual(ChatBubbleStyle.accent(for: .dark), Color(hex: "#005BF3"))
+        // The accent follows the brand primary in both schemes (no second blue).
+        XCTAssertEqual(ChatBubbleStyle.accent(for: .light), AppColors.primary)
+        XCTAssertEqual(ChatBubbleStyle.accent(for: .dark), AppColors.primary)
     }
 
     func test_everyToken_replacesItsColour() {

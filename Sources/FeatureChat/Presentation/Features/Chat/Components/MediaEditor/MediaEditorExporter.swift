@@ -44,6 +44,7 @@ enum MediaEditorExporter {
                 mediaInfo: mediaInfo,
                 mediaItem: mediaItem,
                 containerSize: containerSize,
+                fontSize: fontSize,
                 useHD: useHD
             )
         case .none:
@@ -102,6 +103,7 @@ enum MediaEditorExporter {
             let background = exportView.asUIImage(size: renderSize)
             finalImage = compositeLines(
                 lines: mediaInfo.lines,
+                stickers: mediaInfo.stickers,
                 onto: background,
                 size: renderSize
             )
@@ -120,6 +122,7 @@ enum MediaEditorExporter {
         mediaInfo: MediaInfo,
         mediaItem: MediaItem,
         containerSize: CGSize,
+        fontSize: CGFloat,
         useHD: Bool
     ) async -> EditedMediaResult {
         let asset = await resolveVideoAsset(preview: preview, mediaItem: mediaItem)
@@ -141,7 +144,9 @@ enum MediaEditorExporter {
                 outputURL: compressedURL
             )
 
-            let hasOverlays = !mediaInfo.lines.isEmpty || !mediaInfo.overLayText.isEmpty
+            let hasOverlays = !mediaInfo.lines.isEmpty
+                || !mediaInfo.overLayText.isEmpty
+                || !mediaInfo.stickers.isEmpty
             guard hasOverlays else {
                 return .exportedVideo(encodedURL)
             }
@@ -149,7 +154,8 @@ enum MediaEditorExporter {
             return await composeOverlays(
                 videoURL: encodedURL,
                 mediaInfo: mediaInfo,
-                containerSize: containerSize
+                containerSize: containerSize,
+                fontSize: fontSize
             )
         } catch {
             debugLog("Video export failed: \(error.localizedDescription)")
@@ -252,12 +258,27 @@ enum MediaEditorExporter {
         )
     }
 
+    /// The video's size as displayed, its rotation applied; `.zero` when unknown.
+    static func videoDisplaySize(preview: PreviewMediaItem, mediaItem: MediaItem) async -> CGSize {
+        if let photo = mediaItem.PHMedia?.asset ?? mediaItem.video?.pHAsset {
+            return CGSize(width: photo.pixelWidth, height: photo.pixelHeight)
+        }
+        guard let asset = await resolveVideoAsset(preview: preview, mediaItem: mediaItem),
+              let track = try? await asset.loadTracks(withMediaType: .video).first,
+              let (natural, transform) = try? await track.load(.naturalSize, .preferredTransform)
+        else { return .zero }
+        let size = natural.applying(transform)
+        return CGSize(width: abs(size.width), height: abs(size.height))
+    }
+
     private static func composeOverlays(
         videoURL: URL,
         mediaInfo: MediaInfo,
-        containerSize: CGSize
+        containerSize: CGSize,
+        fontSize: CGFloat
     ) async -> EditedMediaResult {
-        await withCheckedContinuation { continuation in
+        let canvas = mediaInfo.overlaySize(in: containerSize)
+        return await withCheckedContinuation { continuation in
             let outputURL = FileManager.default.temporaryDirectory
                 .appendingPathComponent(UUID().uuidString)
                 .appendingPathExtension("mp4")
@@ -274,26 +295,43 @@ enum MediaEditorExporter {
             if !mediaInfo.overLayText.isEmpty {
                 let fonts = ConstantFont.shared.AllFonts
                 let family = fonts[mediaInfo.selectedFontIndex].family
-                let font = UIFont(name: family, size: fontSizeForExport(mediaInfo)) ?? .systemFont(ofSize: 32)
-                let center = CGPoint(
-                    x: containerSize.width / 2 + mediaInfo.textOffset.width,
-                    y: containerSize.height / 2 + mediaInfo.textOffset.height
+                let font = UIFont(name: family, size: fontSize) ?? .systemFont(ofSize: fontSize)
+                let center = mediaInfo.textCenter(in: canvas)
+                // The same box as on screen (`TextOverlayView`).
+                let background = normalizeBackgroundForEdges(
+                    adjustedBackground(forTextColor: mediaInfo.selectedTextColor),
+                    forTextColor: mediaInfo.selectedTextColor
                 )
                 textOverlays.append(TextOverlay(
                     text: mediaInfo.overLayText,
                     position: center,
                     font: font,
-                    color: UIColor(mediaInfo.selectedTextColor),
-                    backgroundColor: nil,
+                    color: UIColor(readableTextColor(forBackground: background)),
+                    backgroundColor: UIColor(background),
                     scale: mediaInfo.textScale
                 ))
+            }
+
+            textOverlays += mediaInfo.stickers.map {
+                TextOverlay(
+                    text: $0.emoji,
+                    position: CGPoint(
+                        x: $0.center.x * canvas.width,
+                        y: $0.center.y * canvas.height
+                    ),
+                    font: .systemFont(ofSize: $0.sizeRatio * canvas.width),
+                    color: .white,
+                    backgroundColor: nil,
+                    scale: 1,
+                    rotationDegrees: $0.rotationDegrees
+                )
             }
 
             composeVideoWithOverlays(
                 videoURL: videoURL,
                 drawings: drawings,
                 textOverlays: textOverlays,
-                screenSize: containerSize,
+                screenSize: canvas,
                 outputURL: outputURL
             ) { result in
                 switch result {
@@ -304,10 +342,6 @@ enum MediaEditorExporter {
                 }
             }
         }
-    }
-
-    private static func fontSizeForExport(_ info: MediaInfo) -> CGFloat {
-        32 * info.textScale
     }
 
     private static func fallbackResult(for preview: PreviewMediaItem, useHD: Bool) -> EditedMediaResult {
@@ -331,11 +365,11 @@ enum MediaEditorExporter {
 
     // MARK: - Line compositing
 
-    static func compositeLines(lines: [Line], onto background: UIImage, size: CGSize) -> UIImage {
+    static func compositeLines(lines: [Line], stickers: [EditorSticker] = [], onto background: UIImage, size: CGSize) -> UIImage {
         guard size.width > 0, size.height > 0 else { return background }
 
         let renderer = UIGraphicsImageRenderer(size: size)
-        return renderer.image { _ in
+        return renderer.image { context in
             background.draw(in: CGRect(origin: .zero, size: size))
             for line in lines {
                 let path = UIBezierPath()
@@ -347,6 +381,9 @@ enum MediaEditorExporter {
                 path.lineCapStyle = .round
                 path.lineJoinStyle = .round
                 path.stroke()
+            }
+            for sticker in stickers {
+                sticker.draw(in: size, context: context.cgContext)
             }
         }
     }

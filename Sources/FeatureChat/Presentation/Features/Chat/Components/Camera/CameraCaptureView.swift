@@ -4,13 +4,9 @@
 //
 
 import SwiftUI
+import WaanguCoreKit
 
 struct CameraCaptureView: View {
-
-    enum CaptureMode: String, CaseIterable {
-        case video = "VIDEO"
-        case photo = "PHOTO"
-    }
 
     @ObservedObject var mediaViewModel: PHMediaManagerViewModel
     @ObservedObject var sessionController: ChatCameraSessionController
@@ -18,6 +14,7 @@ struct CameraCaptureView: View {
     var onMediaSelected: (GalleryMedia) -> Void
     var onCaptured: (CapturedCameraMedia) -> Void
     var onDismiss: () -> Void
+    var translationService: (any TranslationServiceProtocol)? = nil
 
     @State private var selectedMode: CaptureMode = .photo
     @State private var isRecordingVideo = false
@@ -189,13 +186,14 @@ struct CameraCaptureView: View {
 
     private var modeSelector: some View {
         HStack(spacing: 28) {
-            ForEach(CaptureMode.allCases, id: \.self) { mode in
+            // Video first, as this camera has always shown it (allCases is photo-first).
+            ForEach([CaptureMode.video, .photo], id: \.self) { mode in
                 Button {
                     withAnimation(.easeOut(duration: 0.15)) {
                         selectedMode = mode
                     }
                 } label: {
-                    Text(mode.rawValue)
+                    Text(mode.title(using: translationService))
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(selectedMode == mode ? .yellow : .white.opacity(0.7))
                 }

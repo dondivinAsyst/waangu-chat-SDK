@@ -20,7 +20,7 @@ struct CommunityRow: View {
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(community.name)
-                    .font(.system(size: 17, weight: .semibold))
+                    .font(.appHeadline)
                     .lineLimit(1)
 
                 HStack(spacing: 6) {
@@ -47,6 +47,6 @@ struct CommunityRow: View {
     }
 
     private func t(_ key: String, args: [String] = []) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        translationService.chatText(key, args: args)
     }
 }

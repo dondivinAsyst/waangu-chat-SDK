@@ -38,14 +38,14 @@ struct ReplyPreviewView: View {
                 // Message preview — clamp to bubble width (WhatsApp-style)
                 if (repliedMessage?.typeMessage == .IMAGE || repliedMessage?.typeMessage.isVideo == true), mediaCount > 1 {
                     Text(t(ChatTranslationKeys.REPLY_MEDIA_COUNT, args: ["\(mediaCount)"]))
-                        .font(.system(size: 13))
+                        .font(.appFootnote)
                         .foregroundColor(.gray)
                         .lineLimit(2)
                         .truncationMode(.tail)
                         .multilineTextAlignment(.leading)
                 } else {
                     Text(replyPreviewText)
-                        .font(.system(size: 13))
+                        .font(.appFootnote)
                         .foregroundColor(.gray)
                         .lineLimit(2)
                         .truncationMode(.tail)
@@ -58,7 +58,7 @@ struct ReplyPreviewView: View {
             if mediaCount <= 1, showsReplyThumbnail {
                 replyThumbnail
                     .frame(width: 40, height: 40)
-                    .cornerRadius(4)
+                    .cornerRadius(AppCornerRadius.xs)
             }
         }
         // The colored bar is an overlay, not a sibling: a bare Shape is flexible on
@@ -104,7 +104,7 @@ struct ReplyPreviewView: View {
         guard let message = message else { return nil }
         let showsThumbnail = (message.typeMessage == .IMAGE
             || message.typeMessage.isVideo
-            || (message.typeMessage == .STATUS && Self.hasStatusMediaAttachment(message)))
+            || (message.typeMessage == .STATUS && ReplySnippet.hasStatusMediaAttachment(message)))
         guard showsThumbnail else { return nil }
 
         let cacheKey = message.codeMessage
@@ -151,18 +151,12 @@ struct ReplyPreviewView: View {
         return image
     }
 
-    private static func hasStatusMediaAttachment(_ message: MessageDataItem) -> Bool {
-        guard message.typeMessage == .STATUS else { return false }
-        return [message.message.thumbnail, message.message.image, message.message.video]
-            .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
-            .contains { !$0.isEmpty }
-    }
 }
 
 extension ReplyPreviewView {
     private var isTextStatusReply: Bool {
         guard let repliedMessage else { return false }
-        return repliedMessage.typeMessage == .STATUS && !Self.hasStatusMediaAttachment(repliedMessage)
+        return repliedMessage.typeMessage == .STATUS && !ReplySnippet.hasStatusMediaAttachment(repliedMessage)
     }
 
     private var showsReplyThumbnail: Bool {
@@ -170,7 +164,7 @@ extension ReplyPreviewView {
         case .IMAGE, .VIDEO, .VIDEO_NOTE:
             return true
         case .STATUS:
-            return repliedMessage.map { Self.hasStatusMediaAttachment($0) } ?? false
+            return repliedMessage.map { ReplySnippet.hasStatusMediaAttachment($0) } ?? false
         default:
             return false
         }
@@ -192,37 +186,8 @@ extension ReplyPreviewView {
     }
 
     private var replyPreviewText: String {
-        if repliedMessage?.isDeleted == true {
-            return t(ChatTranslationKeys.MESSAGE_DELETED)
-        }
-        if repliedMessage?.isViewOnce == true {
-            return t(ChatTranslationKeys.CHAT_VIEW_ONCE_MESSAGE)
-        }
-        switch repliedMessage?.typeMessage {
-        case .TEXT:
-            return repliedMessage?.message.text ?? ""
-        case .IMAGE:
-            return t(ChatTranslationKeys.REPLY_PHOTO)
-        case .VIDEO, .VIDEO_NOTE:
-            return t(ChatTranslationKeys.REPLY_VIDEO)
-        case .STATUS:
-            if isTextStatusReply {
-                return repliedMessage?.message.text.trimmingCharacters(in: .whitespacesAndNewlines) ?? t(ChatTranslationKeys.REPLY_STATUS)
-            }
-            return t(ChatTranslationKeys.REPLY_STATUS)
-        case .AUDIO, .VOICE:
-            return t(ChatTranslationKeys.REPLY_AUDIO)
-        case .DOCUMENT:
-            return t(ChatTranslationKeys.REPLY_DOCUMENT)
-        case .CONTACT:
-            return t(ChatTranslationKeys.REPLY_CONTACT)
-        case .LOCATION:
-            return t(ChatTranslationKeys.REPLY_LOCATION)
-        case .POLL:
-            return t(ChatTranslationKeys.REPLY_POLL)
-        default:
-            return t(ChatTranslationKeys.REPLY_FALLBACK_MESSAGE)
-        }
+        guard let repliedMessage else { return t(ChatTranslationKeys.REPLY_FALLBACK_MESSAGE) }
+        return ReplySnippet.text(for: repliedMessage, translate: { t($0) })
     }
 
     @ViewBuilder
@@ -258,10 +223,10 @@ extension ReplyPreviewView {
 
 extension ReplyPreviewView {
     private func t(_ key: String, args: [String] = []) -> String {
-        chatVM.translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        chatVM.translationService.chatText(key, args: args)
     }
 
     private func common(_ key: String) -> String {
-        chatVM.translationService?.resolve(key: key, module: ChatTranslationKeys.COMMON_MODULE).value ?? key.capitalized
+        chatVM.translationService.commonText(key)
     }
 }

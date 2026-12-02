@@ -16,7 +16,7 @@ struct SecureScreen<Content: View>: View {
 
             if UIScreen.main.isCaptured {
                 Color.black
-                Text(translationService?.resolve(key: ChatTranslationKeys.SECURE_SCREEN_RECORDING_BLOCKED, module: ChatTranslationKeys.MODULE).value ?? "Screen recording blocked")
+                Text(translationService.chatText(ChatTranslationKeys.SECURE_SCREEN_RECORDING_BLOCKED, fallback: "Screen recording blocked"))
                     .foregroundColor(.white)
             }
         }

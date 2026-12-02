@@ -14,7 +14,7 @@ struct LockAudioView : View {
     var body: some View {
         VStack{
             HStack{
-                Text(timeString(from: seconds)).font(.system(size: 25)).onReceive(timer){ _ in
+                Text(TimeInterval(seconds).formatElapsedTime).font(.system(size: 25)).onReceive(timer){ _ in
                     if isRecording {
                         seconds += 1
                     }

@@ -10,6 +10,7 @@
 import AVFoundation
 import UIKit
 import CoreImage
+import WaanguSharedUI
 
 // MARK: - Models
 
@@ -26,6 +27,7 @@ public struct TextOverlay {
     let color: UIColor
     let backgroundColor: UIColor?
     let scale: CGFloat
+    var rotationDegrees: Double = 0
 }
 
 // MARK: - Main Composer
@@ -320,12 +322,13 @@ public func composeVideoWithOverlays(
 
                 ctx.saveGState()
                 ctx.translateBy(x: center.x, y: center.y)
+                ctx.rotate(by: CGFloat(t.rotationDegrees) * .pi / 180)
                 ctx.scaleBy(x: t.scale, y: t.scale)
                 ctx.translateBy(x: -center.x, y: -center.y)
 
                 if let bg = t.backgroundColor {
                     ctx.setFillColor(bg.cgColor)
-                    let path = UIBezierPath(roundedRect: bgRect, cornerRadius: 8 * max(scaleX, scaleY))
+                    let path = UIBezierPath(roundedRect: bgRect, cornerRadius: AppCornerRadius.sm * max(scaleX, scaleY))
                     ctx.addPath(path.cgPath)
                     ctx.fillPath()
                 }

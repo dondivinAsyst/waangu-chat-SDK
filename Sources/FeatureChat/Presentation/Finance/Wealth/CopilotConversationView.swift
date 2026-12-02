@@ -128,7 +128,7 @@ struct CopilotConversationView: View {
                         TypingDots()
                             .padding(.horizontal, 14)
                             .padding(.vertical, 12)
-                            .background(ChatColors.cardBackground, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                            .background(ChatColors.cardBackground, in: RoundedRectangle(cornerRadius: AppCornerRadius.lg, style: .continuous))
                             .accessibilityElement()
                             .accessibilityLabel(FinanceStrings.copilotWorking)
                             .id("working")
@@ -302,7 +302,7 @@ struct CopilotConversationView: View {
             if !resolved {
                 VStack(spacing: 6) {
                     Text(FinanceStrings.flowBubbleFailed)
-                        .font(.system(size: 13))
+                        .font(.appFootnote)
                         .foregroundStyle(ChatColors.secondaryText)
                         .multilineTextAlignment(.center)
                     Button(FinanceStrings.flowShareInChat) { Task { await model.retryAnnouncement(id) } }
@@ -315,7 +315,7 @@ struct CopilotConversationView: View {
             }
         case .notice(_, let text):
             Text(text)
-                .font(.system(size: 13))
+                .font(.appFootnote)
                 .foregroundStyle(ChatColors.secondaryText)
                 .frame(maxWidth: .infinity)
                 .multilineTextAlignment(.center)
@@ -352,11 +352,11 @@ struct CopilotConversationView: View {
                 .textSelection(.enabled)
             if let expiresAt {
                 Text(FinanceStrings.cashOutCodeExpires(expiresAt.formatted(date: .abbreviated, time: .shortened)))
-                    .font(.system(size: 12))
+                    .font(.appCaption1)
                     .foregroundStyle(ChatColors.secondaryText)
             }
             Text(FinanceStrings.copilotPaymentLinkNote)
-                .font(.system(size: 12))
+                .font(.appCaption1)
                 .foregroundStyle(ChatColors.secondaryText)
             if let shared = URL(string: url) {
                 ShareLink(item: shared) {
@@ -368,7 +368,7 @@ struct CopilotConversationView: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(ChatColors.cardBackground, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(ChatColors.cardBackground, in: RoundedRectangle(cornerRadius: AppCornerRadius.lg, style: .continuous))
     }
 
     private func recipientCard(_ card: CopilotConversationViewModel.RecipientCard) -> some View {
@@ -383,14 +383,14 @@ struct CopilotConversationView: View {
                     .foregroundStyle(ChatColors.primaryText)
                 if card.verified {
                     Label(FinanceStrings.copilotRecipientVerified, systemImage: "checkmark.seal.fill")
-                        .font(.system(size: 13))
+                        .font(.appFootnote)
                         .foregroundStyle(ChatColors.primary)
                 }
             }
             Spacer(minLength: 0)
         }
         .padding(12)
-        .background(ChatColors.cardBackground, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(ChatColors.cardBackground, in: RoundedRectangle(cornerRadius: AppCornerRadius.lg, style: .continuous))
         .accessibilityElement(children: .combine)
     }
 
@@ -446,7 +446,7 @@ struct CopilotConversationView: View {
                 }
             }
             .padding(14)
-            .background(ChatColors.cardBackground, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .background(ChatColors.cardBackground, in: RoundedRectangle(cornerRadius: AppCornerRadius.lg, style: .continuous))
             .opacity(card.state == .closed ? 0.55 : 1)
         }
     }
@@ -467,7 +467,7 @@ struct CopilotConversationView: View {
             }
         }
         .padding(14)
-        .background(ChatColors.cardBackground, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(ChatColors.cardBackground, in: RoundedRectangle(cornerRadius: AppCornerRadius.lg, style: .continuous))
     }
 
     /// Une demande à envoyer : aucun débit, donc pas de Face ID.
@@ -481,7 +481,7 @@ struct CopilotConversationView: View {
                 quoteRow(FinanceStrings.amount, AmountEntry.format(card.amount, card.currency), prominent: true)
             }
             Text(FinanceStrings.requestNoDebitNotice)
-                .font(.system(size: 13))
+                .font(.appFootnote)
                 .foregroundStyle(ChatColors.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
             switch card.state {
@@ -508,7 +508,7 @@ struct CopilotConversationView: View {
             }
         }
         .padding(14)
-        .background(ChatColors.cardBackground, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(ChatColors.cardBackground, in: RoundedRectangle(cornerRadius: AppCornerRadius.lg, style: .continuous))
         .opacity(card.state == .closed ? 0.55 : 1)
     }
 
@@ -541,7 +541,7 @@ struct CopilotConversationView: View {
                 }
             }
             Text(FinanceStrings.copilotProposalDetail)
-                .font(.system(size: 13))
+                .font(.appFootnote)
                 .foregroundStyle(ChatColors.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
             CustomButton(title: FinanceStrings.copilotOpenReview) {
@@ -549,7 +549,7 @@ struct CopilotConversationView: View {
             }
         }
         .padding(14)
-        .background(ChatColors.cardBackground, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(ChatColors.cardBackground, in: RoundedRectangle(cornerRadius: AppCornerRadius.lg, style: .continuous))
     }
 
     // MARK: - Saisie
@@ -572,7 +572,7 @@ struct CopilotConversationView: View {
                                 .foregroundStyle(ChatColors.primary)
                             if let detail = choice.detail {
                                 Text(detail)
-                                    .font(.system(size: 12))
+                                    .font(.appCaption1)
                                     .foregroundStyle(ChatColors.secondaryText)
                             }
                         }
@@ -617,7 +617,7 @@ struct CopilotConversationView: View {
                 }
                 .accessibilityLabel(FinanceStrings.copilotSlashTitle)
                 TextField(placeholder, text: $input, axis: .vertical)
-                    .font(.system(size: 15))
+                    .font(.appSubheadline)
                     .lineLimit(1...4)
                     .keyboardType(model.step == .amount ? .decimalPad
                                   : (model.step == .text && model.textIsNumeric ? .numberPad : .default))
@@ -628,7 +628,7 @@ struct CopilotConversationView: View {
             .padding(.leading, 10)
             .padding(.trailing, 14)
             .padding(.vertical, 10)
-            .background(ChatColors.cardBackground, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .background(ChatColors.cardBackground, in: RoundedRectangle(cornerRadius: AppCornerRadius.xl, style: .continuous))
             // Une demande tapée, pas une commande : le menu se referme.
             .onChange(of: input) { text in
                 if commandsOpen && !text.isEmpty && !text.hasPrefix("/") { commandsOpen = false }
@@ -745,7 +745,7 @@ struct CopilotConversationView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(ChatColors.cardBackground, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(ChatColors.cardBackground, in: RoundedRectangle(cornerRadius: AppCornerRadius.lg, style: .continuous))
         .shadow(color: .black.opacity(0.12), radius: 12, y: 4)
         .padding(.horizontal, 12)
         .padding(.bottom, 6)
@@ -771,7 +771,7 @@ struct CopilotConversationView: View {
                 // Fermée par le Hub : son motif, tel que le serveur l'a rédigé.
                 if let reason = command.unavailableReason {
                     Text(reason)
-                        .font(.system(size: 11))
+                        .font(.appCaption2)
                         .foregroundStyle(ChatColors.secondaryText)
                         .lineLimit(1)
                 }
@@ -824,12 +824,12 @@ private struct CopilotBubble: ViewModifier {
         if chatRoom {
             content
                 .background(ChatBubbleStyle.background(for: direction))
-                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: AppCornerRadius.lg, style: .continuous))
                 .applyStrokeOnBubbleView()
                 .applyTailView(direction)
         } else {
             content.background(direction == .sent ? ChatColors.primary : ChatColors.cardBackground,
-                               in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                               in: RoundedRectangle(cornerRadius: AppCornerRadius.lg, style: .continuous))
         }
     }
 }
@@ -927,7 +927,7 @@ struct CopilotDisputeCard: View {
                     .textSelection(.enabled)
             }
             if let failure {
-                Text(failure).font(.system(size: 13)).foregroundStyle(ChatColors.secondaryText)
+                Text(failure).font(.appFootnote).foregroundStyle(ChatColors.secondaryText)
             }
             Button { Task { await refresh() } } label: {
                 Label(FinanceStrings.flowCheckStatus, systemImage: "arrow.clockwise")
@@ -938,7 +938,7 @@ struct CopilotDisputeCard: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(ChatColors.cardBackground, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(ChatColors.cardBackground, in: RoundedRectangle(cornerRadius: AppCornerRadius.lg, style: .continuous))
         .task { await refresh() }
         // Le litige s'ouvre ou se ferme côté serveur : la carte se relit (Q11).
         .onReceive(NotificationCenter.default.publisher(for: .financialDisputeChanged)) { _ in
@@ -1087,7 +1087,7 @@ struct CopilotQRScanCard: View {
                     QRScanReticle(side: 220, verticalOffset: 0)
                 }
                 .frame(height: 280)
-                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: AppCornerRadius.lg, style: .continuous))
                 .accessibilityLabel(FinanceStrings.qrAimHint)
             case false?:
                 VStack(spacing: 10) {
@@ -1105,7 +1105,7 @@ struct CopilotQRScanCard: View {
                 }
                 .padding(14)
                 .frame(maxWidth: .infinity)
-                .background(ChatColors.cardBackground, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .background(ChatColors.cardBackground, in: RoundedRectangle(cornerRadius: AppCornerRadius.lg, style: .continuous))
             case nil:
                 ProgressView().frame(maxWidth: .infinity, minHeight: 80)
             }

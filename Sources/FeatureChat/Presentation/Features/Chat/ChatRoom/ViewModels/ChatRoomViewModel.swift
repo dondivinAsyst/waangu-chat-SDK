@@ -1654,16 +1654,46 @@ final class ChatRoomViewModel: ObservableObject, ForwardMessageSource {
         sendCapturedMedia(.videoNote(url), caption: nil)
     }
 
+    /// Picked in the attachment sheet; shown once that sheet has finished closing.
+    private var pendingGalleryEditorPreview: PreviewMediaItem?
+
+    /// Opens the editor on a picked item. From the attachment sheet it waits for
+    /// the sheet's `onDismiss` (`presentPendingGalleryEditor`): a full-screen cover
+    /// requested while the sheet is still closing lands inside it, or is dropped.
+    /// A fixed delay was not enough when the sheet was at its large detent.
     func openGalleryMediaEditor(with media: GalleryMedia) {
-        if showPhotoPicker {
-            showPhotoPicker = false
-        }
         let preview = PreviewMediaItem(source: .gallery(media))
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in
-            guard let self else { return }
+        guard showPhotoPicker else {
             withAnimation(ChatMediaOpenAnimation.spring) {
-                self.galleryEditorPreview = preview
+                galleryEditorPreview = preview
             }
+            return
+        }
+        pendingGalleryEditorPreview = preview
+        showPhotoPicker = false
+    }
+
+    private var reopensAttachmentsAfterEditor = false
+
+    /// "Add more" in the editor: the sheet opens once the editor has closed.
+    func addMoreMediaFromEditor() {
+        reopensAttachmentsAfterEditor = true
+        closeGalleryMediaEditor()
+    }
+
+    /// Called from the editor cover's `onDismiss`.
+    func galleryEditorDidClose() {
+        guard reopensAttachmentsAfterEditor else { return }
+        reopensAttachmentsAfterEditor = false
+        showPhotoPicker = true
+    }
+
+    /// Called from the attachment sheet's `onDismiss`.
+    func presentPendingGalleryEditor() {
+        guard let preview = pendingGalleryEditorPreview else { return }
+        pendingGalleryEditorPreview = nil
+        withAnimation(ChatMediaOpenAnimation.spring) {
+            galleryEditorPreview = preview
         }
     }
 
@@ -2378,7 +2408,7 @@ final class ChatRoomViewModel: ObservableObject, ForwardMessageSource {
     }
 
     func translate(_ key: String, args: [String] = []) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        translationService.chatText(key, args: args)
     }
 
     func saveCachedMedia(url: String, key: String, type: MediaType, UIimage: UIImage?) {

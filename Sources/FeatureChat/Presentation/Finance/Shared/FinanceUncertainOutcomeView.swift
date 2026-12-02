@@ -48,7 +48,7 @@ struct FinanceUncertainOutcomeView: View {
                         .frame(width: 112, height: 112)
 
                     Text(FinanceStrings.flowVerifyingTitle)
-                        .font(.system(size: 22, weight: .bold))
+                        .font(.appTitle2)
                         .multilineTextAlignment(.center)
 
                     Text(FinanceStrings.errorMessage(.timeoutUnknown))

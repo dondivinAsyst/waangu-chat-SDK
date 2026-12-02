@@ -284,7 +284,7 @@ private struct MemberActionsSheet: View {
             Divider().padding(.leading, 52)
             actionRow(BusinessStrings.removeMember, symbol: "person.badge.minus", isDestructive: true) { step = .remove }
         }
-        .background(ChatColors.cardBackground, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .background(ChatColors.cardBackground, in: RoundedRectangle(cornerRadius: AppCornerRadius.xl, style: .continuous))
     }
 
     private var rolePicker: some View {
@@ -319,7 +319,7 @@ private struct MemberActionsSheet: View {
                     .disabled(role == member.role)
                 }
             }
-            .background(ChatColors.cardBackground, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .background(ChatColors.cardBackground, in: RoundedRectangle(cornerRadius: AppCornerRadius.xl, style: .continuous))
             backButton
             errorLine
         }
@@ -449,7 +449,7 @@ private struct InviteMemberView: View {
                     HStack(spacing: 12) {
                         BusinessInitials(name: contact.name.isEmpty ? contact.phone : contact.name)
                         Text(contact.name.isEmpty ? contact.phone : contact.name)
-                            .font(.system(size: 17))
+                            .font(.appBody)
                             .foregroundStyle(ChatColors.primaryText)
                         Spacer()
                         Button { self.contact = nil } label: {
@@ -460,7 +460,7 @@ private struct InviteMemberView: View {
                     }
                     .padding(.horizontal, 16)
                     .frame(height: 56)
-                    .background(ChatColors.cardBackground, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .background(ChatColors.cardBackground, in: RoundedRectangle(cornerRadius: AppCornerRadius.lg, style: .continuous))
                     .transition(.opacity)
                 } else {
                     BusinessTextField(placeholder: BusinessStrings.chooseContact, text: $query)
@@ -475,10 +475,10 @@ private struct InviteMemberView: View {
                                     BusinessInitials(name: candidate.name.isEmpty ? candidate.phone : candidate.name)
                                     VStack(alignment: .leading, spacing: 0) {
                                         Text(candidate.name.isEmpty ? candidate.phone : candidate.name)
-                                            .font(.system(size: 16))
+                                            .font(.appCallout)
                                             .foregroundStyle(ChatColors.primaryText)
                                         if !candidate.name.isEmpty {
-                                            Text(candidate.phone).font(.system(size: 13)).foregroundStyle(ChatColors.secondaryText)
+                                            Text(candidate.phone).font(.appFootnote).foregroundStyle(ChatColors.secondaryText)
                                         }
                                     }
                                     Spacer()
@@ -490,7 +490,7 @@ private struct InviteMemberView: View {
                             .buttonStyle(ScaleButtonStyle())
                         }
                     }
-                    .background(ChatColors.cardBackground, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .background(ChatColors.cardBackground, in: RoundedRectangle(cornerRadius: AppCornerRadius.lg, style: .continuous))
                     .padding(.top, 8)
                 }
 
@@ -501,7 +501,7 @@ private struct InviteMemberView: View {
                     }
                 }
                 Text(TeamRoles.hint(role))
-                    .font(.system(size: 13))
+                    .font(.appFootnote)
                     .foregroundStyle(ChatColors.secondaryText)
                     .padding(.horizontal, 4)
                     .padding(.top, 8)

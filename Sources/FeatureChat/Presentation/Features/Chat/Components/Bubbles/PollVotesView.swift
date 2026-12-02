@@ -75,7 +75,7 @@ struct PollVotesView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(16)
             .background(Color(.secondarySystemGroupedBackground))
-            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: AppCornerRadius.md, style: .continuous))
     }
 
     private func optionSection(_ option: PollOption) -> some View {
@@ -108,7 +108,7 @@ struct PollVotesView: View {
             }
         }
         .background(Color.appCard)
-        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: AppCornerRadius.md, style: .continuous))
     }
 
     private func voterRow(_ voterId: String) -> some View {
@@ -117,7 +117,7 @@ struct PollVotesView: View {
             PollVoterAvatar(name: display.name, avatar: display.avatar, size: 32)
 
             Text(display.name)
-                .font(.system(size: 16))
+                .font(.appCallout)
 
             Spacer()
         }
@@ -126,10 +126,10 @@ struct PollVotesView: View {
     }
 
     private func t(_ key: String, args: [String] = []) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.MODULE, args: args).value ?? key
+        translationService.chatText(key, args: args)
     }
 
     private func common(_ key: String) -> String {
-        translationService?.resolve(key: key, module: ChatTranslationKeys.COMMON_MODULE).value ?? key.capitalized
+        translationService.commonText(key)
     }
 }

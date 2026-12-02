@@ -10,6 +10,9 @@ import Foundation
 // MARK: - AppSettingsProtocol
 
 public protocol AppSettingsProtocol: AnyObject {
+    /// No longer stored: the chat session id is the MQTT password, so it lives in the keychain
+    /// (the chat token store) and, while the app runs, in `CurrentSessionInfo.sessionId`.
+    @available(*, deprecated, message: "Not stored any more: always empty. Read the chat token store, or CurrentSessionInfo.shared.sessionId.")
     var chatSessionID: String { get set }
     var chatSessionExpireDate: Date? { get set }
     var hasChatSessionExpired: Bool { get }

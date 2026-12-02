@@ -69,7 +69,7 @@ private struct MiniAudioPlayerContent: View {
                 .frame(height: 16)
                 
                 HStack {
-                    Text(timeString(from: elapsedTime))
+                    Text(elapsedTime.clockDuration)
                         .font(.caption2)
                         .foregroundColor(.secondary)
                     
@@ -86,7 +86,7 @@ private struct MiniAudioPlayerContent: View {
                             .clipShape(Capsule())
                     }
                     
-                    Text(timeString(from: audio.duration))
+                    Text(audio.duration.clockDuration)
                         .font(.caption2)
                         .foregroundColor(.secondary)
                 }
@@ -135,10 +135,4 @@ private struct MiniAudioPlayerContent: View {
         return max(0, min(1, x / width))
     }
     
-    private func timeString(from seconds: TimeInterval) -> String {
-        let totalSeconds = Int(seconds)
-        let minutes = totalSeconds / 60
-        let secs = totalSeconds % 60
-        return String(format: "%d:%02d", minutes, secs)
-    }
 }

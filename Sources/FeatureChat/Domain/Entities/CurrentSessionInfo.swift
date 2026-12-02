@@ -37,10 +37,16 @@ public final class CurrentSessionInfo {
         appSettings?.languageCode.rawValue ?? AppLanguage.en.rawValue
     }
     
+    /// The chat session id, sent as `x-chat-session`. Kept in memory only: it is also the MQTT
+    /// password, so the keychain (the chat token store) holds the only stored copy. Set at chat
+    /// login, and from the keychain when a saved session is restored at launch.
     public var sessionId: String {
-        get { appSettings?.chatSessionID ?? "" }
-        set { appSettings?.chatSessionID = newValue }
+        get { sessionIdLock.withLock { _sessionId } }
+        set { sessionIdLock.withLock { _sessionId = newValue } }
     }
+    private var _sessionId = ""
+    /// Every request reads it, from any thread.
+    private let sessionIdLock = NSLock()
     
     public var userId: String {
         get { appSettings?.currentUserId ?? "" }
@@ -196,6 +202,7 @@ public final class CurrentSessionInfo {
     }
 
     public func clear() {
+        sessionId = ""
         appSettings?.clearSession()
         
         // Clear extended properties

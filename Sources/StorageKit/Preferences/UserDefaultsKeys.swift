@@ -11,7 +11,8 @@ enum UserDefaultsKeys {
     
     enum ChatSession {
         static let hasChatSessionExpired = "chat.hasChatSessionExpired"
-        static let chatSessionID = "chat.chatSessionID"
+        /// Where earlier versions stored the chat session id. Only read to delete it.
+        static let legacyChatSessionID = "chat.chatSessionID"
         static let chatExpireDate = "chat.chatExpireDate"
     }
 

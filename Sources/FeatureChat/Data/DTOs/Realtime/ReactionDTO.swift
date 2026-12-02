@@ -117,11 +117,7 @@ public struct BackendMessageReactionEventDTO: Codable, Sendable {
 
     public var resolvedReactedAt: Date? {
         guard let reactedAt, !reactedAt.isEmpty else { return nil }
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        if let date = formatter.date(from: reactedAt) { return date }
-        formatter.formatOptions = [.withInternetDateTime]
-        return formatter.date(from: reactedAt)
+        return LenientISO8601.date(from: reactedAt)
     }
 
     public var isRemovalEvent: Bool {

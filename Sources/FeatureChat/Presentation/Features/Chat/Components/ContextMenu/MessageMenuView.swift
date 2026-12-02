@@ -5,6 +5,7 @@
 
 import SwiftUI
 import WaanguCoreKit
+import WaanguSharedUI
 
 struct MessageMenuView: View {
 
@@ -48,7 +49,7 @@ struct MessageMenuView: View {
         }
         .frame(width: message?.imageWidth ?? 200)
         .background(.thinMaterial)
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: AppCornerRadius.lg, style: .continuous))
         .scaleEffect(animateBackgroundView ? 1 : 0, anchor: message?.menuAnchor ?? .center)
         .opacity(animateBackgroundView ? 1 : 0)
         .shadow(color: .gray.opacity(0.2), radius: 4, x: 0, y: 2)

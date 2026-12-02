@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import WaanguSharedUI
 
 struct AdminMessageTextView: View {
     var channel: ChannelItem
@@ -30,7 +31,7 @@ struct AdminMessageTextView: View {
             .padding(8)
             .padding(.horizontal, 5)
 //            .background(.bubbleWhite)
-            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: AppCornerRadius.sm, style: .continuous))
             .shadow(color: Color(.systemGray3).opacity(0.1), radius: 5, x: 0, y: 20)
     }
 }

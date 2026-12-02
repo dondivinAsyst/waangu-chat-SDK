@@ -22,7 +22,7 @@ struct FinanceDetailRow: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 16) {
             Text(label)
-                .font(.system(size: 15))
+                .font(.appSubheadline)
                 .foregroundStyle(ChatColors.secondaryText)
             Spacer(minLength: 8)
             Text(value)
@@ -50,7 +50,7 @@ struct FinanceReferenceRow: View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 3) {
                 Text(FinanceStrings.receiptReference)
-                    .font(.system(size: 13))
+                    .font(.appFootnote)
                     .foregroundStyle(ChatColors.secondaryText)
                 Text(reference)
                     .font(.system(size: 15, design: .monospaced))
@@ -99,7 +99,7 @@ struct FinanceLinkRow: View {
                     .frame(width: 24)
                     .accessibilityHidden(true)
                 Text(title)
-                    .font(.system(size: 16))
+                    .font(.appCallout)
                     .foregroundStyle(ChatColors.primaryText)
                 Spacer(minLength: 8)
                 Image(systemName: "chevron.right")
