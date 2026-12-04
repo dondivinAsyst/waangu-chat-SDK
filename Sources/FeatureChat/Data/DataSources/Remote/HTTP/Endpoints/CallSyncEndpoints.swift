@@ -22,7 +22,7 @@ public enum CallSyncEndpoints: APIEndpoint, EndpointPolicyProviding {
     public var path: String {
         switch self {
         case .syncCalls:
-            return "/chat-core/me/calls/sync"
+            return "/api/v1/me/calls/sync"
         }
     }
 

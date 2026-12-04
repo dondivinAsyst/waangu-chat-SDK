@@ -390,6 +390,8 @@ public struct ChatAuthInitView: View {
         switch viewModel.failure {
         case .session:
             return "exclamationmark"
+        case .server:
+            return "exclamationmark.icloud"
         case .network, nil:
             return "wifi.exclamationmark"
         }
@@ -399,6 +401,8 @@ public struct ChatAuthInitView: View {
         switch viewModel.failure {
         case .session:
             return t(ChatTranslationKeys.AUTH_START_FAILED_SESSION)
+        case .server:
+            return t(ChatTranslationKeys.AUTH_START_FAILED_SERVER)
         case .network, nil:
             return t(ChatTranslationKeys.AUTH_START_FAILED_NETWORK)
         }

@@ -53,6 +53,8 @@ struct ChatListNativeView:  View {
     @ObservedObject var chatPartnerPickerViewModel: ChatPartnerPickerViewModel
     let navigationCoord: ChatsTabCoordinator
     @ObservedObject var messageSearchViewModel: MessageSearchViewModel
+    /// "Connecting…" / "Waiting for network" in place of the title while chat is not live.
+    @ObservedObject var connection: ChatConnectionStatus
     /// Set: this screen is a business's team inbox (Business). Same list, same rows, same room;
     /// what belongs to the user's own inbox (new chat, camera, archive, Copilot, row actions,
     /// message search) is left out, and a tap opens the room in team mode.
@@ -68,6 +70,15 @@ struct ChatListNativeView:  View {
     @State private var copilotAvailable = false
     /// La conversation Copilot dont l'utilisateur a demandé la suppression.
     @State private var copilotPendingDeletion: DiscussionChatItem?
+
+    /// The list's own title while chat is live; the connection state while it is not.
+    private var listTitle: String {
+        switch connection.state {
+        case .connected: return t(ChatTranslationKeys.CHAT_LIST_TITLE)
+        case .connecting: return t(ChatTranslationKeys.CHAT_LIST_CONNECTING)
+        case .waitingForNetwork: return t(ChatTranslationKeys.CHAT_LIST_WAITING_FOR_NETWORK)
+        }
+    }
 
     // Scroll position lives in `ChatListScrollTracker` now (see above) instead
     // of a raw @State var — the bug was in the decision logic, not in needing
@@ -349,7 +360,9 @@ struct ChatListNativeView:  View {
                 Text(FinanceStrings.copilotDeleteMessage)
             }
             .edgesIgnoringSafeArea(.bottom)
-            .navigationTitle(isSearchFocused ? "" : (teamMode != nil ? BusinessStrings.teamInboxTitle : t(ChatTranslationKeys.CHAT_LIST_TITLE)))
+//            .navigationTitle(isSearchFocused ? "" : (teamMode != nil ? BusinessStrings.teamInboxTitle : t(ChatTranslationKeys.CHAT_LIST_TITLE)))
+            .navigationTitle(isSearchFocused ? "" : (teamMode != nil ? BusinessStrings.teamInboxTitle : listTitle))
+            .task { await connection.watch() }
             // A team inbox reads the server at open and every 30 s while on screen: the team gets
             // no realtime for these conversations (contract §4bis).
             .task(id: teamMode?.business.id) {

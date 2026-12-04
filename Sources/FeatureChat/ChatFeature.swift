@@ -995,6 +995,7 @@ public final class ChatFeature: FeatureLoadable {
             chatPartnerPickerViewModel: makeChatPartnerPickerViewModel(),
             navigationCoord: coordinator,
             messageSearchViewModel: makeMessageSearchViewModel(),
+            connection: connectionStatus,
             teamMode: TeamListMode(
                 business: business,
                 refresh: { _ = try await inbox.discussions(business: business) }))
@@ -1856,7 +1857,9 @@ public final class ChatFeature: FeatureLoadable {
             authUseCases: authUseCases,
             currentSessionUseCase: currentSessionUseCase,
             eventBus: dependencies.eventBus,
-            discussionRepository: discussionRepository
+            discussionRepository: discussionRepository,
+            networkMonitor: dependencies.networkMonitor,
+            loginIdentifier: dependencies.userId
         )
     }
     
@@ -2047,9 +2050,16 @@ public final class ChatFeature: FeatureLoadable {
             viewModel: makeChannelTabViewModel(),
             chatPartnerPickerViewModel: makeChatPartnerPickerViewModel(),
             navigationCoord: coordinator,
-            messageSearchViewModel: makeMessageSearchViewModel()
+            messageSearchViewModel: makeMessageSearchViewModel(),
+            connection: connectionStatus
         )
     }
+
+    /// One connection state for every chat list: the realtime link and the device's network.
+    @MainActor private lazy var connectionStatus = ChatConnectionStatus(
+        realtime: dependencies.realtime,
+        network: dependencies.networkMonitor
+    )
     
     @MainActor
     public func makeUpdatesView(

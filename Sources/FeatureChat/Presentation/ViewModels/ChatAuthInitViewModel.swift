@@ -20,24 +20,46 @@ public final class ChatAuthInitViewModel: ObservableObject {
     /// Nouvel essai en cours depuis l'écran d'échec : on reste sur cet écran,
     /// le bouton tourne, au lieu de repasser par « Initialisation ».
     @Published public private(set) var isRetrying = false
+    /// Chat opened with the conversations saved on this device because signing in again
+    /// failed; a new sign-in runs in the background until it succeeds.
+    @Published public private(set) var isOfflineSession = false
     
     // MARK: - Dependencies
     private let authUseCases: AuthUseCasesProtocol
     private let currentSessionUseCase: CurrentSessionUseCaseProtocol
     private let eventBus: any EventBusProtocol
     private let discussionRepository: DiscussionRepositoryProtocol
-    
+    /// Tells "offline" from "the server failed". Without one, a failure reads as offline.
+    private let networkMonitor: (any NetworkMonitoringProtocol)?
+    /// The host's user, sent as `user_identifier` at sign-in. Saved conversations open
+    /// offline only when the last successful sign-in was for this same user.
+    private let loginIdentifier: String?
+    private let defaults: UserDefaults
+    private let backgroundRetryDelays: [TimeInterval]
+    private var renewalTask: Task<Void, Never>?
+
+    /// The host user the last successful chat sign-in was made for.
+    static let lastLoginIdentifierKey = "chatLastLoginIdentifier"
+
     // MARK: - Init
     public init(
         authUseCases: AuthUseCasesProtocol,
         currentSessionUseCase: CurrentSessionUseCaseProtocol,
         eventBus: any EventBusProtocol,
-        discussionRepository: DiscussionRepositoryProtocol
+        discussionRepository: DiscussionRepositoryProtocol,
+        networkMonitor: (any NetworkMonitoringProtocol)? = nil,
+        loginIdentifier: String? = nil,
+        defaults: UserDefaults = .standard,
+        backgroundRetryDelays: [TimeInterval] = [5, 10, 20, 30, 60]
     ) {
         self.authUseCases = authUseCases
         self.currentSessionUseCase = currentSessionUseCase
         self.eventBus = eventBus
         self.discussionRepository = discussionRepository
+        self.networkMonitor = networkMonitor
+        self.loginIdentifier = loginIdentifier
+        self.defaults = defaults
+        self.backgroundRetryDelays = backgroundRetryDelays.isEmpty ? [5] : backgroundRetryDelays
     }
     
     // MARK: - Public Methods
@@ -51,7 +73,8 @@ public final class ChatAuthInitViewModel: ObservableObject {
         do {
             if let session = try await currentSessionUseCase.loadCurrentSession() {
                 if try await currentSessionUseCase.shouldReauthenticate() {
-                    await authenticate()
+//                    await authenticate()
+                    await authenticate(offlineFallback: session)
                 } else {
                     
                     authState = .authenticated(session)
@@ -70,13 +93,20 @@ public final class ChatAuthInitViewModel: ObservableObject {
     }
     
     public func authenticate() async {
+        await authenticate(offlineFallback: nil)
+    }
+
+    /// - Parameter offlineFallback: the saved session. When signing in again fails for a
+    ///   network or server reason and it belongs to the same host user, chat opens with the
+    ///   saved conversations instead of the failure screen.
+    func authenticate(offlineFallback: CurrentSession?) async {
         authState = .initializing
         failure = nil
         
         // Add a small delay for better UX (shows animation)
         try? await Task.sleep(nanoseconds: 500_000_000) // 0.5 seconds
         
-        await attemptAuthentication()
+        await attemptAuthentication(offlineFallback: offlineFallback)
     }
     
     public func retry() async {
@@ -88,21 +118,86 @@ public final class ChatAuthInitViewModel: ObservableObject {
     
     // MARK: - Private Methods
     
-    private func attemptAuthentication() async {
-        // Aucune réponse du service d'authentification : réseau ou serveur,
-        // l'utilisateur ne peut agir que sur sa connexion.
+    private func attemptAuthentication(offlineFallback: CurrentSession? = nil) async {
+        switch await signIn() {
+        case .success(let session):
+            failure = nil
+            authState = .authenticated(session)
+        case .failure(let reason):
+            if reason != .session, let offlineFallback, canOpenOffline() {
+                openOffline(offlineFallback)
+            } else {
+                fail(reason)
+            }
+        }
+    }
+
+    /// Signs in to chat and saves the session. Announces the sign-in on success.
+    private func signIn() async -> Result<CurrentSession, ChatStartFailure> {
+        // Aucune réponse du service d'authentification : hors ligne, ou le serveur.
         guard let authInfo = await authUseCases.authenticate.execute() else {
-            fail(.network)
-            return
+            return .failure(await unreachableReason())
         }
         // Réponse reçue, mais la session n'a pas pu être enregistrée.
         guard let session = await persistAuthenticatedSession(authInfo: authInfo) else {
-            fail(.session)
-            return
+            return .failure(.session)
         }
-        failure = nil
-        authState = .authenticated(session)
+        if let loginIdentifier, !loginIdentifier.isEmpty {
+            defaults.set(loginIdentifier, forKey: Self.lastLoginIdentifierKey)
+        }
         await eventBus.publish(UserChatDidLoginEvent(userId: authInfo.userId))
+        return .success(session)
+    }
+
+    /// The device is online, so the server failed — unless nothing can tell.
+    private func unreachableReason() async -> ChatStartFailure {
+        guard let networkMonitor else { return .network }
+        return await networkMonitor.isConnected ? .server : .network
+    }
+
+    /// Saved conversations may be shown only to the host user they were synced for.
+    private func canOpenOffline() -> Bool {
+        guard let loginIdentifier, !loginIdentifier.isEmpty else { return false }
+        return defaults.string(forKey: Self.lastLoginIdentifierKey) == loginIdentifier
+    }
+
+    private func openOffline(_ session: CurrentSession) {
+        failure = nil
+        isOfflineSession = true
+        authState = .authenticated(session)
+        startBackgroundRenewal()
+    }
+
+    /// Signs in again with growing pauses until it works or the user signs out. Holds this view
+    /// model while it runs: the start screen is gone once chat is open.
+    private func startBackgroundRenewal() {
+        guard renewalTask == nil else { return }
+        let bus = eventBus
+        renewalTask = Task { [self] in
+            await withTaskGroup(of: Void.self) { group in
+                group.addTask {
+                    for await _ in bus.subscribe(to: UserDidLogoutEvent.self) { return }
+                }
+                group.addTask { await self.renewUntilSignedIn() }
+                await group.next()
+                group.cancelAll()
+            }
+            renewalTask = nil
+        }
+    }
+
+    private func renewUntilSignedIn() async {
+        var attempt = 0
+        while !Task.isCancelled {
+            let delay = backgroundRetryDelays[min(attempt, backgroundRetryDelays.count - 1)]
+            attempt += 1
+            try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
+            if Task.isCancelled { return }
+            if case .success = await signIn() {
+                isOfflineSession = false
+                return
+            }
+        }
     }
     
     private func fail(_ reason: ChatStartFailure) {
@@ -169,11 +264,13 @@ public final class ChatAuthInitViewModel: ObservableObject {
 }
 
 // MARK: - Start Failure
-public enum ChatStartFailure: Equatable, Sendable {
+public enum ChatStartFailure: Error, Equatable, Sendable {
     /// Le service d'authentification n'a pas répondu.
     case network
     /// Il a répondu, mais la session locale n'a pas pu être créée.
     case session
+    /// L'appareil est en ligne, mais le service n'a pas répondu correctement.
+    case server
 }
 
 // MARK: - Auth State

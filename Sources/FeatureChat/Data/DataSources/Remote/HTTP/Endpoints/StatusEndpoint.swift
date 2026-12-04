@@ -14,7 +14,7 @@ enum StatusEndpoints: APIEndpoint {
         case .getContactStatus, .onPostStatus, .deleteStatus:
             return "/chat-core/stories"
         case .syncStories:
-            return "/chat-core/me/stories/sync"
+            return "/api/v1/me/stories/sync"
         }
     }
 

@@ -25,11 +25,11 @@ public enum ConversationSyncEndpoints: APIEndpoint, EndpointPolicyProviding {
     public var path: String {
         switch self {
         case .syncConversations:
-            return "/chat-core/me/conversations/sync"
+            return "/api/v1/me/conversations/sync"
         case .syncConversationMessages(let conversationId, _, _, _):
-            return "/chat-core/me/conversations/\(conversationId)/feed/sync"
+            return "/api/v1/me/conversations/\(conversationId)/feed/sync"
         case .starredMessages:
-            return "/chat-core/me/starred-messages"
+            return "/api/v1/me/starred-messages"
         }
     }
     
