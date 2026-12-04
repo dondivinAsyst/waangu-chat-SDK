@@ -24,7 +24,7 @@ struct ClosedSharedFeatureUsecases: SharedFeatureUsecasesProtocol {
         CountNewNotificationUseCaseProtocol
     {
         func execute(forceRefresh: Bool) async -> Result<GetBalance, AppError> { .failure(.serviceUnavailable) }
-        func execute(phone: String) async -> Result<UserProfile, AppError> { .failure(.serviceUnavailable) }
+        func execute(phone: String) async -> Result<WaanguCoreKit.UserProfile, AppError> { .failure(.serviceUnavailable) }
         func execute() async -> Result<UserInfos, AppError> { .failure(.serviceUnavailable) }
         func execute() async -> Result<CountNewNotification, AppError> { .failure(.serviceUnavailable) }
     }

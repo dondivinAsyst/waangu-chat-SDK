@@ -242,6 +242,12 @@ public final class WaanguChat: @unchecked Sendable {
     ///
     /// Migrations are fixed when a store is created, which is why chat cannot add its tables to a
     /// store that already exists: build the store here, or add chat's migrations yourself.
+    /// Chat's tables and migrations, for a host that builds its own database store: put its
+    /// `migrationSteps` in the store's configuration. `prepare()` registers the tables.
+    public static var databaseRegistration: any DatabaseRegistrable.Type {
+        ChatDatabaseRegistration.self
+    }
+
     public static func makeDatabase(
         hostRegistrations: [any DatabaseRegistrable.Type] = []
     ) async -> any SearchableDatabaseProtocol {
@@ -318,7 +324,7 @@ public final class WaanguChat: @unchecked Sendable {
 
     /// The user signs out: stops the sync, then the realtime connection. Chat stays loaded. A host
     /// that must drop its `ChatCoordinator` before chat is unloaded calls this first, then
-    /// `FeatureRegistry.shared.unload(ChatFeature.self)` itself, after the coordinator is gone.
+    /// `unload()`, after the coordinator is gone.
     public func userDidSignOut() async {
         await lifecycle.userDidSignOut()
     }
@@ -327,6 +333,12 @@ public final class WaanguChat: @unchecked Sendable {
     /// does not inherit its state. Drop your `ChatCoordinator` first.
     public func endSession() async {
         await userDidSignOut()
+        await unload()
+    }
+
+    /// Unloads chat, so the next account does not inherit its state. Sync and realtime are not
+    /// touched: `endSession()` does both. Drop your `ChatCoordinator` first.
+    public func unload() async {
         await FeatureRegistry.shared.unload(ChatFeature.self)
     }
 

@@ -42,6 +42,13 @@ final class PlugAndPlayTests: XCTestCase {
         XCTAssertEqual(configuration(keychainService: "svc").keychainService, "svc")
     }
 
+    /// A host that builds its own store adds chat's migrations from here.
+    func test_databaseRegistration_isChatsOwn() {
+        XCTAssertEqual(ObjectIdentifier(WaanguChat.databaseRegistration),
+                       ObjectIdentifier(ChatDatabaseRegistration.self))
+        XCTAssertFalse(WaanguChat.databaseRegistration.migrationSteps.isEmpty)
+    }
+
     func test_paymentsStayOff_unlessAsked() {
         XCTAssertFalse(configuration().modules.contains(.payments))
         XCTAssertTrue(configuration(modules: ChatModule.standard.union([.payments])).modules.contains(.payments))

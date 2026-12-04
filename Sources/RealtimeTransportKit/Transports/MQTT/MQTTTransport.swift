@@ -81,7 +81,19 @@ actor MQTTTransport: RealtimeTransport {
 
     func subscribe(topic: String, qos: RealtimeQoS) async throws {
         guard let client = mqttClient else { throw RealtimeError.notConnected }
+        Self.restoreMQTT5Parsing()
         client.subscribe(topic, qos: qos.toCocoaMQTT())
+    }
+
+    /// CocoaMQTT picks how it parses broker replies from one process-wide setting
+    /// (`UserDefaults.standard`, key `cocoamqtt.emqx.version`). `CocoaMQTT5` sets it to "5.0"
+    /// when created, but any CocoaMQTT 3.1.1 client in the same app — the host's own, or a
+    /// library's — sets it back to "3.1.1". Our MQTT 5 replies are then read with the 3.1.1
+    /// parser: a SUBACK reason code such as 0x87 (not authorized) does not parse, and the
+    /// reader closes the socket — a connect-then-drop loop. Restored before every connect and
+    /// subscribe, so the replies to them are read as MQTT 5.
+    nonisolated static func restoreMQTT5Parsing() {
+        setMqtt5Version()
     }
 
     func unsubscribe(topic: String) async throws {
@@ -167,6 +179,7 @@ actor MQTTTransport: RealtimeTransport {
         let connected = try await withCheckedThrowingContinuation {
             (continuation: CheckedContinuation<Bool, Error>) in
             handler.connectContinuation = continuation
+            Self.restoreMQTT5Parsing()
             let success = client.connect()
             if !success {
                 handler.connectContinuation = nil
@@ -351,8 +364,13 @@ final class MQTTDelegateHandler: CocoaMQTT5Delegate, @unchecked Sendable {
         failed: [String],
         subAckData: MqttDecodeSubAck?
     ) {
+        // A refused topic stays unsubscribed; the connection itself stays up. 0x87 (135) is
+        // "not authorized": the broker's access rules do not let this user read the topic.
         #if DEBUG
-        if !failed.isEmpty { print("[MQTTTransport] Subscribe failed: \(failed)") }
+        if !failed.isEmpty {
+            let reasons = subAckData?.reasonCodes.map { "\($0) (\($0.rawValue))" } ?? []
+            print("[MQTTTransport] Subscribe refused by the broker: \(failed) reasons=\(reasons)")
+        }
         #endif
     }
 

@@ -2,7 +2,7 @@
 
 **Waangu chat (`FeatureChat`) and the kits it depends on, as one Swift package.**
 
-![version](https://img.shields.io/badge/version-0.3.5-blue) ![platform](https://img.shields.io/badge/platform-iOS%2017%2B-lightgrey) ![swift](https://img.shields.io/badge/swift--tools-5.9-orange) ![repo](https://img.shields.io/badge/repo-private-red)
+![version](https://img.shields.io/badge/version-0.3.6-blue) ![platform](https://img.shields.io/badge/platform-iOS%2017%2B-lightgrey) ![swift](https://img.shields.io/badge/swift--tools-5.9-orange) ![repo](https://img.shields.io/badge/repo-private-red)
 
 > [!NOTE]
 > **This README is an integration runbook for AI coding agents.** It tells an agent how to add waangu-chat to an **existing** iOS app: which command to run, how to read the result, what it may do alone, and when it **must stop and ask a human**. People can follow it too.
@@ -44,13 +44,13 @@ Leave `modules:` out and you get calls, status and communities (everything excep
 
 ### Step 2: Add the package
 
-**Xcode project:** File → Add Package Dependencies → paste the package URL (SSH, see [Package facts](#package-facts)) → rule *Up to Next Major* from `0.3.5` → add the product **`WaanguChatSDK`** to the **app target** (only that product; the other `Waangu…` products come with it).
+**Xcode project:** File → Add Package Dependencies → paste the package URL (SSH, see [Package facts](#package-facts)) → rule *Up to Next Major* from `0.3.6` → add the product **`WaanguChatSDK`** to the **app target** (only that product; the other `Waangu…` products come with it).
 
 **`Package.swift` project:**
 
 ```swift
 dependencies: [
-    .package(url: "ssh://git@ssh.github.com:443/dondivinAsyst/waangu-chat-SDK.git", from: "0.3.5"),
+    .package(url: "ssh://git@ssh.github.com:443/dondivinAsyst/waangu-chat-SDK.git", from: "0.3.6"),
 ],
 targets: [
     .target(name: "YourApp", dependencies: [
@@ -62,7 +62,7 @@ targets: [
 **Check:** the project resolves and builds with `import WaanguChatSDK` in any file. If resolution fails, see [Troubleshooting](#troubleshooting).
 
 > [!NOTE]
-> `WaanguChatSDK` brings `WaanguFeatureChat` and every kit chat needs. `import WaanguChatSDK` alone exposes `WaanguChat`, `WaanguChatConfiguration`, `WaanguChatView` and `WaanguChatVersion`. You do not import the other modules; `modules:` takes values written as `.calls`, `.status`, `.communities`, `.payments` without naming their type, and `theme:` takes `.init(primary: ...)` the same way.
+> `WaanguChatSDK` brings `WaanguFeatureChat` and every kit chat needs, and re-exports chat's public types: `import WaanguChatSDK` is the only chat import your app writes, also with Swift's member import visibility on (the default in new Xcode projects). It gives you `WaanguChat`, `WaanguChatConfiguration`, `WaanguChatView`, `WaanguChatVersion`, and chat's own types such as `ChatModule`, `ChatTheme`, `ChatRoute`, `ChatLaunchContext` and `ChatCoordinatorView`. `modules:` takes `.calls`, `.status`, `.communities`, `.payments`, and `theme:` takes `.init(primary: ...)`, without naming their type.
 
 ### Step 3: Project settings (the package cannot set these for you)
 
@@ -300,6 +300,7 @@ This disconnects chat and clears the conversations kept on the device. Remove th
 | Crash about duplicate table registration | Chat's tables were registered twice. With the quick start, do not also build a `WaanguChat` or a database yourself; on the full form, create exactly one database. |
 | Calls never ring after the app is closed | Incoming-call pushes are not covered (see above). |
 | Payments entries do not show | `.payments` is not in `modules`, or the backend does not allow it for that account. |
+| Realtime connects, then drops, over and over; the console shows `Reader parse suback failed, data: [0, 1, 0, 135]` | Fixed in the SDK from the next release: CocoaMQTT keeps its protocol version in one app-wide setting, and an MQTT 3.1.1 client in your app (yours or a library's) switched it under chat's MQTT 5 client. With the fix the connection stays up and backs off if it drops. The `135` itself is the broker answering "not authorized" to chat's subscription: ask your broker team to allow the user to subscribe to `waangu-chat/<userId>`. |
 
 ### More control
 
@@ -387,7 +388,7 @@ If you need to own the database, token store, metrics or overrides, use the full
 | **Package URL (SSH)** | `git@github.com:dondivinAsyst/waangu-chat-SDK.git` |
 | **Package URL (SSH over 443)** | `ssh://git@ssh.github.com:443/dondivinAsyst/waangu-chat-SDK.git` (use when port 22 times out) |
 | **Package identity** | `waangu-chat-sdk` (SwiftPM takes it from the repository name; use as `package:` in `.product(...)`) |
-| **Current version** | `0.3.5` |
+| **Current version** | `0.3.6` |
 | **Platforms** | iOS 17+ · `swift-tools-version: 5.9` (Xcode 15+) |
 | **Tool** | `Tools/module_tool.py` (Python 3.9+, standard library only) |
 | **Repo access** | Private: the machine needs a GitHub account with access, or a read-only deploy key |
@@ -442,7 +443,7 @@ git ls-remote git@github.com:dondivinAsyst/waangu-chat-SDK.git | grep -c 'refs/t
 **Always run `plan` first.** It is read-only and decides for you. It needs the tool, so do [2.1 Get the tool](#21-get-the-tool) even if you end up on Way 1:
 
 ```bash
-git clone --branch 0.3.5 git@github.com:dondivinAsyst/waangu-chat-SDK.git ~/tools/waangu-chat
+git clone --branch 0.3.6 git@github.com:dondivinAsyst/waangu-chat-SDK.git ~/tools/waangu-chat
 T=~/tools/waangu-chat/Tools/module_tool.py
 python3 $T plan /path/to/app --out /tmp/waangu-plan
 ```
@@ -480,7 +481,7 @@ python3 $T apply /path/to/app --target <Target> --out /tmp/waangu-apply
 
 - `<Target>` is the app target that will show the chat.
 - Add `--url ssh://git@ssh.github.com:443/dondivinAsyst/waangu-chat-SDK.git` if port 22 is blocked.
-- The branch is `waangu-chat/0.3.5`; the folder is `../<repo>-waangu-chat-0.3.5` (`merge.json` → `applied.worktree`).
+- The branch is `waangu-chat/0.3.6`; the folder is `../<repo>-waangu-chat-0.3.6` (`merge.json` → `applied.worktree`).
 
 **Option B: make the edit yourself.** Add exactly these two lines and change nothing else:
 
@@ -490,7 +491,7 @@ let package = Package(
     platforms: [.iOS(.v17)],
     dependencies: [
         // … existing dependencies, unchanged …
-        .package(url: "git@github.com:dondivinAsyst/waangu-chat-SDK.git", from: "0.3.5"),   // ← ADD
+        .package(url: "git@github.com:dondivinAsyst/waangu-chat-SDK.git", from: "0.3.6"),   // ← ADD
     ],
     targets: [
         .target(
@@ -507,7 +508,7 @@ let package = Package(
 
 Rules for the edit:
 - The `.package(...)` line goes in the **top-level** `dependencies:` of `Package(`, not inside a target.
-- If `Package(` has no `dependencies:`, add one before `targets:`: `dependencies: [ .package(url: …, from: "0.3.5"), ],`
+- If `Package(` has no `dependencies:`, add one before `targets:`: `dependencies: [ .package(url: …, from: "0.3.6"), ],`
 - The `.product(...)` line goes in the `dependencies:` of the target that shows chat.
 - To use a kit directly too, add e.g. `.product(name: "WaanguStorageKit", package: "waangu-chat-sdk")` to that target.
 
@@ -523,7 +524,7 @@ swift package resolve
 
 1. Xcode → **File → Add Package Dependencies…**
 2. Paste `git@github.com:dondivinAsyst/waangu-chat-SDK.git`
-3. Dependency Rule: **Up to Next Minor Version**, `0.3.5`
+3. Dependency Rule: **Up to Next Minor Version**, `0.3.6`
 4. Tick **`WaanguChatSDK`** (the ready-to-use chat) or **`WaanguFeatureChat`** (the chat feature only), choose the app target, then **Add Package**
 
 ### 1.3 Verify Way 1
@@ -534,8 +535,8 @@ swift package show-dependencies | grep -E 'waangu-chat|grdb|mediasoup|ogg|opus'
 ```
 
 Expected:
-- `waangu-chat-sdk<…@0.3.5>`
-- under it: `sdwebimageswiftui`, `cocoamqtt`, `ogg-binary-xcframework@0.1.3`, `opus-binary-xcframework@0.3.5`, `disk`, `mediasoup-client-swift@0.13.2`, `grdb.swift@7.0.0`, `lottie-ios`
+- `waangu-chat-sdk<…@0.3.6>`
+- under it: `sdwebimageswiftui`, `cocoamqtt`, `ogg-binary-xcframework@0.1.3`, `opus-binary-xcframework@0.3.6`, `disk`, `mediasoup-client-swift@0.13.2`, `grdb.swift@7.0.0`, `lottie-ios`
 
 Then go to [After either way: make chat run](#after-either-way-make-chat-run).
 
@@ -560,14 +561,14 @@ Then go to [After either way: make chat run](#after-either-way-make-chat-run).
 Use a **full** clone (no `--depth`), because later updates need older tags:
 
 ```bash
-git clone --branch 0.3.5 git@github.com:dondivinAsyst/waangu-chat-SDK.git ~/tools/waangu-chat
+git clone --branch 0.3.6 git@github.com:dondivinAsyst/waangu-chat-SDK.git ~/tools/waangu-chat
 T=~/tools/waangu-chat/Tools/module_tool.py
 ```
 
 If `~/tools/waangu-chat` already exists:
 
 ```bash
-git -C ~/tools/waangu-chat fetch --tags && git -C ~/tools/waangu-chat checkout 0.3.5
+git -C ~/tools/waangu-chat fetch --tags && git -C ~/tools/waangu-chat checkout 0.3.6
 ```
 
 ### 2.2 Plan
@@ -615,7 +616,7 @@ echo "exit=$?"
 
 Add `--history /path/to/waangu-user-ios` **only if** that repository is on the machine. It gives 3-way merges with the real common ancestor, so fewer conflicts.
 
-What happens, on branch `waangu-chat/0.3.5`, in folder `../<repo>-waangu-chat-0.3.5`, with **nothing committed** and the app's own working copy untouched:
+What happens, on branch `waangu-chat/0.3.6`, in folder `../<repo>-waangu-chat-0.3.6`, with **nothing committed** and the app's own working copy untouched:
 
 | # | Action |
 |---|---|
@@ -704,8 +705,7 @@ Converting those targets into a local Swift package first makes Way 2 fully appl
 **Full form** — when you need to own the database, token store, metrics or overrides:
 
 ```swift
-import WaanguChatSDK
-import WaanguFeatureChat
+import WaanguChatSDK      // the only chat import, also for the full form
 
 let configuration = WaanguChatConfiguration(
     appId: "<your app id in Identity>",                    // (E7) registered with a verify-user webhook
@@ -720,7 +720,8 @@ let configuration = WaanguChatConfiguration(
 )
 
 // Migrations are fixed when a database is created, so build it with chat's tables in it
-// (add your own tables with `hostRegistrations:`), or add chat's migrations to yours.
+// (add your own tables with `hostRegistrations:`), or, with your own store, add
+// `WaanguChat.databaseRegistration.migrationSteps` to its migrations.
 let database = await WaanguChat.makeDatabase(hostRegistrations: [])
 let chat = WaanguChat(configuration: configuration, database: database, tokenManager: authTokenManager)
 
@@ -732,6 +733,7 @@ await chat.appDidEnterForeground()    // from your scene-phase handling
 await chat.appDidEnterBackground()
 await chat.signOut()                  // the user chose to sign out: clears the device's conversations, then endSession()
 await chat.endSession()               // session ended without a user choice (expired, revoked): conversations stay
+await chat.unload()                   // only if your own code already stopped sync and realtime: unloads chat, nothing else
 ```
 
 The SDK version is `WaanguChatVersion.current` (`x.y.z` in a published release, `0.0.0-dev` in a development checkout); `prepare()` also logs it once.
@@ -1195,7 +1197,7 @@ The app's changes are kept, and its own `Package.swift` isn't touched. Finish as
 When done (or stopped), report:
 
 1. **Way used:** 1 or 2, and why (the `plan.json` classifications)
-2. **Branch and worktree:** Way 2 or Way 1 option A, e.g. `waangu-chat/0.3.5`, `<path>`
+2. **Branch and worktree:** Way 2 or Way 1 option A, e.g. `waangu-chat/0.3.6`, `<path>`
 3. **Merged modules:** `merge.json` → `kits` (Way 2)
 4. **Conflicts you resolved:** file + what you kept
 5. **Escalated items:** each with its code (E1–E7) and the exact message
@@ -1264,7 +1266,7 @@ python3 $T apply   <app> [--target NAME] [--worktree DIR] [--history PATH] [--ur
 {
   "schema": 1,
   "planId": "plan-…",
-  "request":   { "feature": "WaanguFeatureChat", "package": "waangu-chat-sdk", "version": "0.3.5",
+  "request":   { "feature": "WaanguFeatureChat", "package": "waangu-chat-sdk", "version": "0.3.6",
                  "referenceMode": "release", "historyAvailable": false },
   "destination": { "path": "…", "gitRoot": "…", "head": "…", "branch": "…", "sharedBase": null },
   "modules": [
@@ -1294,7 +1296,7 @@ python3 $T apply   <app> [--target NAME] [--worktree DIR] [--history PATH] [--ur
   "schema": 1,
   "command": "apply",                 // "merge" | "apply"
   "mode": "first",                    // "remote" (Way 1 option A) | "first" (Way 2) | "update"
-  "version": "0.3.5",
+  "version": "0.3.6",
   "fromVersion": null,                // previous version in "update" mode
   "kits": ["WaanguCoreKit", "WaanguSharedUI"],
   "blockers": ["…"],                  // non-empty → nothing applied
@@ -1305,8 +1307,8 @@ python3 $T apply   <app> [--target NAME] [--worktree DIR] [--history PATH] [--ur
                               "uses": ["RemoteImage"],
                               "conflictFiles": ["Sources/SharedUI/Components/RemoteImage.swift"] } ],
   "applied": {                        // null for "merge" and when blocked
-    "worktree": "/path/to/<repo>-waangu-chat-0.3.5",
-    "branch": "waangu-chat/0.3.5",
+    "worktree": "/path/to/<repo>-waangu-chat-0.3.6",
+    "branch": "waangu-chat/0.3.6",
     "notes": ["…"],
     "verified": [ { "manifest": "Packages/Package.swift", "ok": true, "error": "" } ],
     "xcode": ["… re-link instructions …"],

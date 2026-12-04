@@ -78,6 +78,9 @@ actor ReconnectionManager {
     /// Timestamp du début du cycle de reconnexion courant.
     private var reconnectionStartedAt: Date?
 
+    /// The last attempt number handed out, kept across short-lived connections.
+    private var lastAttempt = 0
+
     // MARK: - Init
 
     /// Crée un manager avec la politique donnée.
@@ -115,6 +118,23 @@ actor ReconnectionManager {
         let finalDelay = min(jitteredDelay, policy.maxDelay)
 
         return max(finalDelay, 0)
+    }
+
+    /// Number of the next attempt after the connection dropped.
+    ///
+    /// While reconnecting, `current` is the attempt that just failed. After a connection, a
+    /// drop starts again at 1 only when the connection held for `resetAfterConnectedFor`;
+    /// one that dropped sooner continues the count. Without this a broker that accepts the
+    /// connection and then closes it was retried at the first, shortest delay forever.
+    func nextAttempt(continuing current: Int?) -> Int {
+        if let current {
+            lastAttempt = current + 1
+        } else if lastConnectedAt == nil || shouldResetCounter() {
+            lastAttempt = 1
+        } else {
+            lastAttempt += 1
+        }
+        return lastAttempt
     }
 
     /// Reset le manager après une connexion réussie.

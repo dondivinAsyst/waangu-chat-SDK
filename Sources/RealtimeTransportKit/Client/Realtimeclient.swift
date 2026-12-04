@@ -744,7 +744,8 @@ actor RealtimeClient: RealtimeClientProtocol {
     private func startReconnection() async {
         guard !Task.isCancelled else { return }
 
-        let attempt = (stateMachine.reconnectionAttempt ?? 0) + 1
+        // A connection that dropped soon after it was made does not restart the backoff.
+        let attempt = await reconnectionManager.nextAttempt(continuing: stateMachine.reconnectionAttempt)
         let delay = await reconnectionManager.nextDelay(attempt: attempt)
 
         guard let delay else {
